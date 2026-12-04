@@ -11,6 +11,7 @@ export interface UserFields extends FieldSet {
 	Currency?: number;
 	'Slack RSVP Opt Out': boolean;
 	'Is Admin': boolean;
+	Tokens?: number;
 }
 
 export type UserRecord = AirtableRecord<UserFields>;
