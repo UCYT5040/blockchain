@@ -1,4 +1,4 @@
-import { setUsersRSVPOptOut } from '$lib/server/airtable';
+import { setUsersRSVPOptOut } from '$lib/server/airtable/users';
 import { verifySlackSignature } from '$lib/server/slack';
 import type { RequestHandler } from '@sveltejs/kit';
 

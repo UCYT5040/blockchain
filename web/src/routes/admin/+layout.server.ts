@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
-import { getUserBySlackID } from '$lib/server/airtable';
+import { getUserBySlackID } from '$lib/server/airtable/users';
 
 export const load: LayoutServerLoad = async ({ locals }) => {
 	if (!locals.user) {

@@ -1,4 +1,5 @@
-import { getCurrencyByUserSlackID, getUserBySlackID } from '$lib/server/airtable';
+import { getCurrencyByUserSlackID } from '$lib/server/airtable/currency';
+import { getUserBySlackID } from '$lib/server/airtable/users';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 

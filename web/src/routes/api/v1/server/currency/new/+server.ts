@@ -1,7 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { SERVER_TOKEN } from '$env/static/private';
-import { createCurrency, getComputerByClientID } from '$lib/server/airtable';
+import { getComputerByClientID } from '$lib/server/airtable/computers';
+import { createCurrency } from '$lib/server/airtable/currency';
 import { customAlphabet } from 'nanoid';
 import { processCurrency, type NewCurrencyRequest } from '$lib/server/currency';
 
@@ -19,11 +20,11 @@ export const POST: RequestHandler = async ({ request }) => {
 		return json({ error: 'Invalid token' }, { status: 401 });
 	}
 
-	// TODO: Perform async operations in parallel
-
 	// Obtain Airtable user IDs based on the client IDs
-	const fromComputer = await getComputerByClientID(fromClientId);
-	const toComputer = await getComputerByClientID(toClientId);
+	const [fromComputer, toComputer] = await Promise.all([
+		getComputerByClientID(fromClientId),
+		getComputerByClientID(toClientId)
+	]);
 
 	if (!fromComputer || !toComputer) {
 		return json({ error: 'Computers not found' }, { status: 404 });

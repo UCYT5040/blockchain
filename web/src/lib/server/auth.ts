@@ -8,7 +8,7 @@ import { betterAuth } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
 import { genericOAuth } from 'better-auth/plugins';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
-import { upsertUser } from './airtable';
+import { upsertUser } from './airtable/users';
 
 export const auth = betterAuth({
 	baseURL: BETTER_AUTH_URL,

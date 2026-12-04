@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { SERVER_TOKEN } from '$env/static/private';
-import { getComputerByClientID } from '$lib/server/airtable';
+import { getComputerByClientID } from '$lib/server/airtable/computers';
 
 export const GET: RequestHandler = async ({ params, request }) => {
 	const clientId = params.clientId;
@@ -26,4 +26,3 @@ export const GET: RequestHandler = async ({ params, request }) => {
 	// Return key
 	return json({ masterKey });
 };
-

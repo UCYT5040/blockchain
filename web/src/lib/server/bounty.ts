@@ -1,4 +1,4 @@
-import { type BountyRecord, getBounties } from './airtable';
+import { type BountyRecord, getBounties } from './airtable/bounties';
 
 export interface BountyBoardBounty {
 	id: string;
@@ -40,13 +40,20 @@ function convertRecordToBounty(record: BountyRecord): BountyBoardBounty {
 export async function getBountyBoardData(): Promise<BountyBoardData> {
 	const allBounties = await getBounties();
 
-	// TODO: Double filtering is probably not efficient, so consider reworking that
+	const availableBounties: BountyBoardBounty[] = [];
+	const claimedBounties: BountyBoardBounty[] = [];
+
+	for (const record of allBounties) {
+		const bounty = convertRecordToBounty(record);
+		if (bounty.claimed) {
+			claimedBounties.push(bounty);
+		} else {
+			availableBounties.push(bounty);
+		}
+	}
+
 	return {
-		availableBounties: allBounties
-			.filter((bounty) => !bounty.fields.Claimed)
-			.map(convertRecordToBounty),
-		claimedBounties: allBounties
-			.filter((bounty) => bounty.fields.Claimed)
-			.map(convertRecordToBounty)
+		availableBounties,
+		claimedBounties
 	};
 }

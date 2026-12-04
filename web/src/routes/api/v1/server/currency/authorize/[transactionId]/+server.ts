@@ -1,11 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { SERVER_TOKEN } from '$env/static/private';
-import {
-	getComputerByClientID,
-	getCurrencyByTransactionId,
-	updateCurrencyByTransactionId
-} from '$lib/server/airtable';
+import { getComputerByClientID } from '$lib/server/airtable/computers';
+import { getCurrencyByTransactionId, updateCurrencyById } from '$lib/server/airtable/currency';
 import type { AuthorizeCurrencyRequest } from '$lib/server/currency';
 
 export const POST: RequestHandler = async ({ params, request }) => {
@@ -52,7 +49,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 	}
 
 	// Update currency
-	await updateCurrencyByTransactionId(transactionId, {
+	await updateCurrencyById(transaction.id, {
 		Authorized: true
 	});
 

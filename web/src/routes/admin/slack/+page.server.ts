@@ -1,7 +1,7 @@
 import { getChannelMembers, sendRSVPReminderDM, type SlackMember } from '$lib/server/slack';
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { getUserBySlackID } from '$lib/server/airtable';
+import { getRSVPOptedOutSlackIDs } from '$lib/server/airtable/users';
 
 /**
  *
@@ -9,11 +9,10 @@ import { getUserBySlackID } from '$lib/server/airtable';
  * @returns True means DMs are OK, false means they are not
  */
 async function getSlackDMPreference(slackIds: string[]): Promise<Record<string, boolean>> {
+	const optedOutSlackIds = await getRSVPOptedOutSlackIDs();
 	const dmPreferences: Record<string, boolean> = {};
 	for (const slackId of slackIds) {
-		const user = getUserBySlackID(slackId);
-
-		dmPreferences[slackId] = !((await user)?.['Slack RSVP Opt Out'] ?? false);
+		dmPreferences[slackId] = !optedOutSlackIds.has(slackId);
 	}
 
 	return dmPreferences;

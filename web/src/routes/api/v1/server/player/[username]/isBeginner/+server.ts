@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { SERVER_TOKEN } from '$env/static/private';
-import { getPlayerByUsername, upsertPlayerByUsername } from '$lib/server/airtable';
+import { getPlayerByUsername, upsertPlayerByUsername } from '$lib/server/airtable/players';
 
 export const GET: RequestHandler = async ({ params, request }) => {
 	const username = params.username;

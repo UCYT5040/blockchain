@@ -1,7 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { SERVER_TOKEN } from '$env/static/private';
-import { getComputerByClientID, getCurrencyByTransactionId } from '$lib/server/airtable';
+import { getComputerByClientID } from '$lib/server/airtable/computers';
+import { getCurrencyByTransactionId } from '$lib/server/airtable/currency';
 import { processCurrency, type ProcessCurrencyRequest } from '$lib/server/currency';
 
 export const POST: RequestHandler = async ({ params, request }) => {

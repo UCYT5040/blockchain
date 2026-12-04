@@ -1,4 +1,5 @@
-import { getUserById, updateUserBalanceById, upsertCurrencyByTransactionId } from './airtable';
+import { getUserById, updateUserBalanceById } from './airtable/users';
+import { upsertCurrencyByTransactionId } from './airtable/currency';
 export type {
 	Currency,
 	CurrencyRecordFields,
@@ -24,8 +25,11 @@ export async function processCurrency(currency: Currency): Promise<ProcessCurren
 		return { success: false, error: 'Transaction was already processed' };
 	}
 
-	// Ensure from user has enough currency
-	const fromUser = await getUserById(currency.fromId);
+	// Ensure from and to users exist, and from user has enough currency
+	const [fromUser, toUser] = await Promise.all([
+		getUserById(currency.fromId),
+		getUserById(currency.toId)
+	]);
 	if (!fromUser) {
 		return { success: false, error: 'From user not found' };
 	}
@@ -35,7 +39,6 @@ export async function processCurrency(currency: Currency): Promise<ProcessCurren
 		return { success: false, error: 'From user does not have enough currency' };
 	}
 
-	const toUser = await getUserById(currency.toId);
 	if (!toUser) {
 		return { success: false, error: 'To user not found' };
 	}

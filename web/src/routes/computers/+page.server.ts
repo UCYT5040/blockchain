@@ -3,7 +3,7 @@ import {
 	addComputer,
 	getComputersByOwnerSlackID,
 	deleteComputerByID
-} from '$lib/server/airtable';
+} from '$lib/server/airtable/computers';
 import { fail, error } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from './$types';
 import { randomBytes } from 'crypto';
