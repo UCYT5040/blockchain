@@ -21,17 +21,9 @@
 				<img src="/images/1-blob.gif" alt="Step 1" class="step-img" />
 				Create cool programs
 			</h3>
-			<figure>
-				<img src="/images/turtle.png" alt="A turtle mining" />
-				<figcaption>A turtle mining</figcaption>
-			</figure>
-			<figure>
-				<img
-					src="/images/peripherals.png"
-					alt="A monitor displaying how full a connected chest is"
-				/>
-				<figcaption>A monitor displaying how full a connected chest is</figcaption>
-			</figure>
+			<video autoplay loop muted playsinline>
+				<source src="https://cdn.hackclub.com/01a23e74-7db2-7901-a95c-67f114c3ee11/computercraft_demo.mp4" type="video/mp4" />
+			</video>
 		</PixelWindow>
 		<PixelWindow class="step">
 			<h3 class="step-title">
@@ -55,18 +47,6 @@
 		<FAQ />
 	</section>
 </main>
-
-<footer>
-	<p>
-		<small>
-			Images licensed under <a href="https://mozilla.org/en-US/MPL/2.0/">MPL 2.0</a>. Source:
-			<a
-				href="https://github.com/cc-tweaked/CC-Tweaked/commit/8aa7695fdd781b9f7345998fd9e3ae531438d963"
-				>CC: Tweaked</a
-			>.
-		</small>
-	</p>
-</footer>
 
 <style>
 	header {
@@ -105,5 +85,9 @@
 		align-items: center;
 		gap: 1em;
 		font-size: 1.8em;
+	}
+
+	video {
+		max-width: 60%;
 	}
 </style>
