@@ -1,0 +1,15 @@
+.git
+.gitignore
+.agents
+.vscode
+node_modules
+web/node_modules
+web/.svelte-kit
+web/build
+web/.env
+web/.env.*
+!web/.env.example
+cc
+promo
+images
+*.mrpack
