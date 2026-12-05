@@ -35,6 +35,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000
+ENV PROTOCOL_HEADER=x-forwarded-proto
+ENV HOST_HEADER=x-forwarded-host
 
 COPY --from=builder /app/web/build ./build
 COPY --from=builder /app/web/node_modules ./node_modules
