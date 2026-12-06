@@ -1,14 +1,10 @@
+import { env } from '$env/dynamic/private';
 import { WebClient } from '@slack/web-api';
-
-import {
-	SLACK_BOT_TOKEN,
-	SLACK_CHANNEL_ID,
-	SLACK_BULLETIN_CHANNEL_ID,
-	SLACK_SIGNING_SECRET
-} from '$env/static/private';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-const slack = new WebClient(SLACK_BOT_TOKEN);
+function getSlackClient(): WebClient {
+	return new WebClient(env.SLACK_BOT_TOKEN);
+}
 
 export interface SlackMember {
 	id: string;
@@ -18,10 +14,11 @@ export interface SlackMember {
 const MEMBER_BATCH_SIZE = 100;
 
 export async function getChannelMembers() {
+	const slack = getSlackClient();
 	const memberIds: string[] = [];
 
 	for await (const page of slack.paginate('conversations.members', {
-		channel: SLACK_CHANNEL_ID,
+		channel: env.SLACK_CHANNEL_ID!,
 		limit: 1000
 	})) {
 		if ('members' in page) memberIds.push(...(page.members as string[]));
@@ -57,6 +54,7 @@ export async function getChannelMembers() {
 }
 
 export async function sendRSVPReminderDM(slackId: string) {
+	const slack = getSlackClient();
 	const dm = await slack.conversations.open({ users: slackId });
 	const channelId = dm.channel?.id;
 
@@ -74,7 +72,7 @@ export async function sendRSVPReminderDM(slackId: string) {
 					type: 'mrkdwn',
 					text: `:computercraft: Hi, sorry to bother you!
 
-It looks like you joined <#${SLACK_CHANNEL_ID}>, but haven't <https://rsvp.soon.it/blockchain|RSVPed> yet.
+It looks like you joined <#${env.SLACK_CHANNEL_ID}>, but haven't <https://rsvp.soon.it/blockchain|RSVPed> yet.
 
 If you are interested in joining, please RSVP! If not, feel free to ignore this message.`
 				}
@@ -98,8 +96,9 @@ If you are interested in joining, please RSVP! If not, feel free to ignore this 
 }
 
 export async function sendBulletinMessage(message: string) {
+	const slack = getSlackClient();
 	await slack.chat.postMessage({
-		channel: SLACK_BULLETIN_CHANNEL_ID,
+		channel: env.SLACK_BULLETIN_CHANNEL_ID!,
 		text: message,
 		blocks: [
 			{
@@ -120,7 +119,7 @@ export function verifySlackSignature(
 	timestamp: string | null,
 	signature: string | null
 ): boolean {
-	if (!timestamp || !signature) {
+	if (!timestamp || !signature || !env.SLACK_SIGNING_SECRET) {
 		return false;
 	}
 
@@ -130,7 +129,7 @@ export function verifySlackSignature(
 	}
 
 	const baseString = `v0:${timestamp}:${rawBody}`;
-	const expected = `v0=${createHmac('sha256', SLACK_SIGNING_SECRET).update(baseString).digest('hex')}`;
+	const expected = `v0=${createHmac('sha256', env.SLACK_SIGNING_SECRET).update(baseString).digest('hex')}`;
 
 	const a = Buffer.from(expected, 'utf8');
 	const b = Buffer.from(signature, 'utf8');

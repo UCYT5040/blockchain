@@ -1,6 +1,5 @@
 import { getRequestEvent } from '$app/server';
 import { env } from '$env/dynamic/private';
-import { HACKCLUB_AUTH_CLIENT_ID, HACKCLUB_AUTH_CLIENT_SECRET } from '$env/static/private';
 import { betterAuth } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
 import { genericOAuth } from 'better-auth/plugins';
@@ -46,8 +45,8 @@ export const auth = betterAuth({
 				{
 					providerId: 'hackclub',
 					discoveryUrl: 'https://auth.hackclub.com/.well-known/openid-configuration',
-					clientId: HACKCLUB_AUTH_CLIENT_ID,
-					clientSecret: HACKCLUB_AUTH_CLIENT_SECRET,
+					clientId: env.HACKCLUB_AUTH_CLIENT_ID!,
+					clientSecret: env.HACKCLUB_AUTH_CLIENT_SECRET!,
 					scopes: ['openid', 'profile', 'email', 'verification_status', 'slack_id'],
 
 					mapProfileToUser: async (profile) => {

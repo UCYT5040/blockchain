@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { SERVER_TOKEN } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import { getComputerByClientID } from '$lib/server/db/computers';
 import { authorizeCurrencyById, getCurrencyByTransactionId } from '$lib/server/db/currency';
 import type { AuthorizeCurrencyRequest } from '$lib/server/currency';
@@ -11,7 +11,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 
 	// Ensure valid token
 	const token = request.headers.get('Authorization');
-	if (token !== `Bearer ${SERVER_TOKEN}`) {
+	if (!env.SERVER_TOKEN || token !== `Bearer ${env.SERVER_TOKEN}`) {
 		return json({ error: 'Invalid token' }, { status: 401 });
 	}
 
