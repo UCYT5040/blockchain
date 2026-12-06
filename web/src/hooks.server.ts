@@ -1,7 +1,14 @@
-import type { Handle } from '@sveltejs/kit';
+import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit';
 import { auth } from '$lib/server/auth';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { building } from '$app/environment';
+import { runMigrations } from '$lib/server/db/client';
+
+export const init: ServerInit = async () => {
+	if (!building) {
+		await runMigrations();
+	}
+};
 
 export const handle: Handle = async ({ event, resolve }) => {
 	// Re-enable CSRF
@@ -26,7 +33,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	return svelteKitHandler({ event, resolve, auth, building });
 };
-import type { HandleServerError } from '@sveltejs/kit';
 
 export const handleError: HandleServerError = ({ error, event }) => {
 	console.error('Unhandled server error at', event.url.pathname, error);
