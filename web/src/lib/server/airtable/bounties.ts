@@ -20,3 +20,17 @@ export async function getBounties(): Promise<Records<BountyFields>> {
 	const bountyResults = await bounties.select({}).all();
 	return bountyResults;
 }
+
+export async function claimBounty(bountyId: string, userId: string): Promise<BountyRecord> {
+	return (
+		await bounties.update([
+			{
+				id: bountyId,
+				fields: {
+					Claimed: true,
+					'Claimed By': [userId]
+				}
+			}
+		])
+	)[0];
+}

@@ -1,6 +1,11 @@
 import { WebClient } from '@slack/web-api';
 
-import { SLACK_BOT_TOKEN, SLACK_CHANNEL_ID, SLACK_SIGNING_SECRET } from '$env/static/private';
+import {
+	SLACK_BOT_TOKEN,
+	SLACK_CHANNEL_ID,
+	SLACK_BULLETIN_CHANNEL_ID,
+	SLACK_SIGNING_SECRET
+} from '$env/static/private';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 const slack = new WebClient(SLACK_BOT_TOKEN);
@@ -85,6 +90,24 @@ If you are interested in joining, please RSVP! If not, feel free to ignore this 
 						value: slackId
 					}
 				]
+			}
+		]
+	});
+
+	return true;
+}
+
+export async function sendBulletinMessage(message: string) {
+	await slack.chat.postMessage({
+		channel: SLACK_BULLETIN_CHANNEL_ID,
+		text: message,
+		blocks: [
+			{
+				type: 'section',
+				text: {
+					type: 'mrkdwn',
+					text: message
+				}
 			}
 		]
 	});

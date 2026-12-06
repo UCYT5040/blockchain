@@ -18,3 +18,16 @@ export async function getRecipes(): Promise<Records<RecipeFields>> {
 	const recipeResults = await recipes.select({}).all();
 	return recipeResults;
 }
+
+export async function unlockRecipe(recipeId: string): Promise<RecipeRecord> {
+	return (
+		await recipes.update([
+			{
+				id: recipeId,
+				fields: {
+					Unlocked: true
+				}
+			}
+		])
+	)[0];
+}

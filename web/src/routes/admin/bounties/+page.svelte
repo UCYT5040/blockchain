@@ -1,0 +1,33 @@
+<script lang="ts">
+	import BountyBoard from '$lib/components/BountyBoard.svelte';
+
+	const { data, form } = $props();
+</script>
+
+<h1>Bounty Management</h1>
+
+<h2>List</h2>
+
+<BountyBoard bounties={data.bounties} />
+
+<h2>Mark Completed</h2>
+
+{#if form?.error}
+	<p>{form.error}</p>
+{/if}
+
+<form method="post">
+	<label
+		>Bounty to complete:
+		<select name="bounty" required>
+			{#each data.bounties.availableBounties as bounty (bounty.id)}
+				<option value={bounty.id}>{bounty.name}</option>
+			{/each}
+		</select>
+	</label>
+	<label>
+		User Slack ID:
+		<input type="text" name="userSlackId" required />
+	</label>
+	<button type="submit">Mark as Completed</button>
+</form>
