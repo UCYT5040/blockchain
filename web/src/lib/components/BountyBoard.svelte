@@ -46,7 +46,11 @@
 				<div class="bounty-reward">
 					<CurrencyIcon />
 					<span class="reward">{bounty.reward}</span>
-					<span class="claimed-by">Claimed by {bounty.claimedBy!.name}</span>
+					{#if bounty.claimedBy}
+						<span class="claimed-by"
+							>Claimed by {bounty.claimedBy.name ?? bounty.claimedBy.slackId}</span
+						>
+					{/if}
 				</div>
 			</div>
 		{/each}

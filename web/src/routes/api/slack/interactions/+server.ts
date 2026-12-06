@@ -1,4 +1,4 @@
-import { setUsersRSVPOptOut } from '$lib/server/airtable/users';
+import { setSlackRSVPOptOut } from '$lib/server/db/slack';
 import { verifySlackSignature } from '$lib/server/slack';
 import type { RequestHandler } from '@sveltejs/kit';
 
@@ -23,7 +23,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		const slackId = action.value;
 
 		if (slackId) {
-			await setUsersRSVPOptOut(slackId);
+			await setSlackRSVPOptOut(slackId);
 		}
 
 		if (payload.response_url) {

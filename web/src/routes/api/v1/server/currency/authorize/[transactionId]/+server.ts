@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { SERVER_TOKEN } from '$env/static/private';
-import { getComputerByClientID } from '$lib/server/airtable/computers';
-import { getCurrencyByTransactionId, updateCurrencyById } from '$lib/server/airtable/currency';
+import { getComputerByClientID } from '$lib/server/db/computers';
+import { authorizeCurrencyById, getCurrencyByTransactionId } from '$lib/server/db/currency';
 import type { AuthorizeCurrencyRequest } from '$lib/server/currency';
 
 export const POST: RequestHandler = async ({ params, request }) => {
@@ -22,15 +22,15 @@ export const POST: RequestHandler = async ({ params, request }) => {
 	}
 
 	// Validate transaction state
-	if (!transaction.fields['Needs Auth']) {
+	if (!transaction.needsAuth) {
 		return json({ error: 'Transaction does not need authentication' }, { status: 400 });
 	}
 
-	if (transaction.fields['Processed']) {
+	if (transaction.processed) {
 		return json({ error: 'Transaction has already been processed' }, { status: 400 });
 	}
 
-	if (transaction.fields['Authorized']) {
+	if (transaction.authorized) {
 		return json({ error: 'Transaction has already been authorized' }, { status: 400 });
 	}
 
@@ -41,17 +41,12 @@ export const POST: RequestHandler = async ({ params, request }) => {
 		return json({ error: 'Computer not found' }, { status: 404 });
 	}
 
-	const txSlackIdFrom = transaction.fields['Slack ID (from From)']?.[0];
-	const computerSlackId = computer.fields['Slack ID (from Owner)']?.[0];
-
-	if (!txSlackIdFrom || txSlackIdFrom !== computerSlackId) {
+	if (transaction.fromSlackId !== computer.ownerSlackId) {
 		return json({ error: 'Computer does not belong to the from user' }, { status: 403 });
 	}
 
 	// Update currency
-	await updateCurrencyById(transaction.id, {
-		Authorized: true
-	});
+	await authorizeCurrencyById(transaction.id);
 
 	return json({ success: true });
 };

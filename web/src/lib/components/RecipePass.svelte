@@ -1,25 +1,25 @@
 <script lang="ts">
-	import type { RecipeFields } from '$lib/server/airtable/recipes';
+	import type { RecipeData } from '$lib/server/db/recipes';
 	import Recipe from './Recipe.svelte';
 
 	let {
 		recipes
 	}: {
 		recipes: {
-			unlocked: RecipeFields[];
-			next: RecipeFields[];
+			unlocked: RecipeData[];
+			next: RecipeData[];
 			remainingLockedCount: number;
 		};
 	} = $props();
 </script>
 
 <div class="pass">
-	{#each recipes.unlocked as recipe, index (index)}
-		<Recipe unlocked={true} name={recipe.Item} image={recipe.Image} />
+	{#each recipes.unlocked as recipe (recipe.id)}
+		<Recipe unlocked={true} name={recipe.item} image={recipe.image} />
 	{/each}
 
-	{#each recipes.next as recipe, index (index)}
-		<Recipe unlocked={false} grayN={index + 1} name={recipe.Item} image={recipe.Image} />
+	{#each recipes.next as recipe, index (recipe.id)}
+		<Recipe unlocked={false} grayN={index + 1} name={recipe.item} image={recipe.image} />
 	{/each}
 
 	{#each { length: recipes.remainingLockedCount }, index (index)}

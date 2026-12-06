@@ -1,12 +1,13 @@
-import { type BountyRecord, getBounties } from './airtable/bounties';
+import { type BountyWithClaimer, getBounties } from './db/bounties';
 
 export interface BountyBoardBounty {
-	id: string;
+	id: number;
 	name: string;
 	reward: number;
 	requirements: string;
 	claimed: boolean;
-	claimedBy?: { slackId: string; name: string };
+	claimedAt: Date | null;
+	claimedBy?: { slackId: string; name: string | null };
 }
 
 export interface BountyBoardData {
@@ -14,26 +15,15 @@ export interface BountyBoardData {
 	claimedBounties: BountyBoardBounty[];
 }
 
-function convertRecordToBounty(record: BountyRecord): BountyBoardBounty {
-	let claimedBy;
-	if (
-		record.fields['Claimed By'] &&
-		record.fields['Slack ID (from Claimed By)'] &&
-		record.fields['Name (from Claimed By)']
-	) {
-		claimedBy = {
-			slackId: record.fields['Slack ID (from Claimed By)'][0],
-			name: record.fields['Name (from Claimed By)'][0]
-		};
-	}
-
+function convertRecordToBounty(record: BountyWithClaimer): BountyBoardBounty {
 	return {
 		id: record.id,
-		name: record.fields['Name'],
-		reward: record.fields['Reward'],
-		requirements: record.fields['Requirements'],
-		claimed: record.fields['Claimed'],
-		claimedBy
+		name: record.name,
+		reward: record.reward,
+		requirements: record.requirements,
+		claimed: record.claimedAt !== null,
+		claimedAt: record.claimedAt,
+		claimedBy: record.claimedBy ?? undefined
 	};
 }
 

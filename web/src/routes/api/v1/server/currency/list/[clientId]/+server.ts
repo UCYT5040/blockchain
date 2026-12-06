@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { SERVER_TOKEN } from '$env/static/private';
-import { getComputerByClientID } from '$lib/server/airtable/computers';
-import { getCurrencyByUserSlackID } from '$lib/server/airtable/currency';
-import { getUserById } from '$lib/server/airtable/users';
+import { getComputerByClientID } from '$lib/server/db/computers';
+import { getCurrencyByUserSlackID } from '$lib/server/db/currency';
+import { getUserById } from '$lib/server/db/users';
 import type { CurrencyListResponse } from '$lib/server/currency';
 
 export const GET: RequestHandler = async ({ params, request }) => {
@@ -21,16 +21,28 @@ export const GET: RequestHandler = async ({ params, request }) => {
 		return json({ error: 'Computer not found' }, { status: 404 });
 	}
 
-	const user = await getUserById(computer.fields.Owner[0]);
+	const user = await getUserById(computer.ownerId);
 	if (!user) {
 		return json({ error: 'User not found' }, { status: 404 });
 	}
 
 	// List transactions
-	const transactions = user['Slack ID'] ? await getCurrencyByUserSlackID(user['Slack ID']) : [];
+	const transactions = await getCurrencyByUserSlackID(user.slackId);
 	const responseData: CurrencyListResponse = {
-		balance: user.Currency ?? 0,
-		transactions: transactions.map((transaction) => transaction.fields)
+		balance: user.currency,
+		transactions: transactions.map((tx) => ({
+			transactionId: tx.transactionId,
+			note: tx.note,
+			fromName: tx.fromName,
+			toName: tx.toName,
+			fromSlackId: tx.fromSlackId,
+			toSlackId: tx.toSlackId,
+			amount: tx.amount,
+			needsAuth: tx.needsAuth,
+			authorized: tx.authorized,
+			processed: tx.processed,
+			createdAt: tx.createdAt.toISOString()
+		}))
 	};
 	return json(responseData);
 };

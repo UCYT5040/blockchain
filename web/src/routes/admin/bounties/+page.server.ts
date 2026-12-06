@@ -1,10 +1,18 @@
-import { fail } from '@sveltejs/kit';
-import type { Actions, PageServerLoad } from './$types';
 import { getBountyBoardData } from '$lib/server/bounty';
-import { getUserBySlackID, updateUserBalanceById } from '$lib/server/airtable/users';
-import { claimBounty } from '$lib/server/airtable/bounties';
+import { claimBounty } from '$lib/server/db/bounties';
+import { db } from '$lib/server/db/client';
+import { unlockNextLockedRecipe } from '$lib/server/db/recipes';
+import { users } from '$lib/server/db/schema';
 import { sendBulletinMessage } from '$lib/server/slack';
-import { getRecipes, unlockRecipe } from '$lib/server/airtable/recipes';
+import { fail } from '@sveltejs/kit';
+import { eq, sql } from 'drizzle-orm';
+import type { Actions, PageServerLoad } from './$types';
+
+class BountyClaimError extends Error {
+	constructor(message: string) {
+		super(message);
+	}
+}
 
 export const load: PageServerLoad = async () => {
 	return {
@@ -16,40 +24,65 @@ export const actions = {
 	default: async ({ request }) => {
 		const formData = await request.formData();
 
-		const bountyId = (formData.get('bounty') as string | null)?.trim();
-		const userSlackId = (formData.get('userSlackId') as string | null)?.trim();
+		const bountyId = Number((formData.get('bounty') as string | null)?.trim());
+		const userSlackId = (formData.get('userSlackId') as string | null)?.trim() || null;
 
-		if (!bountyId || !userSlackId) {
-			return fail(400, { error: 'Missing bounty or user Slack ID' });
+		if (!Number.isInteger(bountyId) || bountyId <= 0) {
+			return fail(400, { error: 'Valid bounty ID is required' });
 		}
 
-		let user = await getUserBySlackID(userSlackId);
+		try {
+			const { bounty, user, unlockedRecipe } = await db.transaction(async (tx) => {
+				let user: typeof users.$inferSelect | null = null;
+				if (userSlackId) {
+					const [found] = await tx
+						.select()
+						.from(users)
+						.where(eq(users.slackId, userSlackId))
+						.limit(1);
 
-		if (!user) {
-			return fail(400, { error: 'User not found' });
+					if (!found) {
+						throw new BountyClaimError('User not found');
+					}
+					user = found;
+				}
+
+				const claimed = await claimBounty(bountyId, user?.id ?? null, tx);
+				if (!claimed) {
+					throw new BountyClaimError('Bounty not found or already claimed');
+				}
+
+				if (user) {
+					await tx
+						.update(users)
+						.set({
+							currency: sql`${users.currency} + ${claimed.reward}`,
+							updatedAt: new Date()
+						})
+						.where(eq(users.id, user.id));
+				}
+
+				const unlockedRecipe = await unlockNextLockedRecipe(tx);
+
+				return { bounty: claimed, user, unlockedRecipe };
+			});
+
+			let message = user
+				? `<@${user.slackId}> has claimed the bounty "${bounty.name}" and earned :blockchain-currency: ${bounty.reward}!`
+				: `The bounty "${bounty.name}" has been claimed!`;
+
+			if (unlockedRecipe) {
+				message += `\n\n:knowledge_book_hires: A new recipe has been unlocked: *${unlockedRecipe.item}*!\n<https://blockchain.hackclub.com/shop|Visit the Shop>`;
+			}
+
+			sendBulletinMessage(message).catch((err) => {
+				console.error('Failed to send Slack bulletin message:', err);
+			});
+		} catch (error) {
+			if (error instanceof BountyClaimError) {
+				return fail(400, { error: error.message });
+			}
+			throw error;
 		}
-
-		const bounty = await claimBounty(bountyId, user.id);
-
-		// Credit the user with the bounty reward
-		// Re-fetch the user to prevent race conditions
-		user = await getUserBySlackID(userSlackId)!;
-
-		await updateUserBalanceById(user!.id, (user!.Currency || 0) + bounty.fields.Reward);
-
-		// Send a slack message to the bulletin
-		let message = `<@${user!['Slack ID']}> has claimed the bounty "${bounty.fields.Name}" and earned :blockchain-currency: ${bounty.fields.Reward}!`;
-
-		// Check if a new recipe should be unlocked
-		const recipes = await getRecipes();
-		const lockedRecipes = recipes.filter((recipe) => !recipe.fields.Unlocked);
-
-		if (lockedRecipes.length > 0) {
-			const nextRecipe = lockedRecipes[0];
-			await unlockRecipe(nextRecipe.id);
-			message += `\n\n:knowledge_book_hires: A new recipe has been unlocked: *${nextRecipe.fields.Item}*!\n<https://blockchain.hackclub.com/shop|Visit the Shop>`;
-		}
-
-		sendBulletinMessage(message);
 	}
 } satisfies Actions;

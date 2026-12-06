@@ -1,8 +1,11 @@
-import { getUserById, updateUserBalanceById } from './airtable/users';
-import { upsertCurrencyByTransactionId } from './airtable/currency';
+import { and, eq, gte, sql } from 'drizzle-orm';
+import { db } from './db/client';
+import { currencyTransactions, users } from './db/schema';
+import type { Currency, ProcessCurrencyResult } from '../../../../common/currency';
+
 export type {
 	Currency,
-	CurrencyRecordFields,
+	CurrencyTransaction,
 	CurrencyListResponse,
 	NewCurrencyRequest,
 	AuthorizeCurrencyRequest,
@@ -12,47 +15,112 @@ export type {
 	CurrencyErrorResponse,
 	CurrencyActionResult
 } from '../../../../common/currency';
-import type { Currency, ProcessCurrencyResult } from '../../../../common/currency';
+
+class CurrencyTransactionError extends Error {
+	constructor(message: string) {
+		super(message);
+	}
+}
 
 export async function processCurrency(currency: Currency): Promise<ProcessCurrencyResult> {
-	// Require authentication
+	if (!Number.isInteger(currency.amount) || currency.amount <= 0) {
+		return { success: false, error: 'Transaction amount must be a positive integer' };
+	}
+
 	if (currency.needsAuth && !currency.authorized) {
 		return { success: false, error: 'Transaction needs authentication' };
 	}
 
-	// Ensure transaction wasn't already processed
 	if (currency.processed) {
 		return { success: false, error: 'Transaction was already processed' };
 	}
 
-	// Ensure from and to users exist, and from user has enough currency
-	const [fromUser, toUser] = await Promise.all([
-		getUserById(currency.fromId),
-		getUserById(currency.toId)
-	]);
-	if (!fromUser) {
-		return { success: false, error: 'From user not found' };
+	try {
+		await db.transaction(async (tx) => {
+			// Lock existing transaction row if present to prevent concurrent double-processing
+			const [existing] = await tx
+				.select()
+				.from(currencyTransactions)
+				.where(eq(currencyTransactions.transactionId, currency.transactionId))
+				.for('update')
+				.limit(1);
+
+			if (existing) {
+				if (existing.needsAuth && !existing.authorized) {
+					throw new CurrencyTransactionError('Transaction needs authentication');
+				}
+				if (existing.processed) {
+					throw new CurrencyTransactionError('Transaction was already processed');
+				}
+			}
+
+			// Atomically debit sender only if sufficient balance exists
+			const debited = await tx
+				.update(users)
+				.set({
+					currency: sql`${users.currency} - ${currency.amount}`,
+					updatedAt: new Date()
+				})
+				.where(and(eq(users.id, currency.fromId), gte(users.currency, currency.amount)))
+				.returning({ id: users.id });
+
+			if (debited.length === 0) {
+				const [fromUser] = await tx
+					.select({ id: users.id })
+					.from(users)
+					.where(eq(users.id, currency.fromId))
+					.limit(1);
+
+				if (!fromUser) {
+					throw new CurrencyTransactionError('From user not found');
+				}
+				throw new CurrencyTransactionError('From user does not have enough currency');
+			}
+
+			const credited = await tx
+				.update(users)
+				.set({
+					currency: sql`${users.currency} + ${currency.amount}`,
+					updatedAt: new Date()
+				})
+				.where(eq(users.id, currency.toId))
+				.returning({ id: users.id });
+
+			if (credited.length === 0) {
+				throw new CurrencyTransactionError('To user not found');
+			}
+
+			await tx
+				.insert(currencyTransactions)
+				.values({
+					transactionId: currency.transactionId,
+					note: currency.note,
+					fromUserId: currency.fromId,
+					toUserId: currency.toId,
+					amount: currency.amount,
+					needsAuth: currency.needsAuth,
+					authorized: currency.authorized,
+					processed: true
+				})
+				.onConflictDoUpdate({
+					target: currencyTransactions.transactionId,
+					set: {
+						note: currency.note,
+						fromUserId: currency.fromId,
+						toUserId: currency.toId,
+						amount: currency.amount,
+						needsAuth: currency.needsAuth,
+						authorized: currency.authorized,
+						processed: true
+					}
+				});
+		});
+
+		return { success: true };
+	} catch (error) {
+		if (error instanceof CurrencyTransactionError) {
+			return { success: false, error: error.message };
+		}
+		throw error;
 	}
-
-	const fromBalance = fromUser.Currency ?? 0;
-	if (fromBalance < currency.amount) {
-		return { success: false, error: 'From user does not have enough currency' };
-	}
-
-	if (!toUser) {
-		return { success: false, error: 'To user not found' };
-	}
-	const toBalance = toUser.Currency ?? 0;
-
-	// Perform the transaction
-	await updateUserBalanceById(currency.fromId, fromBalance - currency.amount);
-	await updateUserBalanceById(currency.toId, toBalance + currency.amount);
-
-	// Upsert currency
-	await upsertCurrencyByTransactionId({
-		...currency,
-		processed: true
-	});
-
-	return { success: true };
 }

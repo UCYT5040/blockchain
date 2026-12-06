@@ -19,22 +19,22 @@
 			</tr>
 		</thead>
 		<tbody>
-			{#each data.transactions as transaction (transaction['Transaction ID'])}
-				{@const authStatus = transaction['Needs Auth']
-					? transaction['Processed']
-						? transaction['Authorized']
+			{#each data.transactions as transaction (transaction.transactionId)}
+				{@const authStatus = transaction.needsAuth
+					? transaction.processed
+						? transaction.authorized
 							? 'Authorized'
 							: 'Denied'
-						: transaction['Authorized']
+						: transaction.authorized
 							? 'Authorized; Pending'
 							: 'Pending Authorization'
 					: 'Consented'}
 				<tr>
-					<td>{transaction['Transaction ID']}</td>
-					<td>{transaction['Note'] ?? 'No note'}</td>
-					<td>{transaction['Name (from From)'] ?? 'Unknown'}</td>
-					<td>{transaction['Name (from To)'] ?? 'Unknown'}</td>
-					<td>{transaction['Amount'] ?? 'Unknown'}</td>
+					<td>{transaction.transactionId}</td>
+					<td>{transaction.note || 'No note'}</td>
+					<td>{transaction.fromName ?? 'Unknown'}</td>
+					<td>{transaction.toName ?? 'Unknown'}</td>
+					<td>{transaction.amount}</td>
 					<td>{authStatus}</td>
 				</tr>
 			{/each}

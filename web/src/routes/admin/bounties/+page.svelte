@@ -26,8 +26,8 @@
 		</select>
 	</label>
 	<label>
-		User Slack ID:
-		<input type="text" name="userSlackId" required />
+		User Slack ID (optional):
+		<input type="text" name="userSlackId" />
 	</label>
 	<button type="submit">Mark as Completed</button>
 </form>

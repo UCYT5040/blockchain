@@ -1,24 +1,22 @@
-export interface CurrencyRecordFields {
-	'Transaction ID': string;
-	Note?: string;
-	From: string[];
-	To: string[];
-	Amount: number;
-	'Needs Auth'?: boolean;
-	Authorized?: boolean;
-	Processed?: boolean;
-	'Slack ID (from From)'?: string[];
-	'Slack ID (from To)'?: string[];
-	'Name (from From)'?: string[];
-	'Name (from To)'?: string[];
-	[key: string]: any;
+export interface CurrencyTransaction {
+	transactionId: string;
+	note: string;
+	fromName: string | null;
+	toName: string | null;
+	fromSlackId: string;
+	toSlackId: string;
+	amount: number;
+	needsAuth: boolean;
+	authorized: boolean;
+	processed: boolean;
+	createdAt: string;
 }
 
 export interface Currency {
 	transactionId: string;
 	note: string;
-	fromId: string;
-	toId: string;
+	fromId: number;
+	toId: number;
 	amount: number;
 	needsAuth: boolean;
 	authorized: boolean;
@@ -27,7 +25,7 @@ export interface Currency {
 
 export interface CurrencyListResponse {
 	balance: number;
-	transactions: CurrencyRecordFields[];
+	transactions: CurrencyTransaction[];
 }
 
 export interface NewCurrencyRequest {

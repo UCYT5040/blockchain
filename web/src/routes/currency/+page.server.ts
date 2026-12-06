@@ -1,5 +1,5 @@
-import { getCurrencyByUserSlackID } from '$lib/server/airtable/currency';
-import { getUserBySlackID } from '$lib/server/airtable/users';
+import { getCurrencyByUserSlackID } from '$lib/server/db/currency';
+import { getUserBySlackID } from '$lib/server/db/users';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
@@ -16,7 +16,19 @@ export const load: PageServerLoad = async (event) => {
 	const transactions = await getCurrencyByUserSlackID(event.locals.user.slackId);
 
 	return {
-		balance: user.Currency ?? 0,
-		transactions: transactions.map((transaction) => transaction.fields)
+		balance: user.currency,
+		transactions: transactions.map((tx) => ({
+			transactionId: tx.transactionId,
+			note: tx.note,
+			fromName: tx.fromName,
+			toName: tx.toName,
+			fromSlackId: tx.fromSlackId,
+			toSlackId: tx.toSlackId,
+			amount: tx.amount,
+			needsAuth: tx.needsAuth,
+			authorized: tx.authorized,
+			processed: tx.processed,
+			createdAt: tx.createdAt.toISOString()
+		}))
 	};
 };

@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { SERVER_TOKEN } from '$env/static/private';
-import { getComputerByClientID } from '$lib/server/airtable/computers';
-import { createCurrency } from '$lib/server/airtable/currency';
+import { getComputerByClientID } from '$lib/server/db/computers';
+import { createCurrency } from '$lib/server/db/currency';
 import { customAlphabet } from 'nanoid';
 import { processCurrency, type NewCurrencyRequest } from '$lib/server/currency';
 
@@ -20,7 +20,11 @@ export const POST: RequestHandler = async ({ request }) => {
 		return json({ error: 'Invalid token' }, { status: 401 });
 	}
 
-	// Obtain Airtable user IDs based on the client IDs
+	if (!Number.isInteger(amount) || amount <= 0) {
+		return json({ error: 'Amount must be a positive integer' }, { status: 400 });
+	}
+
+	// Obtain user IDs based on the client IDs
 	const [fromComputer, toComputer] = await Promise.all([
 		getComputerByClientID(fromClientId),
 		getComputerByClientID(toClientId)
@@ -30,10 +34,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		return json({ error: 'Computers not found' }, { status: 404 });
 	}
 
-	// These are Airtable user IDs (not Slack IDs)
-	// TODO: Should we be getting the first item from a list here?
-	const fromOwner = fromComputer.fields.Owner[0];
-	const toOwner = toComputer.fields.Owner[0];
+	const fromOwner = fromComputer.ownerId;
+	const toOwner = toComputer.ownerId;
 
 	// Ensure computers belong to different owners
 	if (fromOwner === toOwner) {
@@ -46,7 +48,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	if (isAuthorized) {
 		const result = await processCurrency({
 			transactionId: generateTransactionId(),
-			note,
+			note: note ?? '',
 			fromId: fromOwner,
 			toId: toOwner,
 			amount,
@@ -58,9 +60,9 @@ export const POST: RequestHandler = async ({ request }) => {
 	} else {
 		await createCurrency({
 			transactionId: generateTransactionId(),
-			note,
-			fromId: fromOwner,
-			toId: toOwner,
+			note: note ?? '',
+			fromUserId: fromOwner,
+			toUserId: toOwner,
 			amount,
 			needsAuth: true,
 			authorized: false,

@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { SERVER_TOKEN } from '$env/static/private';
-import { getPlayerByUsername, upsertPlayerByUsername } from '$lib/server/airtable/players';
+import { getPlayerByUsername, upsertPlayerByUsername } from '$lib/server/db/players';
 
 export const GET: RequestHandler = async ({ params, request }) => {
 	const username = params.username;
@@ -12,14 +12,14 @@ export const GET: RequestHandler = async ({ params, request }) => {
 		return json({ error: 'Invalid token' }, { status: 401 });
 	}
 
-	// Fetch player from Airtable
+	// Fetch player from database
 	const player = await getPlayerByUsername(username);
-	if (player && player.fields['Got Beginner Gift']) {
+	if (player?.gotBeginnerGift) {
 		return json({ isBeginner: false });
 	}
 
 	await upsertPlayerByUsername(username, {
-		'Got Beginner Gift': true
+		gotBeginnerGift: true
 	});
 	return json({ isBeginner: true });
 };

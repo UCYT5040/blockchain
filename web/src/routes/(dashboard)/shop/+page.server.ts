@@ -1,7 +1,7 @@
-import { getUserBySlackID } from '$lib/server/airtable/users';
+import { getRecipes } from '$lib/server/db/recipes';
+import { getUserBySlackID } from '$lib/server/db/users';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { getRecipes } from '$lib/server/airtable/recipes';
 
 const NEXT_RECIPES_COUNT = 3;
 
@@ -17,20 +17,13 @@ export const load: PageServerLoad = async (event) => {
 
 	const recipes = await getRecipes();
 
-	const unlockedRecipes = recipes
-		.filter((recipe) => recipe.fields.Unlocked)
-		.map((recipe) => recipe.fields);
-
-	const lockedRecipes = recipes
-		.filter((recipe) => !recipe.fields.Unlocked)
-		.map((recipe) => recipe.fields);
-
+	const unlockedRecipes = recipes.filter((recipe) => recipe.unlocked);
+	const lockedRecipes = recipes.filter((recipe) => !recipe.unlocked);
 	const nextRecipes = lockedRecipes.slice(0, NEXT_RECIPES_COUNT);
-
 	const remainingLockedRecipesCount = lockedRecipes.length - nextRecipes.length;
 
 	return {
-		tokens: user.Tokens ?? 0,
+		tokens: user.tokens,
 		recipes: {
 			unlocked: unlockedRecipes,
 			next: nextRecipes,

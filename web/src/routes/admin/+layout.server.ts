@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
-import { getUserBySlackID } from '$lib/server/airtable/users';
+import { getUserBySlackID } from '$lib/server/db/users';
 
 export const load: LayoutServerLoad = async ({ locals }) => {
 	if (!locals.user) {
@@ -9,7 +9,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 
 	const userData = await getUserBySlackID(locals.user.slackId!);
 
-	if (!userData || !userData['Is Admin']) {
+	if (!userData || !userData.isAdmin) {
 		throw redirect(302, '/');
 	}
 };

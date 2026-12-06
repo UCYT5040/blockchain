@@ -1,7 +1,7 @@
 import { getChannelMembers, sendRSVPReminderDM, type SlackMember } from '$lib/server/slack';
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { getRSVPOptedOutSlackIDs } from '$lib/server/airtable/users';
+import { getRSVPOptedOutSlackIDs } from '$lib/server/db/slack';
 
 /**
  *
