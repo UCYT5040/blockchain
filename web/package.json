@@ -18,6 +18,7 @@
 		"db:studio": "drizzle-kit studio"
 	},
 	"devDependencies": {
+		"@electric-sql/pglite": "^0.6.1",
 		"@eslint/js": "^10.0.1",
 		"@sveltejs/adapter-node": "^5.5.8",
 		"@sveltejs/kit": "^2.63.0",

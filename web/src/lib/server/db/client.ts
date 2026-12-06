@@ -10,6 +10,16 @@ export type Database = PostgresJsDatabase<typeof schema>;
 
 let dbInstance: Database | null = null;
 
+interface PgliteCacheEntry {
+	dataDir: string | undefined;
+	client: unknown;
+	db: Database;
+}
+
+const globalForPglite = globalThis as typeof globalThis & {
+	__blockchainPglite?: PgliteCacheEntry;
+};
+
 function getDatabaseUrl(): string {
 	const url = env.DATABASE_URL;
 	if (!url) {
@@ -18,9 +28,54 @@ function getDatabaseUrl(): string {
 	return url;
 }
 
+function isPgliteUrl(url: string): boolean {
+	return url.startsWith('pglite://');
+}
+
+function resolvePgliteDataDir(url: string): string | undefined {
+	const raw = url.slice('pglite://'.length).trim();
+	if (raw === 'memory' || raw === ':memory:') {
+		return undefined;
+	}
+	return path.resolve(raw || '.pglite');
+}
+
+async function initPglite(url: string): Promise<Database> {
+	const dataDir = resolvePgliteDataDir(url);
+	const cached = globalForPglite.__blockchainPglite;
+	if (cached && cached.dataDir === dataDir) {
+		dbInstance = cached.db;
+		return cached.db;
+	}
+
+	const pglitePkg = '@electric-sql/pglite';
+	const { PGlite } = await import(/* @vite-ignore */ pglitePkg);
+	const { drizzle: drizzlePglite } = await import('drizzle-orm/pglite');
+
+	const client = dataDir ? new PGlite(dataDir) : new PGlite();
+	await client.waitReady;
+
+	const instance = drizzlePglite(client, { schema }) as unknown as Database;
+	globalForPglite.__blockchainPglite = { dataDir, client, db: instance };
+	dbInstance = instance;
+	return instance;
+}
+
 export function getDb(): Database {
 	if (!dbInstance) {
-		const client = postgres(getDatabaseUrl());
+		const url = getDatabaseUrl();
+		if (isPgliteUrl(url)) {
+			const dataDir = resolvePgliteDataDir(url);
+			const cached = globalForPglite.__blockchainPglite;
+			if (cached && cached.dataDir === dataDir) {
+				dbInstance = cached.db;
+				return dbInstance;
+			}
+			throw new Error(
+				'PGlite database has not been initialized yet. Ensure runMigrations() runs before accessing db.'
+			);
+		}
+		const client = postgres(url);
 		dbInstance = drizzle(client, { schema });
 	}
 	return dbInstance;
@@ -43,7 +98,17 @@ function resolveMigrationsFolder(): string {
 }
 
 export async function runMigrations(): Promise<void> {
-	const migrationClient = postgres(getDatabaseUrl(), { max: 1 });
+	const url = getDatabaseUrl();
+	if (isPgliteUrl(url)) {
+		const pgliteDb = await initPglite(url);
+		const { migrate: migratePglite } = await import('drizzle-orm/pglite/migrator');
+		await migratePglite(pgliteDb as unknown as Parameters<typeof migratePglite>[0], {
+			migrationsFolder: resolveMigrationsFolder()
+		});
+		return;
+	}
+
+	const migrationClient = postgres(url, { max: 1 });
 	try {
 		const migrationDb = drizzle(migrationClient);
 		await migrate(migrationDb, { migrationsFolder: resolveMigrationsFolder() });
