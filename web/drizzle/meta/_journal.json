@@ -8,6 +8,13 @@
 			"when": 1796516525475,
 			"tag": "0000_yielding_silhouette",
 			"breakpoints": true
+		},
+		{
+			"idx": 1,
+			"version": "7",
+			"when": 1796576790744,
+			"tag": "0001_unusual_scorpion",
+			"breakpoints": true
 		}
 	]
 }

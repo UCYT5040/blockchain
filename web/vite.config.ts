@@ -39,5 +39,8 @@ export default defineConfig({
 				checkOrigin: false
 			}
 		})
-	]
+	],
+	server: {
+		allowedHosts: ['fedora.tail1bfbc2.ts.net']
+	}
 });

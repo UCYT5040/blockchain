@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, type SQL } from 'drizzle-orm';
 import { db } from './client';
 import { users } from './schema';
 
@@ -52,4 +52,38 @@ export async function updateUserBalanceById(userId: number, amount: number): Pro
 		.update(users)
 		.set({ currency: amount, updatedAt: new Date() })
 		.where(eq(users.id, userId));
+}
+
+async function updateUserBanWhere(
+	condition: SQL,
+	banned: boolean,
+	banReason?: string | null
+): Promise<UserData | null> {
+	const [user] = await db
+		.update(users)
+		.set({
+			banned,
+			banReason: banned ? banReason?.trim() || null : null,
+			updatedAt: new Date()
+		})
+		.where(condition)
+		.returning();
+
+	return user ?? null;
+}
+
+export async function setUserBanStatus(
+	userId: number,
+	banned: boolean,
+	banReason?: string | null
+): Promise<UserData | null> {
+	return updateUserBanWhere(eq(users.id, userId), banned, banReason);
+}
+
+export async function setUserBanStatusBySlackID(
+	slackId: string,
+	banned: boolean,
+	banReason?: string | null
+): Promise<UserData | null> {
+	return updateUserBanWhere(eq(users.slackId, slackId), banned, banReason);
 }

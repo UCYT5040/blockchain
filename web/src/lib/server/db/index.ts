@@ -7,3 +7,4 @@ export * from './currency';
 export * from './players';
 export * from './bounties';
 export * from './recipes';
+export * from './minecraft';

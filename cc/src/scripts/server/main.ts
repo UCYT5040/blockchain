@@ -16,14 +16,17 @@ import {
 import { MOTDCache, ServerKeyCache } from './cache';
 import { encryptText, blake2s, generateRandomHex } from 'crypto';
 import { listCurrency, newCurrency, authorizeCurrency, processCurrency } from './currency';
+import { sync } from './sync';
 
-term.redirect(peripheral.wrap('left') as MonitorPeripheral);
+term.redirect(peripheral.find('monitor')[0] as MonitorPeripheral);
 
 const SERVER_ID = 'SERVER';
 const network = new NetworkAdapter(100);
 const protocol = new ProtocolEngine(SERVER_ID);
 const keyCache = new ServerKeyCache('abc123');
 const motdCache = new MOTDCache();
+
+sync();
 
 print(`[Server] Active and listening on channel 100...`);
 

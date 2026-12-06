@@ -10,6 +10,8 @@ export const users = pgTable('users', {
 	currency: integer('currency').notNull().default(0),
 	tokens: integer('tokens').notNull().default(0),
 	isAdmin: boolean('is_admin').notNull().default(false),
+	banned: boolean('banned').notNull().default(false),
+	banReason: text('ban_reason'),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 });
@@ -84,3 +86,16 @@ export const recipes = pgTable('recipes', {
 	description: text('description').notNull(),
 	sortOrder: integer('sort_order').notNull().default(0)
 });
+
+export const minecraftAccounts = pgTable(
+	'minecraft_accounts',
+	{
+		id: serial('id').primaryKey(),
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		username: text('username').notNull().unique(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [index('minecraft_accounts_user_id_idx').on(table.userId)]
+);
