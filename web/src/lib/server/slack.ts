@@ -12,18 +12,64 @@ export interface SlackMember {
 }
 
 const MEMBER_BATCH_SIZE = 100;
+const INVITE_BATCH_SIZE = 100;
 
-export async function getChannelMembers() {
+export interface ChannelMergeDryRun {
+	mainChannel: { id: string; name: string };
+	bulletinChannel: { id: string; name: string };
+	inBothCount: number;
+	toAddToBulletin: SlackMember[];
+	toAddToMain: SlackMember[];
+}
+
+export interface ChannelInviteError {
+	userId?: string;
+	error: string;
+}
+
+export interface ChannelInviteResult {
+	invited: string[];
+	errors: ChannelInviteError[];
+}
+
+export interface ChannelMergeResult {
+	addedToBulletin: ChannelInviteResult;
+	addedToMain: ChannelInviteResult;
+}
+
+function getMergeChannelIds(): { mainChannelId: string; bulletinChannelId: string } {
+	const mainChannelId = env.SLACK_CHANNEL_ID?.trim();
+	const bulletinChannelId = env.SLACK_BULLETIN_CHANNEL_ID?.trim();
+
+	if (!mainChannelId) {
+		throw new Error('SLACK_CHANNEL_ID is not configured');
+	}
+	if (!bulletinChannelId) {
+		throw new Error('SLACK_BULLETIN_CHANNEL_ID is not configured');
+	}
+	if (mainChannelId === bulletinChannelId) {
+		throw new Error('SLACK_CHANNEL_ID and SLACK_BULLETIN_CHANNEL_ID must be different channels');
+	}
+
+	return { mainChannelId, bulletinChannelId };
+}
+
+async function getChannelMemberIds(channelId: string): Promise<string[]> {
 	const slack = getSlackClient();
 	const memberIds: string[] = [];
 
 	for await (const page of slack.paginate('conversations.members', {
-		channel: env.SLACK_CHANNEL_ID!,
+		channel: channelId,
 		limit: 1000
 	})) {
 		if ('members' in page) memberIds.push(...(page.members as string[]));
 	}
 
+	return memberIds;
+}
+
+async function getSlackMembersByIds(memberIds: string[]): Promise<SlackMember[]> {
+	const slack = getSlackClient();
 	const members: SlackMember[] = [];
 
 	for (let i = 0; i < memberIds.length; i += MEMBER_BATCH_SIZE) {
@@ -51,6 +97,147 @@ export async function getChannelMembers() {
 	}
 
 	return members;
+}
+
+async function getChannelName(slack: WebClient, channelId: string): Promise<string> {
+	try {
+		const res = await slack.conversations.info({ channel: channelId });
+		return res.channel?.name || channelId;
+	} catch {
+		return channelId;
+	}
+}
+
+export async function getChannelMembers(channelId: string = env.SLACK_CHANNEL_ID!) {
+	const memberIds = await getChannelMemberIds(channelId);
+	return getSlackMembersByIds(memberIds);
+}
+
+export async function getChannelMergeDryRun(): Promise<ChannelMergeDryRun> {
+	const { mainChannelId, bulletinChannelId } = getMergeChannelIds();
+	const slack = getSlackClient();
+
+	const [mainMemberIds, bulletinMemberIds, mainName, bulletinName] = await Promise.all([
+		getChannelMemberIds(mainChannelId),
+		getChannelMemberIds(bulletinChannelId),
+		getChannelName(slack, mainChannelId),
+		getChannelName(slack, bulletinChannelId)
+	]);
+
+	const mainSet = new Set(mainMemberIds);
+	const bulletinSet = new Set(bulletinMemberIds);
+
+	let inBothCount = 0;
+	const missingFromBulletinIds: string[] = [];
+	for (const id of mainSet) {
+		if (bulletinSet.has(id)) {
+			inBothCount++;
+		} else {
+			missingFromBulletinIds.push(id);
+		}
+	}
+
+	const missingFromMainIds: string[] = [];
+	for (const id of bulletinSet) {
+		if (!mainSet.has(id)) {
+			missingFromMainIds.push(id);
+		}
+	}
+
+	const [toAddToBulletin, toAddToMain] = await Promise.all([
+		getSlackMembersByIds(missingFromBulletinIds),
+		getSlackMembersByIds(missingFromMainIds)
+	]);
+
+	return {
+		mainChannel: { id: mainChannelId, name: mainName },
+		bulletinChannel: { id: bulletinChannelId, name: bulletinName },
+		inBothCount,
+		toAddToBulletin,
+		toAddToMain
+	};
+}
+
+async function inviteUsersToChannel(
+	channelId: string,
+	userIds: string[]
+): Promise<ChannelInviteResult> {
+	const uniqueIds = [...new Set(userIds.map((id) => id.trim()).filter(Boolean))];
+	if (uniqueIds.length === 0) {
+		return { invited: [], errors: [] };
+	}
+
+	const slack = getSlackClient();
+	const invited: string[] = [];
+	const errors: ChannelInviteError[] = [];
+
+	for (let i = 0; i < uniqueIds.length; i += INVITE_BATCH_SIZE) {
+		const batch = uniqueIds.slice(i, i + INVITE_BATCH_SIZE);
+		try {
+			const res = await slack.conversations.invite({
+				channel: channelId,
+				users: batch.join(','),
+				force: true
+			});
+
+			const failedUserIds = new Set<string>();
+			if (res.errors && res.errors.length > 0) {
+				for (const err of res.errors) {
+					if (err.user) {
+						failedUserIds.add(err.user);
+					}
+					errors.push({
+						userId: err.user,
+						error: err.error ?? 'unknown_error'
+					});
+				}
+			}
+
+			for (const id of batch) {
+				if (!failedUserIds.has(id)) {
+					invited.push(id);
+				}
+			}
+		} catch (err) {
+			const data = (
+				err as {
+					data?: {
+						error?: string;
+						errors?: Array<{ user?: string; error?: string }>;
+					};
+				}
+			)?.data;
+
+			if (data?.errors && data.errors.length > 0) {
+				for (const entry of data.errors) {
+					errors.push({
+						userId: entry.user,
+						error: entry.error ?? 'unknown_error'
+					});
+				}
+			} else {
+				errors.push({
+					error: data?.error ?? (err instanceof Error ? err.message : String(err))
+				});
+			}
+		}
+	}
+
+	return { invited, errors };
+}
+
+export async function mergeChannelMembers(
+	toAddToBulletinIds: string[],
+	toAddToMainIds: string[]
+): Promise<ChannelMergeResult> {
+	const { mainChannelId, bulletinChannelId } = getMergeChannelIds();
+
+	const [addedToBulletin, addedToMain] = await Promise.all([
+		inviteUsersToChannel(bulletinChannelId, toAddToBulletinIds),
+		inviteUsersToChannel(mainChannelId, toAddToMainIds)
+	]);
+
+	return { addedToBulletin, addedToMain };
 }
 
 export async function sendRSVPReminderDM(slackId: string) {

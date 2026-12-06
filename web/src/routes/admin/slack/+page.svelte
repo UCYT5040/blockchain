@@ -25,7 +25,7 @@
 
 <h2>RSVP Data</h2>
 
-{#if form && form.rsvpNames && dmPreferences}
+{#if form?.rsvpNames && dmPreferences}
 	<ul>
 		{#each form.rsvpNames as name (name)}
 			<li>{name}</li>
@@ -78,4 +78,117 @@
 		>
 		<button type="submit">Fetch RSVP Data</button>
 	</form>
+{/if}
+
+<h2>Merge Channels</h2>
+
+{#if form?.mergeError}
+	<p>{form.mergeError}</p>
+{/if}
+
+<form action="?/mergeDryRun" method="post">
+	<button type="submit">
+		{form?.mergeDryRun || form?.mergeResult ? 'Re-run Dry Run' : 'Dry Run Merge'}
+	</button>
+</form>
+
+{#if form?.mergeDryRun}
+	{@const dryRun = form.mergeDryRun}
+	<h3>Dry Run Results</h3>
+	<p>
+		Syncing #{dryRun.mainChannel.name} ({dryRun.mainChannel.id}) ↔ #{dryRun.bulletinChannel.name}
+		({dryRun.bulletinChannel.id})
+	</p>
+	<ul>
+		<li>Already in both channels: {dryRun.inBothCount}</li>
+		<li>
+			To add to #{dryRun.bulletinChannel.name}: {dryRun.toAddToBulletin.length}
+		</li>
+		<li>
+			To add to #{dryRun.mainChannel.name}: {dryRun.toAddToMain.length}
+		</li>
+	</ul>
+
+	{#if dryRun.toAddToBulletin.length === 0 && dryRun.toAddToMain.length === 0}
+		<p>Both channels are already in sync.</p>
+	{:else}
+		<form action="?/mergeChannels" method="post">
+			{#if dryRun.toAddToBulletin.length > 0}
+				<h4>Add to #{dryRun.bulletinChannel.name} ({dryRun.toAddToBulletin.length})</h4>
+				<table>
+					<thead>
+						<tr>
+							<th>Add?</th>
+							<th>Display Name</th>
+							<th>Slack ID</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each dryRun.toAddToBulletin as member (member.id)}
+							<tr>
+								<td>
+									<input type="checkbox" name="toAddToBulletin" value={member.id} checked />
+								</td>
+								<td>{member.displayName || '(no display name)'}</td>
+								<td>{member.id}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			{/if}
+
+			{#if dryRun.toAddToMain.length > 0}
+				<h4>Add to #{dryRun.mainChannel.name} ({dryRun.toAddToMain.length})</h4>
+				<table>
+					<thead>
+						<tr>
+							<th>Add?</th>
+							<th>Display Name</th>
+							<th>Slack ID</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each dryRun.toAddToMain as member (member.id)}
+							<tr>
+								<td>
+									<input type="checkbox" name="toAddToMain" value={member.id} checked />
+								</td>
+								<td>{member.displayName || '(no display name)'}</td>
+								<td>{member.id}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			{/if}
+
+			<button type="submit">Confirm &amp; Merge Channels</button>
+		</form>
+	{/if}
+{/if}
+
+{#if form?.mergeResult}
+	{@const result = form.mergeResult}
+	<h3>Merge Complete</h3>
+	<ul>
+		<li>Invited to bulletin channel: {result.addedToBulletin.invited.length}</li>
+		<li>Invited to main channel: {result.addedToMain.invited.length}</li>
+	</ul>
+
+	{#if result.addedToBulletin.errors.length > 0}
+		<h4>Bulletin Channel Errors</h4>
+		<ul>
+			{#each result.addedToBulletin.errors as err, i (i)}
+				<li>{err.userId ? `${err.userId}: ` : ''}{err.error}</li>
+			{/each}
+		</ul>
+	{/if}
+
+	{#if result.addedToMain.errors.length > 0}
+		<h4>Main Channel Errors</h4>
+		<ul>
+			{#each result.addedToMain.errors as err, i (i)}
+				<li>{err.userId ? `${err.userId}: ` : ''}{err.error}</li>
+			{/each}
+		</ul>
+	{/if}
 {/if}

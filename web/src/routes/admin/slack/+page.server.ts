@@ -1,4 +1,10 @@
-import { getChannelMembers, sendRSVPReminderDM, type SlackMember } from '$lib/server/slack';
+import {
+	getChannelMembers,
+	getChannelMergeDryRun,
+	mergeChannelMembers,
+	sendRSVPReminderDM,
+	type SlackMember
+} from '$lib/server/slack';
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { getRSVPOptedOutSlackIDs } from '$lib/server/db/slack';
@@ -80,6 +86,36 @@ export const actions = {
 
 		for (const slackId of sendDMs) {
 			await sendRSVPReminderDM(slackId);
+		}
+	},
+	mergeDryRun: async () => {
+		try {
+			const mergeDryRun = await getChannelMergeDryRun();
+			return { mergeDryRun };
+		} catch (err) {
+			return fail(500, {
+				mergeError: err instanceof Error ? err.message : 'Failed to run merge dry run'
+			});
+		}
+	},
+	mergeChannels: async ({ request }) => {
+		const formData = await request.formData();
+		const toAddToBulletin = formData
+			.getAll('toAddToBulletin')
+			.map((value) => String(value).trim())
+			.filter(Boolean);
+		const toAddToMain = formData
+			.getAll('toAddToMain')
+			.map((value) => String(value).trim())
+			.filter(Boolean);
+
+		try {
+			const mergeResult = await mergeChannelMembers(toAddToBulletin, toAddToMain);
+			return { mergeResult };
+		} catch (err) {
+			return fail(500, {
+				mergeError: err instanceof Error ? err.message : 'Failed to merge channels'
+			});
 		}
 	}
 } satisfies Actions;
