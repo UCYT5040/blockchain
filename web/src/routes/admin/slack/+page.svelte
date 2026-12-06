@@ -99,6 +99,12 @@
 		Syncing #{dryRun.mainChannel.name} ({dryRun.mainChannel.id}) ↔ #{dryRun.bulletinChannel.name}
 		({dryRun.bulletinChannel.id})
 	</p>
+	{#if dryRun.chatChannel}
+		<p>
+			One-way source: #{dryRun.chatChannel.name} ({dryRun.chatChannel.id}) → both channels ({dryRun.chatMemberCount}
+			members; members of other channels are not added to #{dryRun.chatChannel.name})
+		</p>
+	{/if}
 	<ul>
 		<li>Already in both channels: {dryRun.inBothCount}</li>
 		<li>
@@ -110,7 +116,7 @@
 	</ul>
 
 	{#if dryRun.toAddToBulletin.length === 0 && dryRun.toAddToMain.length === 0}
-		<p>Both channels are already in sync.</p>
+		<p>Channels are already in sync.</p>
 	{:else}
 		<form action="?/mergeChannels" method="post">
 			{#if dryRun.toAddToBulletin.length > 0}

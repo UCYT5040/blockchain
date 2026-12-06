@@ -99,3 +99,15 @@ export const minecraftAccounts = pgTable(
 	},
 	(table) => [index('minecraft_accounts_user_id_idx').on(table.userId)]
 );
+
+export const slackChatMessages = pgTable(
+	'slack_chat_messages',
+	{
+		id: serial('id').primaryKey(),
+		slackTs: text('slack_ts').notNull().unique(),
+		author: text('author').notNull(),
+		content: text('content').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [index('slack_chat_messages_created_at_idx').on(table.createdAt)]
+);

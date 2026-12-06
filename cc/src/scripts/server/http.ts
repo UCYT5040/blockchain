@@ -1,11 +1,22 @@
 import { SERVER_TOKEN } from './const';
 import { SERVER_URL } from '@shared/const';
 
-const headers = new LuaMap<string, string>();
-headers['Authorization'] = `Bearer ${SERVER_TOKEN}`;
+function createHeaders(contentType?: string): LuaMap<string, string> {
+	const headers = new LuaMap<string, string>();
+	headers['Authorization'] = `Bearer ${SERVER_TOKEN}`;
+	if (contentType) {
+		headers['Content-Type'] = contentType;
+	}
+	return headers;
+}
 
-export function get(path: string) {
-	const [res, reason] = http.get(`${SERVER_URL}/${path}`, headers);
+export function get(path: string, timeout?: number) {
+	const [res, reason] = http.get({
+		url: `${SERVER_URL}/${path}`,
+		headers: createHeaders(),
+		timeout
+	});
+
 	if (!res) {
 		print(`[HTTP] GET failed: ${reason}`);
 		return null;
@@ -17,12 +28,11 @@ export function get(path: string) {
 }
 
 export function post(path: string, body: string, mimeType?: string) {
-	headers['Content-Type'] = mimeType || 'text/plain';
-
-	const [res, reason] = http.post(`${SERVER_URL}/${path}`, body, headers);
-
-	// Remove Content-Type header
-	headers.delete('Content-Type');
+	const [res, reason] = http.post(
+		`${SERVER_URL}/${path}`,
+		body,
+		createHeaders(mimeType || 'text/plain')
+	);
 
 	if (!res) {
 		print(`[HTTP] POST failed: ${reason}`);

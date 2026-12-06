@@ -2,6 +2,7 @@
 Used to relay messages between the web and Minecraft.
 Left: Advanced monitor (for logs)
 Top: Wireless modem
+Chat Box: Attached directly or via wired modem network (for Slack chat bridge)
 */
 import {
 	NetworkAdapter,
@@ -17,6 +18,12 @@ import { MOTDCache, ServerKeyCache } from './cache';
 import { encryptText, blake2s, generateRandomHex } from 'crypto';
 import { listCurrency, newCurrency, authorizeCurrency, processCurrency } from './currency';
 import { sync } from './sync';
+import {
+	findChatBox,
+	runMinecraftChatListener,
+	runMinecraftChatSender,
+	runSlackToMinecraftLoop
+} from './chat';
 
 term.redirect(peripheral.find('monitor')[0] as MonitorPeripheral);
 
@@ -30,21 +37,37 @@ sync();
 
 print(`[Server] Active and listening on channel 100...`);
 
-while (true) {
-	const packet = network.receivePacket();
-	if (!packet || packet.header.dst !== SERVER_ID) continue;
+function runNetworkLoop() {
+	while (true) {
+		const packet = network.receivePacket();
+		if (!packet || packet.header.dst !== SERVER_ID) continue;
 
-	if (protocol.isReplayOrExpired(packet)) {
-		print(
-			`[Server] Dropped duplicate/expired packet from ${packet.header.src} (nonce: ${packet.header.nonce})`
-		);
-		continue;
-	}
+		if (protocol.isReplayOrExpired(packet)) {
+			print(
+				`[Server] Dropped duplicate/expired packet from ${packet.header.src} (nonce: ${packet.header.nonce})`
+			);
+			continue;
+		}
 
-	// Process incoming Requests
-	if (packet.header.category === PacketCategory.REQUEST) {
-		handleIncomingRequest(packet);
+		// Process incoming Requests
+		if (packet.header.category === PacketCategory.REQUEST) {
+			handleIncomingRequest(packet);
+		}
 	}
+}
+
+const chatBox = findChatBox();
+if (chatBox) {
+	print(`[Server] Chat Box detected; starting Slack chat bridge...`);
+	parallel.waitForAll(
+		runNetworkLoop,
+		runMinecraftChatListener,
+		runMinecraftChatSender,
+		() => runSlackToMinecraftLoop(chatBox)
+	);
+} else {
+	print(`[Server] No chatBox peripheral found; running without Slack chat bridge.`);
+	runNetworkLoop();
 }
 
 function handleIncomingRequest(packet: WirePacket) {

@@ -17,7 +17,9 @@ const INVITE_BATCH_SIZE = 100;
 export interface ChannelMergeDryRun {
 	mainChannel: { id: string; name: string };
 	bulletinChannel: { id: string; name: string };
+	chatChannel: { id: string; name: string } | null;
 	inBothCount: number;
+	chatMemberCount: number;
 	toAddToBulletin: SlackMember[];
 	toAddToMain: SlackMember[];
 }
@@ -37,9 +39,14 @@ export interface ChannelMergeResult {
 	addedToMain: ChannelInviteResult;
 }
 
-function getMergeChannelIds(): { mainChannelId: string; bulletinChannelId: string } {
+function getMergeChannelIds(): {
+	mainChannelId: string;
+	bulletinChannelId: string;
+	chatChannelId: string | null;
+} {
 	const mainChannelId = env.SLACK_CHANNEL_ID?.trim();
 	const bulletinChannelId = env.SLACK_BULLETIN_CHANNEL_ID?.trim();
+	const chatChannelId = env.SLACK_CHAT_CHANNEL_ID?.trim() || null;
 
 	if (!mainChannelId) {
 		throw new Error('SLACK_CHANNEL_ID is not configured');
@@ -50,8 +57,13 @@ function getMergeChannelIds(): { mainChannelId: string; bulletinChannelId: strin
 	if (mainChannelId === bulletinChannelId) {
 		throw new Error('SLACK_CHANNEL_ID and SLACK_BULLETIN_CHANNEL_ID must be different channels');
 	}
+	if (chatChannelId && (chatChannelId === mainChannelId || chatChannelId === bulletinChannelId)) {
+		throw new Error(
+			'SLACK_CHAT_CHANNEL_ID must be different from SLACK_CHANNEL_ID and SLACK_BULLETIN_CHANNEL_ID'
+		);
+	}
 
-	return { mainChannelId, bulletinChannelId };
+	return { mainChannelId, bulletinChannelId, chatChannelId };
 }
 
 async function getChannelMemberIds(channelId: string): Promise<string[]> {
@@ -114,45 +126,61 @@ export async function getChannelMembers(channelId: string = env.SLACK_CHANNEL_ID
 }
 
 export async function getChannelMergeDryRun(): Promise<ChannelMergeDryRun> {
-	const { mainChannelId, bulletinChannelId } = getMergeChannelIds();
+	const { mainChannelId, bulletinChannelId, chatChannelId } = getMergeChannelIds();
 	const slack = getSlackClient();
 
-	const [mainMemberIds, bulletinMemberIds, mainName, bulletinName] = await Promise.all([
-		getChannelMemberIds(mainChannelId),
-		getChannelMemberIds(bulletinChannelId),
-		getChannelName(slack, mainChannelId),
-		getChannelName(slack, bulletinChannelId)
-	]);
+	const [mainMemberIds, bulletinMemberIds, mainName, bulletinName, chatMemberIds, chatName] =
+		await Promise.all([
+			getChannelMemberIds(mainChannelId),
+			getChannelMemberIds(bulletinChannelId),
+			getChannelName(slack, mainChannelId),
+			getChannelName(slack, bulletinChannelId),
+			chatChannelId ? getChannelMemberIds(chatChannelId) : Promise.resolve([]),
+			chatChannelId ? getChannelName(slack, chatChannelId) : Promise.resolve('')
+		]);
 
 	const mainSet = new Set(mainMemberIds);
 	const bulletinSet = new Set(bulletinMemberIds);
+	const chatSet = new Set(chatMemberIds);
 
 	let inBothCount = 0;
-	const missingFromBulletinIds: string[] = [];
+	const missingFromBulletinIds = new Set<string>();
 	for (const id of mainSet) {
 		if (bulletinSet.has(id)) {
 			inBothCount++;
 		} else {
-			missingFromBulletinIds.push(id);
+			missingFromBulletinIds.add(id);
 		}
 	}
 
-	const missingFromMainIds: string[] = [];
+	const missingFromMainIds = new Set<string>();
 	for (const id of bulletinSet) {
 		if (!mainSet.has(id)) {
-			missingFromMainIds.push(id);
+			missingFromMainIds.add(id);
+		}
+	}
+
+	// One-way sync: #blockchain-chat members are added to both other channels, never the reverse.
+	for (const id of chatSet) {
+		if (!bulletinSet.has(id)) {
+			missingFromBulletinIds.add(id);
+		}
+		if (!mainSet.has(id)) {
+			missingFromMainIds.add(id);
 		}
 	}
 
 	const [toAddToBulletin, toAddToMain] = await Promise.all([
-		getSlackMembersByIds(missingFromBulletinIds),
-		getSlackMembersByIds(missingFromMainIds)
+		getSlackMembersByIds([...missingFromBulletinIds]),
+		getSlackMembersByIds([...missingFromMainIds])
 	]);
 
 	return {
 		mainChannel: { id: mainChannelId, name: mainName },
 		bulletinChannel: { id: bulletinChannelId, name: bulletinName },
+		chatChannel: chatChannelId ? { id: chatChannelId, name: chatName } : null,
 		inBothCount,
+		chatMemberCount: chatSet.size,
 		toAddToBulletin,
 		toAddToMain
 	};
@@ -299,6 +327,58 @@ export async function sendBulletinMessage(message: string) {
 	});
 
 	return true;
+}
+
+const SLACK_USER_NAME_TTL_MS = 10 * 60 * 1000;
+
+interface CachedSlackUserName {
+	name: string;
+	expiresAt: number;
+}
+
+const globalForSlackUserCache = globalThis as typeof globalThis & {
+	__blockchainSlackUserNameCache?: Map<string, CachedSlackUserName>;
+};
+
+const slackUserNameCache = (globalForSlackUserCache.__blockchainSlackUserNameCache ??= new Map());
+
+export async function getSlackUserDisplayName(userId: string): Promise<string> {
+	const now = Date.now();
+	const cached = slackUserNameCache.get(userId);
+	if (cached && cached.expiresAt > now) {
+		return cached.name;
+	}
+
+	try {
+		const slack = getSlackClient();
+		const res = await slack.users.info({ user: userId });
+		const name = res.user?.profile?.display_name || res.user?.real_name || res.user?.name || userId;
+		slackUserNameCache.set(userId, { name, expiresAt: now + SLACK_USER_NAME_TTL_MS });
+		return name;
+	} catch {
+		return userId;
+	}
+}
+
+export async function sendChatBridgeMessage(
+	username: string,
+	text: string,
+	iconUrl: string
+): Promise<void> {
+	const chatChannelId = env.SLACK_CHAT_CHANNEL_ID?.trim();
+	if (!chatChannelId) {
+		throw new Error('SLACK_CHAT_CHANNEL_ID is not configured');
+	}
+
+	const slack = getSlackClient();
+	await slack.chat.postMessage({
+		channel: chatChannelId,
+		text,
+		username,
+		icon_url: iconUrl,
+		unfurl_links: false,
+		unfurl_media: false
+	});
 }
 
 export function verifySlackSignature(

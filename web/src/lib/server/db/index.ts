@@ -8,3 +8,4 @@ export * from './players';
 export * from './bounties';
 export * from './recipes';
 export * from './minecraft';
+export * from './chat';
