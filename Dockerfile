@@ -12,18 +12,11 @@ COPY web ./web
 
 # Build-time environment variables required by $env/static/private
 ARG SERVER_TOKEN
-ARG AIRTABLE_API_KEY
-ARG AIRTABLE_BASE
-ARG AIRTABLE_TABLE_USERS
-ARG AIRTABLE_TABLE_COMPUTERS
-ARG AIRTABLE_TABLE_CURRENCY
-ARG AIRTABLE_TABLE_PLAYERS
-ARG AIRTABLE_TABLE_BOUNTIES
-ARG AIRTABLE_TABLE_RECIPES
 ARG HACKCLUB_AUTH_CLIENT_ID
 ARG HACKCLUB_AUTH_CLIENT_SECRET
 ARG SLACK_BOT_TOKEN
 ARG SLACK_CHANNEL_ID
+ARG SLACK_BULLETIN_CHANNEL_ID
 ARG SLACK_SIGNING_SECRET
 
 RUN npm --prefix web run build && npm --prefix web prune --omit=dev
@@ -39,6 +32,7 @@ ENV PROTOCOL_HEADER=x-forwarded-proto
 ENV HOST_HEADER=x-forwarded-host
 
 COPY --from=builder /app/web/build ./build
+COPY --from=builder /app/web/drizzle ./drizzle
 COPY --from=builder /app/web/node_modules ./node_modules
 COPY --from=builder /app/web/package.json ./package.json
 
