@@ -13,3 +13,4 @@ cc
 promo
 images
 *.mrpack
+!BlockChain 1.0.0.mrpack

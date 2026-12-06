@@ -1,0 +1,22 @@
+# Forge 1.20.1 requires Java 17 (:latest uses Java 21+, which breaks Forge 47.x)
+FROM itzg/minecraft-server:java17
+
+# Orchard deployment notes:
+# - Mount a persistent volume at /data (world, mods, configs, and CC:Tweaked computer files live here)
+# - Expose TCP port 25565 publicly (requires L4 TCP support; does not work behind Cloudflare Tunnel mode)
+# - Keep replicas at 1 (block PVCs are ReadWriteOnce)
+# - Set container memory limit to at least MEMORY + 1.5-2 GiB to avoid Kubernetes OOMKills
+
+COPY --chmod=644 ["BlockChain 1.0.0.mrpack", "/modpacks/BlockChain-1.0.0.mrpack"]
+
+ENV EULA=TRUE
+ENV TYPE=MODRINTH
+ENV MODRINTH_MODPACK=/modpacks/BlockChain-1.0.0.mrpack
+ENV MEMORY=4G
+ENV USE_AIKAR_FLAGS=true
+ENV ENABLE_RCON=true
+ENV ONLINE_MODE=TRUE
+ENV MOTD="BlockChain - Hack Club YSWS"
+ENV STOP_SERVER_ANNOUNCE_DELAY=5
+
+EXPOSE 25565
