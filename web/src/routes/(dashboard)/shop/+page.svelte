@@ -21,4 +21,9 @@
 		<p>Once someone completes a bounty, the recipe unlocks for everyone!</p>
 		<RecipePass recipes={data.recipes} />
 	</PixelWindow>
+	<PixelWindow>
+		<h3>Unlock resources</h3>
+		<p>Progress the resource pass by spending <TokenIcon /> tokens.</p>
+		<p>Resources can be used to craft recipes (AKA prizes)!</p>
+	</PixelWindow>
 </main>
