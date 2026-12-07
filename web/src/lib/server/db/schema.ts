@@ -266,7 +266,8 @@ export const userPassClaims = pgTable(
 		}),
 		grantedQuantity: integer('granted_quantity').notNull().default(0),
 		grantedTokens: integer('granted_tokens').notNull().default(0),
-		claimedAt: timestamp('claimed_at', { withTimezone: true }).notNull().defaultNow()
+		unlockedAt: timestamp('unlocked_at', { withTimezone: true }).notNull().defaultNow(),
+		claimedAt: timestamp('claimed_at', { withTimezone: true })
 	},
 	(table) => [
 		index('user_pass_claims_user_id_idx').on(table.userId),

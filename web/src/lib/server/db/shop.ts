@@ -460,7 +460,7 @@ export async function getUserPassClaims(
 		.select()
 		.from(userPassClaims)
 		.where(eq(userPassClaims.userId, userId))
-		.orderBy(asc(userPassClaims.claimedAt), asc(userPassClaims.id));
+		.orderBy(asc(userPassClaims.unlockedAt), asc(userPassClaims.id));
 }
 
 export async function getUserRecipeCrafts(

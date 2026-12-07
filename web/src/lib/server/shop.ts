@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { db } from './db/client';
 import { getRecipeWithInputsById } from './db/recipes';
 import {
@@ -28,8 +28,18 @@ export interface ShopPassState {
 	tokens: number;
 	segments: PublicPassSegmentWithOptions[];
 	claims: UserPassClaimData[];
-	nextClaimableSegmentId: number | null;
+	nextUnlockableSegmentId: number | null;
+	lastUnlockedSegmentId: number | null;
 }
+
+export interface UnlockPassSegmentInput {
+	userId: number;
+	segmentId: number;
+}
+
+export type UnlockPassSegmentResult =
+	| { success: true; claim: UserPassClaimData; autoClaimed: boolean; tokens: number }
+	| { success: false; error: string };
 
 export interface ClaimPassSegmentInput {
 	userId: number;
@@ -61,22 +71,29 @@ export async function getShopPassStateForUser(userId: number): Promise<ShopPassS
 		return null;
 	}
 
-	const claimedSegmentIds = new Set(
+	const unlockedSegmentIds = new Set(
 		claims.map((claim) => claim.segmentId).filter((id): id is number => id !== null)
 	);
-	const nextSegment = segments.find((segment) => !claimedSegmentIds.has(segment.id)) ?? null;
+	const nextSegment = segments.find((segment) => !unlockedSegmentIds.has(segment.id)) ?? null;
+	let lastUnlockedSegmentId: number | null = null;
+	for (const segment of segments) {
+		if (unlockedSegmentIds.has(segment.id)) {
+			lastUnlockedSegmentId = segment.id;
+		}
+	}
 
 	return {
 		tokens: user.tokens,
 		segments,
 		claims,
-		nextClaimableSegmentId: nextSegment?.id ?? null
+		nextUnlockableSegmentId: nextSegment?.id ?? null,
+		lastUnlockedSegmentId
 	};
 }
 
-export async function claimPassSegment(
-	input: ClaimPassSegmentInput
-): Promise<ClaimPassSegmentResult> {
+export async function unlockPassSegment(
+	input: UnlockPassSegmentInput
+): Promise<UnlockPassSegmentResult> {
 	try {
 		return await db.transaction(async (tx) => {
 			const [user] = await tx
@@ -95,29 +112,175 @@ export async function claimPassSegment(
 				getUserPassClaims(input.userId, tx)
 			]);
 
-			const claimedSegmentIds = new Set(
+			const unlockedSegmentIds = new Set(
 				claims.map((claim) => claim.segmentId).filter((id): id is number => id !== null)
 			);
-			const nextSegment = segments.find((segment) => !claimedSegmentIds.has(segment.id)) ?? null;
+			const nextSegment = segments.find((segment) => !unlockedSegmentIds.has(segment.id)) ?? null;
 
 			if (!nextSegment) {
-				throw new ShopDomainError('All pass segments have already been claimed');
+				throw new ShopDomainError('All pass segments have already been unlocked');
 			}
 
 			if (nextSegment.id !== input.segmentId) {
-				if (claimedSegmentIds.has(input.segmentId)) {
-					throw new ShopDomainError('Pass segment has already been claimed');
+				if (unlockedSegmentIds.has(input.segmentId)) {
+					throw new ShopDomainError('Pass segment has already been unlocked');
 				}
 				const targetExists = segments.some((segment) => segment.id === input.segmentId);
 				throw new ShopDomainError(
-					targetExists ? 'Pass segments must be claimed in order' : 'Pass segment not found'
+					targetExists ? 'Pass segments must be unlocked in order' : 'Pass segment not found'
 				);
+			}
+
+			if (user.tokens < nextSegment.tokenCost) {
+				throw new ShopDomainError('Not enough tokens to unlock this pass segment');
 			}
 
 			const options = await tx
 				.select()
 				.from(passSegmentOptions)
 				.where(eq(passSegmentOptions.segmentId, nextSegment.id))
+				.orderBy(asc(passSegmentOptions.sortOrder), asc(passSegmentOptions.id));
+
+			if (options.length === 0) {
+				throw new ShopDomainError('Pass segment has no reward options');
+			}
+
+			const now = new Date();
+			const singleOption = options.length === 1 ? options[0] : null;
+			const autoClaim =
+				singleOption !== null &&
+				(singleOption.kind === 'resource' || singleOption.kind === 'tokens');
+
+			if (autoClaim && singleOption) {
+				let grantedResourceId: number | null = null;
+				let grantedQuantity = 0;
+				let grantedTokens = 0;
+
+				if (singleOption.kind === 'resource') {
+					if (singleOption.resourceId === null) {
+						throw new ShopDomainError('Pass option is missing target resource');
+					}
+					grantedResourceId = singleOption.resourceId;
+					grantedQuantity = singleOption.quantity;
+				} else {
+					grantedTokens = singleOption.quantity;
+				}
+
+				const updatedTokens = user.tokens - nextSegment.tokenCost + grantedTokens;
+				await tx
+					.update(users)
+					.set({
+						tokens: updatedTokens,
+						updatedAt: now
+					})
+					.where(eq(users.id, user.id));
+
+				if (grantedResourceId !== null) {
+					await adjustUserResource(user.id, grantedResourceId, grantedQuantity, tx);
+				}
+
+				const [claim] = await tx
+					.insert(userPassClaims)
+					.values({
+						userId: user.id,
+						segmentId: nextSegment.id,
+						optionId: singleOption.id,
+						tokenCost: nextSegment.tokenCost,
+						grantedResourceId,
+						grantedQuantity,
+						grantedTokens,
+						unlockedAt: now,
+						claimedAt: now
+					})
+					.returning();
+
+				return {
+					success: true,
+					claim,
+					autoClaimed: true,
+					tokens: updatedTokens
+				};
+			}
+
+			const updatedTokens = user.tokens - nextSegment.tokenCost;
+			await tx
+				.update(users)
+				.set({
+					tokens: updatedTokens,
+					updatedAt: now
+				})
+				.where(eq(users.id, user.id));
+
+			const [claim] = await tx
+				.insert(userPassClaims)
+				.values({
+					userId: user.id,
+					segmentId: nextSegment.id,
+					optionId: null,
+					tokenCost: nextSegment.tokenCost,
+					grantedResourceId: null,
+					grantedQuantity: 0,
+					grantedTokens: 0,
+					unlockedAt: now,
+					claimedAt: null
+				})
+				.returning();
+
+			return {
+				success: true,
+				claim,
+				autoClaimed: false,
+				tokens: updatedTokens
+			};
+		});
+	} catch (error) {
+		if (error instanceof ShopDomainError) {
+			return { success: false, error: error.message };
+		}
+		throw error;
+	}
+}
+
+export async function claimPassSegment(
+	input: ClaimPassSegmentInput
+): Promise<ClaimPassSegmentResult> {
+	try {
+		return await db.transaction(async (tx) => {
+			const [user] = await tx
+				.select({ id: users.id, tokens: users.tokens })
+				.from(users)
+				.where(eq(users.id, input.userId))
+				.for('update')
+				.limit(1);
+
+			if (!user) {
+				throw new ShopDomainError('User not found');
+			}
+
+			const [existingClaim] = await tx
+				.select()
+				.from(userPassClaims)
+				.where(
+					and(
+						eq(userPassClaims.userId, input.userId),
+						eq(userPassClaims.segmentId, input.segmentId)
+					)
+				)
+				.for('update')
+				.limit(1);
+
+			if (!existingClaim) {
+				throw new ShopDomainError('Pass segment must be unlocked before claiming');
+			}
+
+			if (existingClaim.claimedAt !== null) {
+				throw new ShopDomainError('Pass segment has already been claimed');
+			}
+
+			const options = await tx
+				.select()
+				.from(passSegmentOptions)
+				.where(eq(passSegmentOptions.segmentId, input.segmentId))
 				.orderBy(asc(passSegmentOptions.sortOrder), asc(passSegmentOptions.id));
 
 			const option = options.find((opt) => opt.id === input.optionId);
@@ -170,34 +333,33 @@ export async function claimPassSegment(
 				grantedTokens = option.quantity;
 			}
 
-			if (user.tokens < nextSegment.tokenCost) {
-				throw new ShopDomainError('Not enough tokens to claim this pass segment');
-			}
+			const now = new Date();
+			const updatedTokens = user.tokens + grantedTokens;
 
-			const updatedTokens = user.tokens - nextSegment.tokenCost + grantedTokens;
-			await tx
-				.update(users)
-				.set({
-					tokens: updatedTokens,
-					updatedAt: new Date()
-				})
-				.where(eq(users.id, user.id));
+			if (grantedTokens > 0) {
+				await tx
+					.update(users)
+					.set({
+						tokens: updatedTokens,
+						updatedAt: now
+					})
+					.where(eq(users.id, user.id));
+			}
 
 			if (grantedResourceId !== null) {
 				await adjustUserResource(user.id, grantedResourceId, grantedQuantity, tx);
 			}
 
 			const [claim] = await tx
-				.insert(userPassClaims)
-				.values({
-					userId: user.id,
-					segmentId: nextSegment.id,
+				.update(userPassClaims)
+				.set({
 					optionId: option.id,
-					tokenCost: nextSegment.tokenCost,
 					grantedResourceId,
 					grantedQuantity,
-					grantedTokens
+					grantedTokens,
+					claimedAt: now
 				})
+				.where(eq(userPassClaims.id, existingClaim.id))
 				.returning();
 
 			return {
