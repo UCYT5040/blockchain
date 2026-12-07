@@ -4,6 +4,17 @@
 	import FAQ from '$lib/components/FAQ.svx';
 </script>
 
+<img src="/flag-orpheus-top.svg" alt="Orpheus holding the Hack Club flag" class="flag" />
+
+<PixelWindow class="sponsor">
+	<p class="sponsor-line">
+		Sponsored by <a href="https://hackclub.enterprise.slack.com/team/U08LEHUPSCR">Brendan</a>
+	</p>
+	<p class="sponsor-line">
+		Organized by <a href="https://hackclub.enterprise.slack.com/team/U0921E013H7">Jeremiah</a>
+	</p>
+</PixelWindow>
+
 <header>
 	<h1>BlockChain</h1>
 	<nav>
@@ -22,7 +33,10 @@
 				Create cool programs
 			</h3>
 			<video autoplay loop muted playsinline>
-				<source src="https://cdn.hackclub.com/01a23e74-7db2-7901-a95c-67f114c3ee11/computercraft_demo.mp4" type="video/mp4" />
+				<source
+					src="https://cdn.hackclub.com/01a23e74-7db2-7901-a95c-67f114c3ee11/computercraft_demo.mp4"
+					type="video/mp4"
+				/>
 			</video>
 		</PixelWindow>
 		<PixelWindow class="step">
@@ -89,5 +103,35 @@
 
 	video {
 		max-width: 60%;
+	}
+
+	.flag {
+		position: absolute;
+		top: 0;
+		left: 2rem;
+		width: 8rem;
+	}
+
+	:global(.pixel-window.sponsor) {
+		position: absolute;
+		top: 1.5rem;
+		right: 2rem;
+		padding: calc(24px + 0.35rem) calc(24px + 0.65rem);
+		font-size: 0.75rem;
+		line-height: 1.4;
+		text-align: right;
+	}
+
+	.sponsor-line {
+		margin: 0;
+	}
+
+	@media (max-width: 760px) {
+		:global(.pixel-window.sponsor) {
+			position: static;
+			width: fit-content;
+			margin: 1rem auto 0;
+			text-align: center;
+		}
 	}
 </style>
