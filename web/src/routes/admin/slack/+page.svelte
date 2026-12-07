@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+
 	const { data, form } = $props();
 
 	let dmPreferences: Record<string, boolean> | null = $state(null);
@@ -34,7 +36,7 @@
 
 	<h3>Send DMs</h3>
 
-	<form action="?/sendDMs" method="post">
+	<form action="?/sendDMs" method="post" use:enhance>
 		<table>
 			<thead>
 				<tr>
@@ -71,7 +73,7 @@
 		<p>{form.error}</p>
 	{/if}
 
-	<form action="?/rsvp" method="post">
+	<form action="?/rsvp" method="post" use:enhance>
 		<label
 			>Cookie from <a href="https://rsvp.soon.it/blockchain/manage">RSVP</a>:
 			<input type="password" name="cookie" /></label
@@ -86,7 +88,7 @@
 	<p>{form.mergeError}</p>
 {/if}
 
-<form action="?/mergeDryRun" method="post">
+<form action="?/mergeDryRun" method="post" use:enhance>
 	<button type="submit">
 		{form?.mergeDryRun || form?.mergeResult ? 'Re-run Dry Run' : 'Dry Run Merge'}
 	</button>
@@ -118,7 +120,7 @@
 	{#if dryRun.toAddToBulletin.length === 0 && dryRun.toAddToMain.length === 0}
 		<p>Channels are already in sync.</p>
 	{:else}
-		<form action="?/mergeChannels" method="post">
+		<form action="?/mergeChannels" method="post" use:enhance>
 			{#if dryRun.toAddToBulletin.length > 0}
 				<h4>Add to #{dryRun.bulletinChannel.name} ({dryRun.toAddToBulletin.length})</h4>
 				<table>

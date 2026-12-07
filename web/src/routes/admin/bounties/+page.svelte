@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import BountyBoard from '$lib/components/BountyBoard.svelte';
 
 	const { data, form } = $props();
@@ -16,7 +17,7 @@
 	<p>{form.error}</p>
 {/if}
 
-<form method="post">
+<form method="post" use:enhance>
 	<label
 		>Bounty to complete:
 		<select name="bounty" required>
