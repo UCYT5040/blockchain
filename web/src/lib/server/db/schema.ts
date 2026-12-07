@@ -1,4 +1,38 @@
-import { boolean, index, integer, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+	boolean,
+	check,
+	index,
+	integer,
+	jsonb,
+	pgEnum,
+	pgTable,
+	primaryKey,
+	serial,
+	text,
+	timestamp,
+	uniqueIndex
+} from 'drizzle-orm/pg-core';
+
+export const resourceRarityEnum = pgEnum('resource_rarity', [
+	'common',
+	'uncommon',
+	'rare',
+	'epic',
+	'legendary'
+]);
+
+export const passOptionKindEnum = pgEnum('pass_option_kind', [
+	'resource',
+	'resource_group',
+	'tokens'
+]);
+
+export const recipeCraftStatusEnum = pgEnum('recipe_craft_status', [
+	'pending',
+	'fulfilled',
+	'cancelled'
+]);
 
 export const users = pgTable('users', {
 	id: serial('id').primaryKey(),
@@ -78,15 +112,192 @@ export const players = pgTable('players', {
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 });
 
+export const resourceGroups = pgTable(
+	'resource_groups',
+	{
+		id: serial('id').primaryKey(),
+		name: text('name').notNull().unique(),
+		description: text('description').notNull().default(''),
+		dollarValueCents: integer('dollar_value_cents').notNull(),
+		rarity: resourceRarityEnum('rarity').notNull().default('common'),
+		sortOrder: integer('sort_order').notNull().default(0),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [
+		check('resource_groups_dollar_value_cents_check', sql`${table.dollarValueCents} >= 0`)
+	]
+);
+
+export const resources = pgTable(
+	'resources',
+	{
+		id: serial('id').primaryKey(),
+		groupId: integer('group_id')
+			.notNull()
+			.references(() => resourceGroups.id, { onDelete: 'restrict' }),
+		name: text('name').notNull().unique(),
+		image: text('image').notNull().default(''),
+		description: text('description').notNull().default(''),
+		dollarValueCentsOverride: integer('dollar_value_cents_override'),
+		sortOrder: integer('sort_order').notNull().default(0),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [
+		index('resources_group_id_idx').on(table.groupId),
+		check(
+			'resources_dollar_value_cents_override_check',
+			sql`${table.dollarValueCentsOverride} IS NULL OR ${table.dollarValueCentsOverride} >= 0`
+		)
+	]
+);
+
 export const recipes = pgTable('recipes', {
 	id: serial('id').primaryKey(),
 	item: text('item').notNull(),
-	tokens: integer('tokens').notNull(),
+	tokens: integer('tokens'),
 	unlocked: boolean('unlocked').notNull().default(false),
 	image: text('image').notNull(),
 	description: text('description').notNull(),
 	sortOrder: integer('sort_order').notNull().default(0)
 });
+
+export const recipeInputs = pgTable(
+	'recipe_inputs',
+	{
+		id: serial('id').primaryKey(),
+		recipeId: integer('recipe_id')
+			.notNull()
+			.references(() => recipes.id, { onDelete: 'cascade' }),
+		slotIndex: integer('slot_index').notNull(),
+		resourceId: integer('resource_id').references(() => resources.id, { onDelete: 'restrict' }),
+		resourceGroupId: integer('resource_group_id').references(() => resourceGroups.id, {
+			onDelete: 'restrict'
+		})
+	},
+	(table) => [
+		uniqueIndex('recipe_inputs_recipe_slot_uidx').on(table.recipeId, table.slotIndex),
+		index('recipe_inputs_recipe_id_idx').on(table.recipeId),
+		check(
+			'recipe_inputs_slot_index_check',
+			sql`${table.slotIndex} >= 0 AND ${table.slotIndex} <= 8`
+		),
+		check(
+			'recipe_inputs_target_check',
+			sql`(${table.resourceId} IS NOT NULL) <> (${table.resourceGroupId} IS NOT NULL)`
+		)
+	]
+);
+
+export const passSegments = pgTable(
+	'pass_segments',
+	{
+		id: serial('id').primaryKey(),
+		position: integer('position').notNull(),
+		tokenCost: integer('token_cost').notNull().default(1),
+		label: text('label'),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [
+		index('pass_segments_position_idx').on(table.position),
+		check('pass_segments_token_cost_check', sql`${table.tokenCost} >= 0`)
+	]
+);
+
+export const passSegmentOptions = pgTable(
+	'pass_segment_options',
+	{
+		id: serial('id').primaryKey(),
+		segmentId: integer('segment_id')
+			.notNull()
+			.references(() => passSegments.id, { onDelete: 'cascade' }),
+		kind: passOptionKindEnum('kind').notNull(),
+		resourceId: integer('resource_id').references(() => resources.id, { onDelete: 'restrict' }),
+		resourceGroupId: integer('resource_group_id').references(() => resourceGroups.id, {
+			onDelete: 'restrict'
+		}),
+		quantity: integer('quantity').notNull().default(1),
+		sortOrder: integer('sort_order').notNull().default(0)
+	},
+	(table) => [
+		index('pass_segment_options_segment_id_idx').on(table.segmentId),
+		check('pass_segment_options_quantity_check', sql`${table.quantity} > 0`),
+		check(
+			'pass_segment_options_kind_target_check',
+			sql`(${table.kind} = 'resource' AND ${table.resourceId} IS NOT NULL AND ${table.resourceGroupId} IS NULL) OR (${table.kind} = 'resource_group' AND ${table.resourceGroupId} IS NOT NULL AND ${table.resourceId} IS NULL) OR (${table.kind} = 'tokens' AND ${table.resourceId} IS NULL AND ${table.resourceGroupId} IS NULL)`
+		)
+	]
+);
+
+export const userResources = pgTable(
+	'user_resources',
+	{
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		resourceId: integer('resource_id')
+			.notNull()
+			.references(() => resources.id, { onDelete: 'restrict' }),
+		quantity: integer('quantity').notNull().default(0),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [
+		primaryKey({ columns: [table.userId, table.resourceId] }),
+		check('user_resources_quantity_check', sql`${table.quantity} >= 0`)
+	]
+);
+
+export const userPassClaims = pgTable(
+	'user_pass_claims',
+	{
+		id: serial('id').primaryKey(),
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		segmentId: integer('segment_id').references(() => passSegments.id, { onDelete: 'set null' }),
+		optionId: integer('option_id').references(() => passSegmentOptions.id, {
+			onDelete: 'set null'
+		}),
+		tokenCost: integer('token_cost').notNull(),
+		grantedResourceId: integer('granted_resource_id').references(() => resources.id, {
+			onDelete: 'set null'
+		}),
+		grantedQuantity: integer('granted_quantity').notNull().default(0),
+		grantedTokens: integer('granted_tokens').notNull().default(0),
+		claimedAt: timestamp('claimed_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [
+		index('user_pass_claims_user_id_idx').on(table.userId),
+		uniqueIndex('user_pass_claims_user_segment_uidx').on(table.userId, table.segmentId)
+	]
+);
+
+export const recipeCrafts = pgTable(
+	'recipe_crafts',
+	{
+		id: serial('id').primaryKey(),
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		recipeId: integer('recipe_id')
+			.notNull()
+			.references(() => recipes.id, { onDelete: 'restrict' }),
+		consumedResources: jsonb('consumed_resources')
+			.$type<Array<{ resourceId: number; quantity: number }>>()
+			.notNull(),
+		status: recipeCraftStatusEnum('status').notNull().default('pending'),
+		notes: text('notes').notNull().default(''),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [
+		index('recipe_crafts_user_id_idx').on(table.userId),
+		index('recipe_crafts_recipe_id_idx').on(table.recipeId),
+		index('recipe_crafts_status_idx').on(table.status)
+	]
+);
 
 export const minecraftAccounts = pgTable(
 	'minecraft_accounts',
