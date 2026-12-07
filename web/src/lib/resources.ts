@@ -1,5 +1,8 @@
 export const resourceImages = `/recipes/advanced_computer.gif
 /recipes/amethyst_shard.gif
+/recipes/birch_log.gif
+/recipes/birch_planks.gif
+/recipes/birch_sign.gif
 /recipes/chunk_controller.gif
 /recipes/comparator.gif
 /recipes/computer_tool.gif
@@ -17,11 +20,21 @@ export const resourceImages = `/recipes/advanced_computer.gif
 /recipes/name_tag.gif
 /recipes/nether_star.gif
 /recipes/nfc_card.gif
+/recipes/oak_log.gif
+/recipes/oak_planks.gif
+/recipes/oak_sign.gif
 /recipes/paper.gif
 /recipes/pocket_computer_advanced.gif
 /recipes/redstone.gif
 /recipes/repeater.gif
 /recipes/slime_ball.gif
+/recipes/spruce_log.gif
+/recipes/spruce_planks.gif
+/recipes/spruce_sign.gif
+/recipes/stick.gif
+/recipes/stripped_birch_log.gif
+/recipes/stripped_oak_log.gif
+/recipes/stripped_spruce_log.gif
 /recipes/writable_book.gif`
 	.split('\n')
 	.map((path) => path.trim());
