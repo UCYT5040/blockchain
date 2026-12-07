@@ -72,16 +72,16 @@ export const actions = {
 		const name = (formData.get('name') as string | null)?.trim();
 		const description = (formData.get('description') as string | null)?.trim();
 		const overrideDollarValue = formData.get('overrideDollarValue') as boolean | null;
-		let overrideDollarValueCentsString: string | null = null;
+		let overrideDollarValueCentsString: string | undefined;
 		let overrideDollarValueCents: number | undefined;
 		if (overrideDollarValue) {
 			overrideDollarValueCentsString = (
-				formData.get('overrideDollarValueCents') as string | null
+				formData.get('dollarValueCentsOverride') as string | null
 			)?.trim();
 
 			overrideDollarValueCents = Number(overrideDollarValueCentsString);
 			if (!Number.isInteger(overrideDollarValueCents) || overrideDollarValueCents < 0) {
-				return fail(400, { error: 'overrideDollarValueCents must be a non-negative integer' });
+				return fail(400, { error: 'dollarValueCentsOverride must be a non-negative integer' });
 			}
 		}
 		const groupId = (formData.get('groupId') as string | null)?.trim();
