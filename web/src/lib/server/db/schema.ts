@@ -12,6 +12,7 @@ export const users = pgTable('users', {
 	isAdmin: boolean('is_admin').notNull().default(false),
 	banned: boolean('banned').notNull().default(false),
 	banReason: text('ban_reason'),
+	startupComputerIds: integer('startup_computer_ids').array().notNull().default([]),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 });

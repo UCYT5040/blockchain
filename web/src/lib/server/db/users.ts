@@ -1,4 +1,4 @@
-import { eq, type SQL } from 'drizzle-orm';
+import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { db } from './client';
 import { users } from './schema';
 
@@ -86,4 +86,85 @@ export async function setUserBanStatusBySlackID(
 	banReason?: string | null
 ): Promise<UserData | null> {
 	return updateUserBanWhere(eq(users.slackId, slackId), banned, banReason);
+}
+
+export const MAX_USER_STARTUP_COMPUTERS = 25;
+
+export function normalizeStartupComputerIds(computerIds: number[]): number[] {
+	for (const id of computerIds) {
+		if (!Number.isInteger(id) || id < 0) {
+			throw new Error('Computer IDs must be non-negative integers');
+		}
+	}
+
+	const unique = [...new Set(computerIds)].sort((a, b) => a - b);
+	if (unique.length > MAX_USER_STARTUP_COMPUTERS) {
+		throw new Error(`Users may register at most ${MAX_USER_STARTUP_COMPUTERS} startup computers`);
+	}
+
+	return unique;
+}
+
+export async function setUserStartupComputerIds(
+	userId: number,
+	computerIds: number[]
+): Promise<UserData | null> {
+	const normalized = normalizeStartupComputerIds(computerIds);
+	const [user] = await db
+		.update(users)
+		.set({
+			startupComputerIds: normalized,
+			updatedAt: new Date()
+		})
+		.where(eq(users.id, userId))
+		.returning();
+
+	return user ?? null;
+}
+
+export async function addUserStartupComputerId(
+	userId: number,
+	computerId: number
+): Promise<UserData | null> {
+	const user = await getUserById(userId);
+	if (!user) {
+		return null;
+	}
+
+	return setUserStartupComputerIds(userId, [...user.startupComputerIds, computerId]);
+}
+
+export async function removeUserStartupComputerId(
+	userId: number,
+	computerId: number
+): Promise<UserData | null> {
+	const user = await getUserById(userId);
+	if (!user) {
+		return null;
+	}
+
+	return setUserStartupComputerIds(
+		userId,
+		user.startupComputerIds.filter((id) => id !== computerId)
+	);
+}
+
+export async function getRegisteredStartupComputerIds(): Promise<number[]> {
+	const rows = await db
+		.select({
+			startupComputerIds: users.startupComputerIds
+		})
+		.from(users)
+		.where(and(eq(users.banned, false), sql`cardinality(${users.startupComputerIds}) > 0`));
+
+	const unique = new Set<number>();
+	for (const row of rows) {
+		for (const id of row.startupComputerIds) {
+			if (Number.isInteger(id) && id >= 0) {
+				unique.add(id);
+			}
+		}
+	}
+
+	return [...unique].sort((a, b) => a - b);
 }

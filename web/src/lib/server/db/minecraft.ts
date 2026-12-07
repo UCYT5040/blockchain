@@ -1,18 +1,11 @@
 import { and, asc, eq, or } from 'drizzle-orm';
 import { db } from './client';
 import { minecraftAccounts, users } from './schema';
+import type { ServerSyncData, SyncBanEntry } from '../../../../../common/sync';
+
+export type { ServerSyncData, SyncBanEntry };
 
 export type MinecraftAccountData = typeof minecraftAccounts.$inferSelect;
-
-export interface SyncBanEntry {
-	username: string;
-	reason: string | null;
-}
-
-export interface ServerSyncData {
-	whitelisted: string[];
-	banned: SyncBanEntry[];
-}
 
 export function normalizeMinecraftUsername(username: string): string {
 	return username.trim().toLowerCase();

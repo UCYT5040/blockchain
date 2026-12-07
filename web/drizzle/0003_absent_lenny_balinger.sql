@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "startup_computer_ids" integer[] DEFAULT '{}' NOT NULL;

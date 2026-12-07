@@ -17,7 +17,7 @@ import {
 import { MOTDCache, ServerKeyCache } from './cache';
 import { encryptText, blake2s, generateRandomHex } from 'crypto';
 import { listCurrency, newCurrency, authorizeCurrency, processCurrency } from './currency';
-import { sync } from './sync';
+import { sync, runSyncLoop } from './sync';
 import {
 	findChatBox,
 	runMinecraftChatListener,
@@ -33,7 +33,7 @@ const protocol = new ProtocolEngine(SERVER_ID);
 const keyCache = new ServerKeyCache('abc123');
 const motdCache = new MOTDCache();
 
-sync();
+const initialSynced = sync(true);
 
 print(`[Server] Active and listening on channel 100...`);
 
@@ -61,13 +61,14 @@ if (chatBox) {
 	print(`[Server] Chat Box detected; starting Slack chat bridge...`);
 	parallel.waitForAll(
 		runNetworkLoop,
+		() => runSyncLoop(initialSynced),
 		runMinecraftChatListener,
 		runMinecraftChatSender,
 		() => runSlackToMinecraftLoop(chatBox)
 	);
 } else {
 	print(`[Server] No chatBox peripheral found; running without Slack chat bridge.`);
-	runNetworkLoop();
+	parallel.waitForAll(runNetworkLoop, () => runSyncLoop(initialSynced));
 }
 
 function handleIncomingRequest(packet: WirePacket) {

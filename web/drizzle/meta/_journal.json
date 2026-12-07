@@ -22,6 +22,13 @@
 			"when": 1796586806633,
 			"tag": "0002_workable_psynapse",
 			"breakpoints": true
+		},
+		{
+			"idx": 3,
+			"version": "7",
+			"when": 1796592376568,
+			"tag": "0003_absent_lenny_balinger",
+			"breakpoints": true
 		}
 	]
 }
