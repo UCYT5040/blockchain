@@ -28,7 +28,6 @@ export interface CreateRecipeInput {
 	item: string;
 	image: string;
 	description: string;
-	tokens?: number | null;
 	unlocked?: boolean;
 	sortOrder?: number;
 	grid?: RecipeGrid;
@@ -38,7 +37,6 @@ export interface UpdateRecipeInput {
 	item?: string;
 	image?: string;
 	description?: string;
-	tokens?: number | null;
 	unlocked?: boolean;
 	sortOrder?: number;
 	grid?: RecipeGrid;
@@ -257,7 +255,6 @@ export async function createRecipe(
 				item: input.item,
 				image: input.image,
 				description: input.description,
-				tokens: input.tokens ?? null,
 				unlocked: input.unlocked ?? false,
 				sortOrder: input.sortOrder ?? 0
 			})
@@ -286,7 +283,6 @@ export async function updateRecipe(
 		if (input.item !== undefined) values.item = input.item;
 		if (input.image !== undefined) values.image = input.image;
 		if (input.description !== undefined) values.description = input.description;
-		if (input.tokens !== undefined) values.tokens = input.tokens;
 		if (input.unlocked !== undefined) values.unlocked = input.unlocked;
 		if (input.sortOrder !== undefined) values.sortOrder = input.sortOrder;
 

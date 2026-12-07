@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import CraftingGrid from '$lib/components/CraftingGrid.svelte';
 	import { computePassEconomics } from '$lib/passEconomics';
 	import { resourceImages } from '$lib/resources.js';
+	import type { RecipeGrid } from '$lib/server/db/recipes';
 	import type {
 		AdminPassOptionWithDetails,
 		AdminPassSegmentWithOptions
@@ -27,6 +29,12 @@
 			!data.pass.some((segment) => segment.id === form.createdPassSegment.id)
 		) {
 			data.pass.push(form.createdPassSegment);
+		}
+		if (
+			form?.createdRecipe &&
+			!data.recipes.some((recipe) => recipe.id === form.createdRecipe.id)
+		) {
+			data.recipes.push(form.createdRecipe);
 		}
 	});
 
@@ -182,6 +190,10 @@
 	function formatDollarsPerHour(cents: number | null): string {
 		return cents === null ? '—' : `$${(cents / 100).toFixed(2)}/h`;
 	}
+
+	let draftRecipeImage = $state('');
+	let draftRecipeGrid = $state<RecipeGrid>([null, null, null, null, null, null, null, null, null]);
+	let serializedDraftRecipeGrid = $derived(JSON.stringify(draftRecipeGrid));
 </script>
 
 <h1>Shop Management</h1>
@@ -539,6 +551,111 @@
 	<button type="submit">Add Segment</button>
 </form>
 
+<h2>Recipes</h2>
+
+{#if data.recipes.length === 0}
+	<p>No recipes yet.</p>
+{:else}
+	<table>
+		<thead>
+			<tr>
+				<th>Image</th>
+				<th>Item</th>
+				<th>Description</th>
+				<th>Status</th>
+				<th>Grid</th>
+			</tr>
+		</thead>
+		<tbody>
+			{#each data.recipes as recipe (recipe.id)}
+				<tr>
+					<td>
+						{#if recipe.image}
+							<img src={recipe.image} alt={recipe.item} />
+						{/if}
+					</td>
+					<td>{recipe.item}</td>
+					<td>{recipe.description}</td>
+					<td>{recipe.unlocked ? 'Unlocked' : 'Locked'}</td>
+					<td>
+						<CraftingGrid
+							slots={recipe.grid}
+							resources={data.resources}
+							resourceGroups={data.resourceGroupsList}
+							allowGroups={true}
+							readonly={true}
+							size="sm"
+						/>
+					</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+{/if}
+
+<h3>Create Recipe</h3>
+
+{#if form?.recipeError}
+	<p class="error">{form.recipeError}</p>
+{/if}
+
+<form
+	action="?/createRecipe"
+	method="POST"
+	use:enhance={() => {
+		return async ({ result, update }) => {
+			await update();
+			if (result.type === 'success') {
+				draftRecipeImage = '';
+				draftRecipeGrid = [null, null, null, null, null, null, null, null, null];
+			}
+		};
+	}}
+>
+	<label>
+		Item Name
+		<input type="text" name="item" required />
+	</label>
+	<label>
+		Description
+		<input type="text" name="description" required />
+	</label>
+	<label>
+		Image URL
+		<input
+			type="text"
+			name="image"
+			required
+			placeholder="https://cdn.hackclub.com/..."
+			bind:value={draftRecipeImage}
+		/>
+		{#if draftRecipeImage.trim()}
+			<img src={draftRecipeImage.trim()} alt="Recipe preview" class="recipe-preview-img" />
+		{/if}
+	</label>
+	<label>
+		Sort Order
+		<input type="number" name="sortOrder" value="0" />
+	</label>
+	<label>
+		<input type="checkbox" name="unlocked" />
+		Unlocked immediately
+	</label>
+
+	<div class="recipe-grid-field">
+		<span>Crafting Grid (3&times;3 — click slots to assign resources or groups)</span>
+		<CraftingGrid
+			bind:slots={draftRecipeGrid}
+			resources={data.resources}
+			resourceGroups={data.resourceGroupsList}
+			allowGroups={true}
+		/>
+	</div>
+
+	<input type="hidden" name="grid" value={serializedDraftRecipeGrid} />
+	<button type="submit">Create Recipe</button>
+</form>
+
 <style>
 	.segment-header {
 		display: flex;
@@ -603,6 +720,20 @@
 		padding: 0.6rem 0.75rem;
 		border: 1px solid #2b2b2b;
 		background: #0d0d0d;
+	}
+
+	.recipe-grid-field {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.5rem;
+	}
+
+	.recipe-preview-img {
+		max-width: 4rem;
+		max-height: 4rem;
+		object-fit: contain;
+		image-rendering: pixelated;
 	}
 
 	.error {

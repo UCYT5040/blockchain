@@ -1,4 +1,9 @@
-import { getRecipes } from '$lib/server/db/recipes';
+import {
+	createRecipe,
+	getRecipesWithInputs,
+	type RecipeGrid,
+	type RecipeGridSlot
+} from '$lib/server/db/recipes';
 import type { Actions, PageServerLoad } from './$types';
 import {
 	createResource,
@@ -21,7 +26,7 @@ export const load: PageServerLoad = async () => {
 	const [resourceGroupsList, resources, recipes, pass] = await Promise.all([
 		getResourceGroups(),
 		getResources(),
-		getRecipes(),
+		getRecipesWithInputs(),
 		getAdminPassSegments()
 	]);
 
@@ -176,6 +181,107 @@ export const actions = {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : 'Failed to create pass segment';
 			return fail(400, { passError: message });
+		}
+	},
+	createRecipe: async ({ request }) => {
+		const formData = await request.formData();
+
+		const item = (formData.get('item') as string | null)?.trim();
+		const description = (formData.get('description') as string | null)?.trim();
+		const image = (formData.get('image') as string | null)?.trim();
+		const sortOrderRaw = (formData.get('sortOrder') as string | null)?.trim();
+		const sortOrder = sortOrderRaw === undefined || sortOrderRaw === '' ? 0 : Number(sortOrderRaw);
+		const unlocked = formData.get('unlocked') !== null;
+		const gridRaw = formData.get('grid');
+
+		if (!item || !description || !image) {
+			return fail(400, { recipeError: 'Item name, description, and image URL are required' });
+		}
+
+		if (!image.startsWith('https://') && !image.startsWith('http://') && !image.startsWith('/')) {
+			return fail(400, {
+				recipeError: 'Image URL must start with https://, http://, or /'
+			});
+		}
+
+		if (!Number.isInteger(sortOrder)) {
+			return fail(400, { recipeError: 'Sort order must be an integer' });
+		}
+
+		if (typeof gridRaw !== 'string' || !gridRaw.trim()) {
+			return fail(400, { recipeError: 'Crafting grid is required' });
+		}
+
+		let parsedGrid: unknown;
+		try {
+			parsedGrid = JSON.parse(gridRaw);
+		} catch {
+			return fail(400, { recipeError: 'Invalid crafting grid payload' });
+		}
+
+		if (!Array.isArray(parsedGrid) || parsedGrid.length !== 9) {
+			return fail(400, { recipeError: 'Crafting grid must contain exactly 9 slots' });
+		}
+
+		const validatedSlots: RecipeGridSlot[] = [];
+		let filledSlots = 0;
+
+		for (let i = 0; i < 9; i++) {
+			const raw = parsedGrid[i] as Record<string, unknown> | null;
+			if (raw === null) {
+				validatedSlots.push(null);
+				continue;
+			}
+			if (typeof raw !== 'object') {
+				return fail(400, { recipeError: `Grid slot ${i + 1} is invalid` });
+			}
+
+			const hasResource =
+				'resourceId' in raw && raw.resourceId !== undefined && raw.resourceId !== null;
+			const hasGroup =
+				'resourceGroupId' in raw &&
+				raw.resourceGroupId !== undefined &&
+				raw.resourceGroupId !== null;
+
+			if (hasResource === hasGroup) {
+				return fail(400, {
+					recipeError: `Grid slot ${i + 1} must specify either a resource or a resource group`
+				});
+			}
+
+			if (hasResource) {
+				const resourceId = Number(raw.resourceId);
+				if (!Number.isInteger(resourceId) || resourceId <= 0) {
+					return fail(400, { recipeError: `Grid slot ${i + 1} has an invalid resource` });
+				}
+				validatedSlots.push({ resourceId });
+			} else {
+				const resourceGroupId = Number(raw.resourceGroupId);
+				if (!Number.isInteger(resourceGroupId) || resourceGroupId <= 0) {
+					return fail(400, { recipeError: `Grid slot ${i + 1} has an invalid resource group` });
+				}
+				validatedSlots.push({ resourceGroupId });
+			}
+			filledSlots++;
+		}
+
+		if (filledSlots === 0) {
+			return fail(400, { recipeError: 'Add at least one crafting input to the 3x3 grid' });
+		}
+
+		try {
+			const createdRecipe = await createRecipe({
+				item,
+				image,
+				description,
+				unlocked,
+				sortOrder,
+				grid: validatedSlots as RecipeGrid
+			});
+			return { createdRecipe };
+		} catch (error) {
+			const message = error instanceof Error ? error.message : 'Failed to create recipe';
+			return fail(400, { recipeError: message });
 		}
 	}
 } satisfies Actions;

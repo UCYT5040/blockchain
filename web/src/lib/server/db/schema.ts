@@ -156,7 +156,6 @@ export const resources = pgTable(
 export const recipes = pgTable('recipes', {
 	id: serial('id').primaryKey(),
 	item: text('item').notNull(),
-	tokens: integer('tokens'),
 	unlocked: boolean('unlocked').notNull().default(false),
 	image: text('image').notNull(),
 	description: text('description').notNull(),
