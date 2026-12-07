@@ -321,6 +321,11 @@
 				<button type="button" onclick={closeClaimModal}>Cancel</button>
 				<button type="submit" disabled={!canSubmitClaim}>Claim</button>
 			</div>
+
+			<p>
+				<small>Note: Once you claim a reward, you can't change your selection! Choose wisely!</small
+				>
+			</p>
 		</form>
 	{/if}
 </dialog>
