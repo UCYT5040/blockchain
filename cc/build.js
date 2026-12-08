@@ -2,6 +2,11 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
+const envPath = path.join(__dirname, '.env');
+if (fs.existsSync(envPath)) {
+	process.loadEnvFile(envPath);
+}
+
 const scriptsDir = path.join(__dirname, 'src', 'scripts');
 const distDir = path.join(__dirname, 'dist');
 
@@ -89,8 +94,25 @@ for (const scriptName of toBuild) {
 				: `npx tstl -p "tsconfig.json"`;
 			execSync(cmd, { stdio: 'inherit', cwd: scriptDirPath, shell: true });
 		}
+		const outFile = path.join(distDir, `${scriptName}.lua`);
+		const lua = fs.readFileSync(outFile, 'utf8');
+		if (lua.includes('__SERVER_TOKEN__')) {
+			const token = process.env.SERVER_TOKEN;
+			if (!token) {
+				throw new Error(`SERVER_TOKEN env var is required to build "${scriptName}"`);
+			}
+			const escaped = token
+				.replace(/\\/g, '\\\\')
+				.replace(/"/g, '\\"')
+				.replace(/'/g, "\\'")
+				.replace(/\r/g, '\\r')
+				.replace(/\n/g, '\\n');
+			fs.writeFileSync(outFile, lua.replaceAll('__SERVER_TOKEN__', escaped));
+		}
+
 		console.log(`✓ Built dist/${scriptName}.lua`);
 	} catch (err) {
-		console.error(`✕ Failed to build ${scriptName}`);
+		console.error(`✕ Failed to build ${scriptName}: ${err instanceof Error ? err.message : err}`);
+		process.exitCode = 1;
 	}
 }

@@ -1,6 +1,7 @@
 node_modules
 *.lua
 .DS_Store
+.env
 event/
 
 !lua/**/*.lua
