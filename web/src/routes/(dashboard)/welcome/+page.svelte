@@ -33,6 +33,13 @@
 				the shop to craft prizes.
 			</p>
 			<p>Let&rsquo;s get your account set up in a couple quick steps.</p>
+
+			<video autoplay loop muted playsinline>
+				<source
+					src="https://cdn.hackclub.com/01a23e74-7db2-7901-a95c-67f114c3ee11/computercraft_demo.mp4"
+					type="video/mp4"
+				/>
+			</video>
 		{:else if welcomeStage === 1}
 			<h2>How will you play?</h2>
 			<p>Select an option to continue:</p>
