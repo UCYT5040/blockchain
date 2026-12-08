@@ -35,6 +35,7 @@
 	let dialogEl: HTMLDialogElement | undefined = $state();
 	let activeSlotIndex = $state<number | null>(null);
 	let searchQuery = $state('');
+	let cycleTick = $state(0);
 
 	let resourcesById = $derived.by(() => {
 		const map: Record<number, CraftingResourceItem> = {};
@@ -42,6 +43,34 @@
 			map[resource.id] = resource;
 		}
 		return map;
+	});
+
+	let resourcesByGroupId = $derived.by(() => {
+		const map: Record<number, CraftingResourceItem[]> = {};
+		for (const resource of resources) {
+			if (!resource.image) continue;
+			const list = map[resource.groupId] ?? [];
+			list.push(resource);
+			map[resource.groupId] = list;
+		}
+		return map;
+	});
+
+	let hasCyclingGroupSlot = $derived(
+		slots.some(
+			(slot) =>
+				slot !== null &&
+				'resourceGroupId' in slot &&
+				(resourcesByGroupId[slot.resourceGroupId]?.length ?? 0) > 1
+		)
+	);
+
+	$effect(() => {
+		if (!hasCyclingGroupSlot) return;
+		const id = setInterval(() => {
+			cycleTick += 1;
+		}, 1000);
+		return () => clearInterval(id);
 	});
 
 	let groupsById = $derived.by(() => {
@@ -121,21 +150,31 @@
 	}
 </script>
 
+{#snippet slotContent(slot: RecipeGridSlot)}
+	{#if slot && 'resourceId' in slot}
+		{@const resource = resourcesById[slot.resourceId]}
+		{#if resource?.image}
+			<img src={resource.image} alt={resource.name} class="slot-icon" />
+		{:else}
+			<span class="fallback-label">{resource?.name ?? `#${slot.resourceId}`}</span>
+		{/if}
+	{:else if slot && 'resourceGroupId' in slot}
+		{@const groupChildren = resourcesByGroupId[slot.resourceGroupId] ?? []}
+		{#if groupChildren.length > 0}
+			{@const currentChild = groupChildren[cycleTick % groupChildren.length]}
+			<img src={currentChild.image} alt={getSlotTitle(slot)} class="slot-icon" />
+		{:else}
+			{@const group = groupsById[slot.resourceGroupId]}
+			<span class="group-badge">Any {group?.name ?? `#${slot.resourceGroupId}`}</span>
+		{/if}
+	{/if}
+{/snippet}
+
 <div class="crafting-grid" class:sm={size === 'sm'} class:md={size === 'md'}>
 	{#each slots as slot, index (index)}
 		{#if readonly}
 			<div class="slot readonly" title={getSlotTitle(slot)}>
-				{#if slot && 'resourceId' in slot}
-					{@const resource = resourcesById[slot.resourceId]}
-					{#if resource?.image}
-						<img src={resource.image} alt={resource.name} class="slot-icon" />
-					{:else}
-						<span class="fallback-label">{resource?.name ?? `#${slot.resourceId}`}</span>
-					{/if}
-				{:else if slot && 'resourceGroupId' in slot}
-					{@const group = groupsById[slot.resourceGroupId]}
-					<span class="group-badge">Any {group?.name ?? `#${slot.resourceGroupId}`}</span>
-				{/if}
+				{@render slotContent(slot)}
 			</div>
 		{:else}
 			<button
@@ -144,17 +183,7 @@
 				title={getSlotTitle(slot)}
 				onclick={() => openPicker(index)}
 			>
-				{#if slot && 'resourceId' in slot}
-					{@const resource = resourcesById[slot.resourceId]}
-					{#if resource?.image}
-						<img src={resource.image} alt={resource.name} class="slot-icon" />
-					{:else}
-						<span class="fallback-label">{resource?.name ?? `#${slot.resourceId}`}</span>
-					{/if}
-				{:else if slot && 'resourceGroupId' in slot}
-					{@const group = groupsById[slot.resourceGroupId]}
-					<span class="group-badge">Any {group?.name ?? `#${slot.resourceGroupId}`}</span>
-				{/if}
+				{@render slotContent(slot)}
 			</button>
 		{/if}
 	{/each}
