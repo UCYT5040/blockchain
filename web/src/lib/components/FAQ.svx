@@ -139,7 +139,33 @@ See the [currency methods](/docs/client#gear-createtransaction).
 <details>
 <summary>What prizes can I get?</summary>
 
-See our prizes page. <!-- TODO: Add a link -->
+See the [Shop](/shop).
+
+Additionall prizes will unlock as bounties are completed.
+</details>
+
+<details>
+<summary>What are recipes?</summary>
+
+Everyone works together to unlock new recipes by completing bounties.
+
+Recipes can be used to craft prizes!
+
+See the [Shop](/shop).
+</details>
+
+<details>
+<summary>What are resources?</summary>
+
+Spend <TokenIcon /> tokens to progress the resource pass.
+
+Each pass segment will yield a resource (or tokens).
+
+Resources are needed to craft recipes.
+
+If you have leftover resources, you may "recycle" them, though they will lose 10% of their value.
+
+See the [Shop](/shop).
 </details>
 
 ### Gameplay
