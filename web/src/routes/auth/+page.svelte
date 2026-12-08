@@ -16,8 +16,8 @@
 					{$session.data.user.name}
 				</p>
 				<p>
-					Trying to access your projects? That feature is coming soon. In the meantime, check out
-					the <a href={resolve('/docs')}>docs</a>!
+					Head to the <a href={resolve('/shop')}>shop</a> to get started, or check out the
+					<a href={resolve('/docs')}>docs</a>!
 				</p>
 				<PixelButton
 					onclick={async () => {
@@ -34,7 +34,8 @@
 					advanced={true}
 					onclick={async () => {
 						await authClient.signIn.social({
-							provider: 'hackclub'
+							provider: 'hackclub',
+							callbackURL: '/welcome'
 						});
 					}}
 				>

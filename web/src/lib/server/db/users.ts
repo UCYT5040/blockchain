@@ -54,6 +54,39 @@ export async function updateUserBalanceById(userId: number, amount: number): Pro
 		.where(eq(users.id, userId));
 }
 
+export async function completeUserIntro(
+	userId: number,
+	isTrial: boolean
+): Promise<UserData | null> {
+	const [user] = await db
+		.update(users)
+		.set({
+			completedIntro: true,
+			isTrial,
+			updatedAt: new Date()
+		})
+		.where(eq(users.id, userId))
+		.returning();
+
+	return user ?? null;
+}
+
+export async function setUserTrialStatus(
+	userId: number,
+	isTrial: boolean
+): Promise<UserData | null> {
+	const [user] = await db
+		.update(users)
+		.set({
+			isTrial,
+			updatedAt: new Date()
+		})
+		.where(eq(users.id, userId))
+		.returning();
+
+	return user ?? null;
+}
+
 async function updateUserBanWhere(
 	condition: SQL,
 	banned: boolean,

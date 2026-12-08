@@ -1,5 +1,9 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
 	import PixelButton from '$lib/components/PixelButton.svelte';
+
+	let { data, form } = $props();
 
 	let welcomeStage: number = $state(0);
 
@@ -17,13 +21,18 @@
 	let canFinish = $derived(welcomeStage === 2);
 
 	let playOption: null | 'trial' | 'minecraft' = $state(null);
+	let minecraftUsername = $state('');
 </script>
 
 <div class="body">
 	<main>
 		{#if welcomeStage === 0}
 			<h1>Welcome to BlockChain!</h1>
-			<p>TODO: add a cool GIF here</p>
+			<p>
+				Build ComputerCraft Lua programs, track your coding time with Hackatime, and spend tokens in
+				the shop to craft prizes.
+			</p>
+			<p>Let&rsquo;s get your account set up in a couple quick steps.</p>
 		{:else if welcomeStage === 1}
 			<h2>How will you play?</h2>
 			<p>Select an option to continue:</p>
@@ -49,10 +58,41 @@
 		{:else if welcomeStage === 2}
 			{#if playOption === 'trial'}
 				<h2>Join as a trial player</h2>
-				<p>TODO: Link to a guide</p>
+				<p>
+					You can start coding right away in the online CraftOS-PC simulator. After 6h of tracked
+					work, you&rsquo;ll be able to unlock Minecraft and join the main server!
+				</p>
+				<p>Click <strong>Finish</strong> below to jump straight into the quickstart guide.</p>
+				<ul class="guide-links">
+					<li>
+						<a href={resolve('/docs/guides/trial')} target="_blank" rel="noopener noreferrer">
+							Trial player guide &nearr;
+						</a>
+					</li>
+				</ul>
 			{:else if playOption === 'minecraft'}
 				<h2>Join with your own Minecraft account</h2>
-				<p>TODO: Link to a guide</p>
+				<p>
+					Click <strong>Finish</strong> below to jump straight into the quickstart guide and get
+					connected to <code>blockchain.hackclub.com</code>.
+				</p>
+
+				{#if data.minecraftAccounts.length > 0}
+					<p>
+						Linked account{data.minecraftAccounts.length === 1 ? '' : 's'}:
+						<strong>{data.minecraftAccounts.map((a) => a.username).join(', ')}</strong>
+					</p>
+				{/if}
+
+				<label class="mc-input-label">
+					Minecraft username (optional)
+					<input type="text" bind:value={minecraftUsername} placeholder="Steve" maxlength="16" />
+					<small>Used to add you to the blockchain.hackclub.com server whitelist.</small>
+				</label>
+			{/if}
+
+			{#if form?.error}
+				<p class="error">{form.error}</p>
 			{/if}
 		{/if}
 	</main>
@@ -66,8 +106,9 @@
 			}}>Back</PixelButton
 		>
 		{#if canFinish}
-			<form class="nav-button">
-				<input type="hidden" name="playOption" value={playOption} />
+			<form method="POST" use:enhance class="nav-button">
+				<input type="hidden" name="playOption" value={playOption ?? ''} />
+				<input type="hidden" name="minecraftUsername" value={minecraftUsername} />
 				<PixelButton class="nav-form-button" advanced type="submit">Finish</PixelButton>
 			</form>
 		{:else}
@@ -107,6 +148,41 @@
 		gap: 1em;
 		justify-content: center;
 		flex-grow: 1;
+	}
+
+	.guide-links {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+		margin: 0.75rem 0 1.25rem;
+	}
+
+	.mc-input-label {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.35rem;
+		margin-top: 0.5rem;
+		max-width: 24rem;
+	}
+
+	.mc-input-label input {
+		background: #1a1a1a;
+		color: #fff;
+		border: 1px solid #444;
+		padding: 0.4rem 0.6rem;
+		font-size: 1rem;
+		width: 100%;
+		box-sizing: border-box;
+	}
+
+	.mc-input-label small {
+		color: #aaa;
+	}
+
+	.error {
+		color: #ff6b6b;
+		margin-top: 0.75rem;
 	}
 
 	:global(.play-option) {

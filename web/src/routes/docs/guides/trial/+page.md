@@ -16,6 +16,10 @@ When you want to test your code, drag and drop your `.lua` file into the simulat
 
 > **⚠️ Warning:** Time spent programming in the simulator's console is not tracked by Hackatime and thus **does not count** towards your 6h of work. You must write your code in a file in your own editor and drag it into the simulator to test it.
 
+## Use the VSCode extension
+
+You can also use the [CraftOS-PC extension](https://www.craftos-pc.cc/docs/extension) to run your code directly in VSCode. This, however, also requires CraftOS-PC to be installed.
+
 ## Submit your work
 
 When you are ready to submit your work, head to TODO: link submission page.
@@ -23,3 +27,7 @@ When you are ready to submit your work, head to TODO: link submission page.
 ## Project guidelines
 
 Since trial players do not have the ability to interact with the various in-game peripherals, your projects will be simpler. Simple graphics or text-based programs are a great place to start.
+
+## Resources
+
+See [CC: Tweaked](https://tweaked.cc/) for more information about the Lua API.
