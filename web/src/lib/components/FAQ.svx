@@ -1,5 +1,6 @@
 <script lang="ts">
   import CurrencyIcon from '$lib/components/icons/CurrencyIcon.svelte';
+  import TokenIcon from '$lib/components/icons/TokenIcon.svelte';
 </script>
 
 ### General
