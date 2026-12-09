@@ -1,3 +1,4 @@
+import { calculateRecyclePayoutFromCents, RECYCLE_FEE_PERCENT } from '$lib/recycling';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { db } from './db/client';
 import { getRecipeWithInputsById } from './db/recipes';
@@ -5,6 +6,8 @@ import {
 	passSegmentOptions,
 	passSegments,
 	recipeCrafts,
+	resourceGroups,
+	resourceRecycles,
 	resources,
 	userPassClaims,
 	users
@@ -15,6 +18,7 @@ import {
 	getUserPassClaims,
 	type PublicPassSegmentWithOptions,
 	type RecipeCraftData,
+	type ResourceRecycleData,
 	type UserPassClaimData
 } from './db/shop';
 
@@ -59,6 +63,15 @@ export interface CraftRecipeInput {
 
 export type CraftRecipeResult =
 	{ success: true; craft: RecipeCraftData } | { success: false; error: string };
+
+export interface RecycleResourcesInput {
+	userId: number;
+	items: Array<{ resourceId: number; quantity: number }>;
+}
+
+export type RecycleResourcesResult =
+	| { success: true; recycle: ResourceRecycleData; tokens: number }
+	| { success: false; error: string };
 
 export async function getShopPassStateForUser(userId: number): Promise<ShopPassState | null> {
 	const [[user], segments, claims] = await Promise.all([
@@ -484,6 +497,129 @@ export async function craftRecipe(input: CraftRecipeInput): Promise<CraftRecipeR
 			return {
 				success: true,
 				craft
+			};
+		});
+	} catch (error) {
+		if (error instanceof ShopDomainError) {
+			return { success: false, error: error.message };
+		}
+		throw error;
+	}
+}
+
+export async function recycleResources(
+	input: RecycleResourcesInput
+): Promise<RecycleResourcesResult> {
+	if (!Array.isArray(input.items) || input.items.length === 0) {
+		return { success: false, error: 'Select at least one resource to recycle' };
+	}
+
+	const mergedCounts = new Map<number, number>();
+	for (const item of input.items) {
+		if (
+			!Number.isInteger(item.resourceId) ||
+			item.resourceId <= 0 ||
+			!Number.isInteger(item.quantity) ||
+			item.quantity <= 0
+		) {
+			return { success: false, error: 'Invalid resource or quantity to recycle' };
+		}
+		mergedCounts.set(item.resourceId, (mergedCounts.get(item.resourceId) ?? 0) + item.quantity);
+	}
+
+	const normalizedItems = Array.from(mergedCounts.entries())
+		.sort(([a], [b]) => a - b)
+		.map(([resourceId, quantity]) => ({ resourceId, quantity }));
+
+	try {
+		return await db.transaction(async (tx) => {
+			const [user] = await tx
+				.select({ id: users.id, tokens: users.tokens })
+				.from(users)
+				.where(eq(users.id, input.userId))
+				.for('update')
+				.limit(1);
+
+			if (!user) {
+				throw new ShopDomainError('User not found');
+			}
+
+			const resourceIds = normalizedItems.map((item) => item.resourceId);
+			const resourceRows = await tx
+				.select({
+					id: resources.id,
+					dollarValueCentsOverride: resources.dollarValueCentsOverride,
+					groupDollarValueCents: resourceGroups.dollarValueCents
+				})
+				.from(resources)
+				.innerJoin(resourceGroups, eq(resources.groupId, resourceGroups.id))
+				.where(inArray(resources.id, resourceIds));
+
+			const valueByResourceId = new Map(
+				resourceRows.map((row) => [
+					row.id,
+					row.dollarValueCentsOverride ?? row.groupDollarValueCents
+				])
+			);
+
+			let totalDollarValueCents = 0;
+			const recycledResources: Array<{
+				resourceId: number;
+				quantity: number;
+				dollarValueCents: number;
+			}> = [];
+
+			for (const { resourceId, quantity } of normalizedItems) {
+				const unitCents = valueByResourceId.get(resourceId);
+				if (unitCents === undefined) {
+					throw new ShopDomainError(`Resource ${resourceId} not found`);
+				}
+				totalDollarValueCents += unitCents * quantity;
+				recycledResources.push({
+					resourceId,
+					quantity,
+					dollarValueCents: unitCents
+				});
+			}
+
+			const payout = calculateRecyclePayoutFromCents(totalDollarValueCents, RECYCLE_FEE_PERCENT);
+			if (payout.grantedTokens < 1) {
+				throw new ShopDomainError(
+					'Selected resources must yield at least 1 token after the 10% recycling fee'
+				);
+			}
+
+			for (const { resourceId, quantity } of normalizedItems) {
+				const deducted = await adjustUserResource(user.id, resourceId, -quantity, tx);
+				if (!deducted) {
+					throw new ShopDomainError('Insufficient resources to recycle');
+				}
+			}
+
+			const updatedTokens = user.tokens + payout.grantedTokens;
+			await tx
+				.update(users)
+				.set({
+					tokens: updatedTokens,
+					updatedAt: new Date()
+				})
+				.where(eq(users.id, user.id));
+
+			const [recycle] = await tx
+				.insert(resourceRecycles)
+				.values({
+					userId: user.id,
+					recycledResources,
+					totalDollarValueCents,
+					feePercent: RECYCLE_FEE_PERCENT,
+					grantedTokens: payout.grantedTokens
+				})
+				.returning();
+
+			return {
+				success: true,
+				recycle,
+				tokens: updatedTokens
 			};
 		});
 	} catch (error) {

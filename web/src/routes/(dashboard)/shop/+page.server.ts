@@ -1,11 +1,12 @@
 import { getRecipesWithInputs } from '$lib/server/db/recipes';
 import { getPublicResourceGroups, getPublicResources } from '$lib/server/db/resources';
-import { getUserInventory, getUserRecipeCrafts } from '$lib/server/db/shop';
+import { getUserInventoryWithTokenWorth, getUserRecipeCrafts } from '$lib/server/db/shop';
 import { getUserBySlackID } from '$lib/server/db/users';
 import {
 	claimPassSegment,
 	craftRecipe,
 	getShopPassStateForUser,
+	recycleResources,
 	unlockPassSegment
 } from '$lib/server/shop';
 import { error, fail } from '@sveltejs/kit';
@@ -27,7 +28,7 @@ export const load: PageServerLoad = async (event) => {
 		await Promise.all([
 			getRecipesWithInputs(),
 			getShopPassStateForUser(user.id),
-			getUserInventory(user.id),
+			getUserInventoryWithTokenWorth(user.id),
 			getPublicResources(),
 			getPublicResourceGroups(),
 			getUserRecipeCrafts(user.id)
@@ -206,6 +207,68 @@ export const actions = {
 
 		return {
 			craftedRecipe: result.craft
+		};
+	},
+	recycleResources: async ({ locals, request }) => {
+		if (!locals.user?.slackId) {
+			return fail(401, { recycleError: 'Unauthorized' });
+		}
+
+		const user = await getUserBySlackID(locals.user.slackId);
+		if (!user) {
+			return fail(401, { recycleError: 'Unauthorized' });
+		}
+
+		const formData = await request.formData();
+		if (formData.get('confirmed') === null) {
+			return fail(400, { recycleError: 'Please confirm that recycling is irreversible' });
+		}
+
+		const itemsRaw = formData.get('items');
+		if (typeof itemsRaw !== 'string' || !itemsRaw.trim()) {
+			return fail(400, { recycleError: 'Select at least one resource to recycle' });
+		}
+
+		let parsedItems: unknown;
+		try {
+			parsedItems = JSON.parse(itemsRaw);
+		} catch {
+			return fail(400, { recycleError: 'Invalid recycle payload' });
+		}
+
+		if (!Array.isArray(parsedItems) || parsedItems.length === 0) {
+			return fail(400, { recycleError: 'Select at least one resource to recycle' });
+		}
+
+		const items: Array<{ resourceId: number; quantity: number }> = [];
+		for (const entry of parsedItems) {
+			if (!entry || typeof entry !== 'object') {
+				return fail(400, { recycleError: 'Invalid recycle item entry' });
+			}
+			const raw = entry as Record<string, unknown>;
+			const resourceId = Number(raw.resourceId);
+			const quantity = Number(raw.quantity);
+			if (
+				!Number.isInteger(resourceId) ||
+				resourceId <= 0 ||
+				!Number.isInteger(quantity) ||
+				quantity <= 0
+			) {
+				return fail(400, { recycleError: 'Invalid resource or quantity to recycle' });
+			}
+			items.push({ resourceId, quantity });
+		}
+
+		const result = await recycleResources({ userId: user.id, items });
+		if (!result.success) {
+			return fail(400, { recycleError: result.error });
+		}
+
+		return {
+			recycled: {
+				id: result.recycle.id,
+				grantedTokens: result.recycle.grantedTokens
+			}
 		};
 	}
 } satisfies Actions;

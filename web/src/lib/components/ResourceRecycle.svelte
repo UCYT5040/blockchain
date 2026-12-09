@@ -1,0 +1,441 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import { calculateRecyclePayoutFromTokenWorths, formatTokenAmount } from '$lib/recycling';
+	import type { UserResourceItemWithTokenWorth } from '$lib/server/db/shop';
+	import TokenIcon from './icons/TokenIcon.svelte';
+
+	let {
+		inventory,
+		recycleError = null
+	}: {
+		inventory: UserResourceItemWithTokenWorth[];
+		recycleError?: string | null;
+	} = $props();
+
+	let dialogEl: HTMLDialogElement | undefined = $state();
+	let quantities = $state<Record<number, number>>({});
+	let confirmedIrreversible = $state(false);
+	let successMessage = $state<string | null>(null);
+
+	function getSelectedQuantity(resourceId: number): number {
+		return quantities[resourceId] ?? 0;
+	}
+
+	function setQuantity(resourceId: number, maxQty: number, nextValue: number): void {
+		const clamped = Math.max(
+			0,
+			Math.min(maxQty, Math.floor(Number.isFinite(nextValue) ? nextValue : 0))
+		);
+		if (clamped === 0) {
+			const next = { ...quantities };
+			delete next[resourceId];
+			quantities = next;
+		} else {
+			quantities = { ...quantities, [resourceId]: clamped };
+		}
+	}
+
+	function selectAll(): void {
+		const next: Record<number, number> = {};
+		for (const item of inventory) {
+			if (item.quantity > 0) {
+				next[item.resourceId] = item.quantity;
+			}
+		}
+		quantities = next;
+	}
+
+	function clearSelection(): void {
+		quantities = {};
+	}
+
+	let selectedEntries = $derived.by(() => {
+		const entries: Array<{ resourceId: number; quantity: number; tokenWorth: number }> = [];
+		for (const item of inventory) {
+			const qty = Math.min(item.quantity, getSelectedQuantity(item.resourceId));
+			if (qty > 0) {
+				entries.push({
+					resourceId: item.resourceId,
+					quantity: qty,
+					tokenWorth: item.tokenWorth
+				});
+			}
+		}
+		return entries;
+	});
+
+	let payout = $derived(calculateRecyclePayoutFromTokenWorths(selectedEntries));
+
+	let serializedItems = $derived(
+		JSON.stringify(selectedEntries.map(({ resourceId, quantity }) => ({ resourceId, quantity })))
+	);
+
+	let canSubmit = $derived(
+		selectedEntries.length > 0 && payout.grantedTokens >= 1 && confirmedIrreversible
+	);
+
+	function openDialog(): void {
+		quantities = {};
+		confirmedIrreversible = false;
+		successMessage = null;
+		dialogEl?.showModal();
+	}
+
+	function closeDialog(): void {
+		dialogEl?.close();
+		quantities = {};
+		confirmedIrreversible = false;
+	}
+</script>
+
+<div class="recycle-trigger">
+	{#if successMessage}
+		<span class="recycle-success">{successMessage}</span>
+	{/if}
+	<button type="button" class="recycle-btn" disabled={inventory.length === 0} onclick={openDialog}>
+		<img src="/icons/cactus.png" alt="" class="cactus-icon" />
+		<span>Recycle</span>
+	</button>
+</div>
+
+<dialog
+	bind:this={dialogEl}
+	onclose={() => {
+		quantities = {};
+		confirmedIrreversible = false;
+	}}
+>
+	<form
+		action="?/recycleResources"
+		method="POST"
+		use:enhance={() => {
+			return async ({ result, update }) => {
+				const expectedTokens = payout.grantedTokens;
+				await update();
+				if (result.type === 'success') {
+					const dataObj = result.data as { recycled?: { grantedTokens?: number } } | undefined;
+					const granted = dataObj?.recycled?.grantedTokens ?? expectedTokens;
+					closeDialog();
+					successMessage = `Recycled for +${granted} token${granted === 1 ? '' : 's'}!`;
+				}
+			};
+		}}
+	>
+		<input type="hidden" name="items" value={serializedItems} />
+
+		<div class="dialog-header">
+			<h4>Recycle Resources</h4>
+			<div class="bulk-actions">
+				<button type="button" onclick={selectAll}>Select all</button>
+				<button type="button" onclick={clearSelection} disabled={selectedEntries.length === 0}>
+					Clear
+				</button>
+			</div>
+		</div>
+
+		{#if recycleError}
+			<p class="recycle-error">{recycleError}</p>
+		{/if}
+
+		{#if inventory.length === 0}
+			<p class="muted">You have no resources to recycle.</p>
+		{:else}
+			<div class="resource-list">
+				{#each inventory as item (item.resourceId)}
+					{@const qty = getSelectedQuantity(item.resourceId)}
+					<div class="resource-row">
+						<div class="resource-info">
+							{#if item.resource.image}
+								<img src={item.resource.image} alt={item.resource.name} class="item-icon" />
+							{/if}
+							<div>
+								<strong>{item.resource.name}</strong>
+								<small>
+									{item.resource.group.rarity} &middot; Have: {item.quantity}
+								</small>
+							</div>
+						</div>
+
+						<div class="qty-controls">
+							<button
+								type="button"
+								aria-label="Decrease {item.resource.name}"
+								disabled={qty <= 0}
+								onclick={() => setQuantity(item.resourceId, item.quantity, qty - 1)}
+							>
+								-
+							</button>
+							<input
+								type="number"
+								min="0"
+								max={item.quantity}
+								aria-label="Quantity of {item.resource.name}"
+								value={qty}
+								onchange={(e) =>
+									setQuantity(
+										item.resourceId,
+										item.quantity,
+										Number((e.currentTarget as HTMLInputElement).value)
+									)}
+							/>
+							<button
+								type="button"
+								aria-label="Increase {item.resource.name}"
+								disabled={qty >= item.quantity}
+								onclick={() => setQuantity(item.resourceId, item.quantity, qty + 1)}
+							>
+								+
+							</button>
+							<button
+								type="button"
+								disabled={qty >= item.quantity}
+								onclick={() => setQuantity(item.resourceId, item.quantity, item.quantity)}
+							>
+								Max
+							</button>
+						</div>
+					</div>
+				{/each}
+			</div>
+		{/if}
+
+		<div class="payout-box">
+			{#if selectedEntries.length === 0}
+				<small class="muted">Select resources above to calculate your token payout.</small>
+			{:else}
+				<div class="calculation">
+					<span>{formatTokenAmount(payout.rawTokens)} tokens</span>
+					<span aria-hidden="true">&rarr;</span>
+					<span
+						>{formatTokenAmount(payout.afterFeeTokens)} ({payout.feePercent}% recycling fee)</span
+					>
+					<span aria-hidden="true">&rarr;</span>
+					<strong class="final-tokens">
+						<TokenIcon />
+						{payout.grantedTokens} token{payout.grantedTokens === 1 ? '' : 's'} (rounding)
+					</strong>
+				</div>
+				{#if payout.grantedTokens < 1}
+					<small class="min-warning"> Select more resources to receive at least 1 token. </small>
+				{/if}
+			{/if}
+		</div>
+
+		<label class="confirm-checkbox">
+			<input type="checkbox" name="confirmed" bind:checked={confirmedIrreversible} required />
+			<span>This is irreversible &mdash; the selected resources will be permanently destroyed.</span
+			>
+		</label>
+
+		<div class="dialog-actions">
+			<button type="button" onclick={closeDialog}>Cancel</button>
+			<button type="submit" class="confirm-btn" disabled={!canSubmit}>
+				Recycle (+{payout.grantedTokens} token{payout.grantedTokens === 1 ? '' : 's'})
+			</button>
+		</div>
+	</form>
+</dialog>
+
+<style>
+	.recycle-trigger {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
+
+	.recycle-success {
+		color: #8fd19e;
+		font-size: 0.9rem;
+	}
+
+	.recycle-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		background: #1a1a1a;
+		color: #fff;
+		border: 1px solid #444;
+		padding: 0.35rem 0.7rem;
+		cursor: pointer;
+	}
+
+	.recycle-btn:hover:not(:disabled) {
+		background: #2a2a2a;
+		border-color: #777;
+	}
+
+	.recycle-btn:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+
+	.cactus-icon {
+		width: 1.2rem;
+		height: 1.2rem;
+		image-rendering: pixelated;
+	}
+
+	dialog {
+		background: #111;
+		color: #fff;
+		border: 1px solid #555;
+		padding: 1.25rem;
+		max-width: 34rem;
+		width: calc(100% - 2rem);
+		max-height: 85vh;
+		overflow-y: auto;
+	}
+
+	dialog::backdrop {
+		background: rgba(0, 0, 0, 0.7);
+	}
+
+	.dialog-header {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 0.75rem;
+		margin-bottom: 0.75rem;
+	}
+
+	.dialog-header h4 {
+		margin: 0;
+	}
+
+	.bulk-actions {
+		display: flex;
+		gap: 0.4rem;
+	}
+
+	button {
+		background: #1a1a1a;
+		color: #fff;
+		border: 1px solid #444;
+		padding: 0.3rem 0.65rem;
+		cursor: pointer;
+	}
+
+	button:hover:not(:disabled) {
+		background: #2a2a2a;
+		border-color: #777;
+	}
+
+	button:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+
+	.resource-list {
+		display: flex;
+		flex-direction: column;
+		gap: 0.45rem;
+		max-height: 18rem;
+		overflow-y: auto;
+		margin-bottom: 0.75rem;
+	}
+
+	.resource-row {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: center;
+		gap: 0.6rem;
+		padding: 0.5rem 0.65rem;
+		border: 1px solid #2b2b2b;
+		background: #0d0d0d;
+	}
+
+	.resource-info {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.resource-info div {
+		display: flex;
+		flex-direction: column;
+		gap: 0.05rem;
+	}
+
+	.resource-info small,
+	.muted {
+		color: #aaa;
+	}
+
+	.item-icon {
+		width: 1.75rem;
+		height: 1.75rem;
+		object-fit: contain;
+		image-rendering: pixelated;
+		flex-shrink: 0;
+	}
+
+	.qty-controls {
+		display: flex;
+		align-items: center;
+		gap: 0.3rem;
+	}
+
+	.qty-controls input {
+		width: 3.5rem;
+		background: #1a1a1a;
+		color: #fff;
+		border: 1px solid #444;
+		padding: 0.25rem 0.35rem;
+		text-align: center;
+	}
+
+	.payout-box {
+		padding: 0.65rem 0.75rem;
+		border: 1px solid #2f2f2f;
+		background: #0d0d0d;
+		margin-bottom: 0.75rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+	}
+
+	.calculation {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+	}
+
+	.final-tokens {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	.min-warning {
+		color: #e6b86a;
+	}
+
+	.recycle-error {
+		color: #ff6b6b;
+		margin: 0 0 0.6rem;
+	}
+
+	.confirm-checkbox {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.5rem;
+		margin-bottom: 0.75rem;
+		cursor: pointer;
+	}
+
+	.confirm-checkbox input {
+		margin-top: 0.2rem;
+	}
+
+	.dialog-actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.5rem;
+	}
+
+	.confirm-btn:not(:disabled) {
+		border-color: #4c99b2;
+	}
+</style>

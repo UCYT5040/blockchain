@@ -5,6 +5,7 @@
 	import RecipeCrafting from '$lib/components/RecipeCrafting.svelte';
 	import RecipePass from '$lib/components/RecipePass.svelte';
 	import ResourcePass from '$lib/components/ResourcePass.svelte';
+	import ResourceRecycle from '$lib/components/ResourceRecycle.svelte';
 
 	let { data, form } = $props();
 
@@ -16,7 +17,10 @@
 <main>
 	<h2>Shop</h2>
 	<PixelWindow>
-		<h3>Your inventory</h3>
+		<div class="inventory-header">
+			<h3>Your inventory</h3>
+			<ResourceRecycle {inventory} recycleError={form?.recycleError} />
+		</div>
 		<p>You have <TokenIcon /><strong>{tokens}</strong></p>
 		{#if inventory.length === 0}
 			<p class="empty-inventory">No resources yet. Unlock segments in the resource pass below.</p>
@@ -84,6 +88,18 @@
 </main>
 
 <style>
+	.inventory-header {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	.inventory-header h3 {
+		margin: 0;
+	}
+
 	.empty-inventory {
 		color: #aaa;
 	}

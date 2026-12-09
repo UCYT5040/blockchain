@@ -10,11 +10,13 @@ import {
 	type ResourceGroupData,
 	type ResourceWithGroup
 } from './resources';
+import { CENTS_PER_TOKEN } from '$lib/recycling';
 import {
 	passSegmentOptions,
 	passSegments,
 	recipeCrafts,
 	resourceGroups,
+	resourceRecycles,
 	resources,
 	userPassClaims,
 	userResources
@@ -26,6 +28,7 @@ export type PassSegmentData = typeof passSegments.$inferSelect;
 export type PassSegmentOptionData = typeof passSegmentOptions.$inferSelect;
 export type UserPassClaimData = typeof userPassClaims.$inferSelect;
 export type RecipeCraftData = typeof recipeCrafts.$inferSelect;
+export type ResourceRecycleData = typeof resourceRecycles.$inferSelect;
 export type ShopDbExecutor = Pick<Database, 'select' | 'insert' | 'update' | 'delete'>;
 
 export type PassSegmentOptionInput =
@@ -85,6 +88,10 @@ export interface UserResourceItem {
 	quantity: number;
 	updatedAt: Date;
 	resource: PublicResourceWithGroup;
+}
+
+export interface UserResourceItemWithTokenWorth extends UserResourceItem {
+	tokenWorth: number;
 }
 
 async function withOptionalTransaction<T>(
@@ -383,6 +390,60 @@ export async function getUserInventory(
 	}));
 }
 
+export async function getUserInventoryWithTokenWorth(
+	userId: number,
+	executor: ShopDbExecutor = db
+): Promise<UserResourceItemWithTokenWorth[]> {
+	const rows = await executor
+		.select({
+			userId: userResources.userId,
+			resourceId: userResources.resourceId,
+			quantity: userResources.quantity,
+			updatedAt: userResources.updatedAt,
+			dollarValueCentsOverride: resources.dollarValueCentsOverride,
+			groupDollarValueCents: resourceGroups.dollarValueCents,
+			resource: {
+				id: resources.id,
+				groupId: resources.groupId,
+				name: resources.name,
+				image: resources.image,
+				description: resources.description,
+				sortOrder: resources.sortOrder,
+				createdAt: resources.createdAt,
+				updatedAt: resources.updatedAt
+			},
+			group: {
+				id: resourceGroups.id,
+				name: resourceGroups.name,
+				description: resourceGroups.description,
+				rarity: resourceGroups.rarity,
+				sortOrder: resourceGroups.sortOrder,
+				createdAt: resourceGroups.createdAt,
+				updatedAt: resourceGroups.updatedAt
+			}
+		})
+		.from(userResources)
+		.innerJoin(resources, eq(userResources.resourceId, resources.id))
+		.innerJoin(resourceGroups, eq(resources.groupId, resourceGroups.id))
+		.where(and(eq(userResources.userId, userId), gt(userResources.quantity, 0)))
+		.orderBy(asc(resources.sortOrder), asc(resources.id));
+
+	return rows.map((row) => {
+		const effectiveCents = row.dollarValueCentsOverride ?? row.groupDollarValueCents;
+		return {
+			userId: row.userId,
+			resourceId: row.resourceId,
+			quantity: row.quantity,
+			updatedAt: row.updatedAt,
+			tokenWorth: effectiveCents / CENTS_PER_TOKEN,
+			resource: {
+				...row.resource,
+				group: row.group
+			}
+		};
+	});
+}
+
 export async function adjustUserResource(
 	userId: number,
 	resourceId: number,
@@ -472,6 +533,17 @@ export async function getUserRecipeCrafts(
 		.from(recipeCrafts)
 		.where(eq(recipeCrafts.userId, userId))
 		.orderBy(desc(recipeCrafts.createdAt), desc(recipeCrafts.id));
+}
+
+export async function getUserResourceRecycles(
+	userId: number,
+	executor: ShopDbExecutor = db
+): Promise<ResourceRecycleData[]> {
+	return executor
+		.select()
+		.from(resourceRecycles)
+		.where(eq(resourceRecycles.userId, userId))
+		.orderBy(desc(resourceRecycles.createdAt), desc(resourceRecycles.id));
 }
 
 export async function getRecipeCrafts(

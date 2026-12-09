@@ -301,6 +301,32 @@ export const recipeCrafts = pgTable(
 	]
 );
 
+export const resourceRecycles = pgTable(
+	'resource_recycles',
+	{
+		id: serial('id').primaryKey(),
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		recycledResources: jsonb('recycled_resources')
+			.$type<Array<{ resourceId: number; quantity: number; dollarValueCents: number }>>()
+			.notNull(),
+		totalDollarValueCents: integer('total_dollar_value_cents').notNull(),
+		feePercent: integer('fee_percent').notNull().default(10),
+		grantedTokens: integer('granted_tokens').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [
+		index('resource_recycles_user_id_idx').on(table.userId),
+		check('resource_recycles_total_value_check', sql`${table.totalDollarValueCents} >= 0`),
+		check(
+			'resource_recycles_fee_percent_check',
+			sql`${table.feePercent} >= 0 AND ${table.feePercent} <= 100`
+		),
+		check('resource_recycles_granted_tokens_check', sql`${table.grantedTokens} > 0`)
+	]
+);
+
 export const minecraftAccounts = pgTable(
 	'minecraft_accounts',
 	{
