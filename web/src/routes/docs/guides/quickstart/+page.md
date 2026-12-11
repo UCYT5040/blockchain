@@ -1,5 +1,33 @@
 # Quickstart
 
+## Join the Server
+
+Download the BlockChain modpack (TODO: add link) and join the server at `blockchain.hackclub.com`.
+
+You must be added to the server whitelist. [Log in to BlockChain](https://blockchain.hackclub.com/auth) if you haven't already.
+
+## Get connected
+
+You should get a free basic computer when you join the server.
+
+At this point, you are free to go on and write a program. (see [Setup Hackatime](#setup-hackatime) below)
+
+However, if you want to interact with other players programs, you'll probably want to connect to the BlockChain Protocol (BCP). Grab a wireless modem (you'll need a ender pearl to craft one, or ask a friend for one) and run the `client` command in the in-game console. You'll need to register the computer [here](/computers).
+
+Careful: if someone else gains access to your computer, they can sign messages on your behalf. Make sure to keep your computer safe.
+
+## Claim land
+
+You'll want to claim some land to protect your computer and buildings. Use the `'` (single quote) key to open the OPAC menu, or use the `/opac-` commands.
+
+### Force load chunks
+
+By default, computers will shut off when you leave the area or server. To prevent this, force load the chunks your computer is in. (Please do not abuse this!)
+
+TODO: explain how to do that more in depth
+
+Also, if the server were to crash, your computer will shut off. (TODO: add link to register for auto startup feature)
+
 ## Setup Hackatime
 
 Go to the [Hackatime Setup](https://hackatime.hackclub.com/setup).
