@@ -22,7 +22,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const minecraftAccounts = await getMinecraftAccountsByUserId(user.id);
 
 	return {
-		minecraftAccounts
+		minecraftAccounts,
+		banned: user.banned,
+		banReason: user.banReason,
+		yswsEligible: user.yswsEligible
 	};
 };
 
@@ -47,6 +50,15 @@ export const actions = {
 		const minecraftUsername = (formData.get('minecraftUsername') as string | null)?.trim() ?? '';
 
 		if (playOption === 'minecraft' && minecraftUsername.length > 0) {
+			if (user.banned) {
+				return fail(403, { error: 'Banned accounts cannot link a Minecraft username' });
+			}
+			if (!user.yswsEligible) {
+				return fail(403, {
+					error: 'Your Hack Club account must be YSWS-eligible to link a Minecraft username'
+				});
+			}
+
 			if (!MINECRAFT_USERNAME_REGEX.test(minecraftUsername)) {
 				return fail(400, {
 					error: 'Minecraft usernames must be 3-16 characters (letters, numbers, underscores)'
@@ -67,6 +79,6 @@ export const actions = {
 
 		await completeUserIntro(user.id, playOption === 'trial');
 
-		throw redirect(303, '/docs/guides/quickstart');
+		throw redirect(303, playOption === 'trial' ? '/docs/guides/trial' : '/docs/guides/quickstart');
 	}
 } satisfies Actions;

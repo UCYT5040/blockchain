@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { resolve } from '$app/paths';
 	import PixelButton from '$lib/components/PixelButton.svelte';
 
 	let { data, form } = $props();
@@ -22,6 +21,7 @@
 
 	let playOption: null | 'trial' | 'minecraft' = $state(null);
 	let minecraftUsername = $state('');
+	let canLinkMinecraft = $derived(!data.banned && data.yswsEligible);
 </script>
 
 <div class="body">
@@ -69,20 +69,27 @@
 					You can start coding right away in the online CraftOS-PC simulator. After 6h of tracked
 					work, you&rsquo;ll be able to unlock Minecraft and join the main server!
 				</p>
-				<p>Click <strong>Finish</strong> below to jump straight into the quickstart guide.</p>
-				<ul class="guide-links">
-					<li>
-						<a href={resolve('/docs/guides/trial')} target="_blank" rel="noopener noreferrer">
-							Trial player guide &nearr;
-						</a>
-					</li>
-				</ul>
+				<p>Click <strong>Finish</strong> below to jump straight into the trial player guide.</p>
 			{:else if playOption === 'minecraft'}
 				<h2>Join with your own Minecraft account</h2>
 				<p>
 					Click <strong>Finish</strong> below to jump straight into the quickstart guide and get
 					connected to <code>blockchain.hackclub.com</code>.
 				</p>
+
+				{#if data.banned}
+					<p class="warning banned-warning">
+						Your account is currently banned from BlockChain and cannot be whitelisted on
+						<code>blockchain.hackclub.com</code>.{#if data.banReason}
+							Reason: {data.banReason}{/if}
+					</p>
+				{:else if !data.yswsEligible}
+					<p class="warning eligibility-warning">
+						Your Hack Club account is not currently YSWS-eligible, which is required to be
+						whitelisted on <code>blockchain.hackclub.com</code>. You can refresh your eligibility
+						and link a Minecraft username later in account settings.
+					</p>
+				{/if}
 
 				{#if data.minecraftAccounts.length > 0}
 					<p>
@@ -93,8 +100,20 @@
 
 				<label class="mc-input-label">
 					Minecraft username (optional)
-					<input type="text" bind:value={minecraftUsername} placeholder="Steve" maxlength="16" />
-					<small>Used to add you to the blockchain.hackclub.com server whitelist.</small>
+					<input
+						type="text"
+						bind:value={minecraftUsername}
+						placeholder="Steve"
+						maxlength="16"
+						disabled={!canLinkMinecraft}
+					/>
+					<small>
+						Used to add you to the <code>blockchain.hackclub.com</code> server whitelist (takes up to
+						1 minute to sync).
+					</small>
+					<small>
+						You can link or change your Minecraft username anytime later in account settings.
+					</small>
 				</label>
 			{/if}
 
@@ -115,7 +134,11 @@
 		{#if canFinish}
 			<form method="POST" use:enhance class="nav-button">
 				<input type="hidden" name="playOption" value={playOption ?? ''} />
-				<input type="hidden" name="minecraftUsername" value={minecraftUsername} />
+				<input
+					type="hidden"
+					name="minecraftUsername"
+					value={canLinkMinecraft ? minecraftUsername : ''}
+				/>
 				<PixelButton class="nav-form-button" advanced type="submit">Finish</PixelButton>
 			</form>
 		{:else}
@@ -157,13 +180,6 @@
 		flex-grow: 1;
 	}
 
-	.guide-links {
-		display: flex;
-		flex-direction: column;
-		gap: 0.4rem;
-		margin: 0.75rem 0 1.25rem;
-	}
-
 	.mc-input-label {
 		display: flex;
 		flex-direction: column;
@@ -183,8 +199,26 @@
 		box-sizing: border-box;
 	}
 
+	.mc-input-label input:disabled {
+		opacity: 0.55;
+		cursor: not-allowed;
+	}
+
 	.mc-input-label small {
 		color: #aaa;
+	}
+
+	.warning {
+		margin: 0.5rem 0;
+		max-width: 34rem;
+	}
+
+	.banned-warning {
+		color: #ff6b6b;
+	}
+
+	.eligibility-warning {
+		color: #ffcc66;
 	}
 
 	.error {
