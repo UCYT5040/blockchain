@@ -53,6 +53,11 @@ export const actions = {
 		if (!user) {
 			return fail(401, { minecraftError: 'Unauthorized' });
 		}
+		if (user.banned) {
+			return fail(403, {
+				minecraftError: 'Banned accounts cannot modify linked Minecraft accounts'
+			});
+		}
 
 		const formData = await request.formData();
 		const username = (formData.get('username') as string | null)?.trim() ?? '';
@@ -109,6 +114,11 @@ export const actions = {
 		const user = await getAuthenticatedUser(locals);
 		if (!user) {
 			return fail(401, { minecraftError: 'Unauthorized' });
+		}
+		if (user.banned) {
+			return fail(403, {
+				minecraftError: 'Banned accounts cannot modify linked Minecraft accounts'
+			});
 		}
 
 		const formData = await request.formData();

@@ -24,6 +24,10 @@ export function sync(initial = false): boolean {
 		return false;
 	}
 
+	for (const name of syncData.unwhitelisted ?? []) {
+		commands.execAsync(`whitelist remove ${name}`);
+	}
+
 	for (const name of syncData.whitelisted ?? []) {
 		commands.execAsync(`whitelist add ${name}`);
 	}

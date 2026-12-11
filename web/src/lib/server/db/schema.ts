@@ -340,6 +340,11 @@ export const minecraftAccounts = pgTable(
 	(table) => [index('minecraft_accounts_user_id_idx').on(table.userId)]
 );
 
+export const minecraftWhitelistRemovals = pgTable('minecraft_whitelist_removals', {
+	username: text('username').primaryKey(),
+	removedAt: timestamp('removed_at', { withTimezone: true }).notNull().defaultNow()
+});
+
 export const slackChatMessages = pgTable(
 	'slack_chat_messages',
 	{

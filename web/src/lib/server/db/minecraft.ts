@@ -1,6 +1,6 @@
 import { and, asc, eq, or } from 'drizzle-orm';
 import { db } from './client';
-import { minecraftAccounts, users } from './schema';
+import { minecraftAccounts, minecraftWhitelistRemovals, users } from './schema';
 import type { ServerSyncData, SyncBanEntry } from '../../../../../common/sync';
 
 export type { ServerSyncData, SyncBanEntry };
@@ -61,52 +61,91 @@ export async function addMinecraftAccount(
 		throw new Error('Minecraft username is required');
 	}
 
-	const [account] = await db
-		.insert(minecraftAccounts)
-		.values({
-			userId,
-			username: normalized
-		})
-		.returning();
+	return db.transaction(async (tx) => {
+		const [account] = await tx
+			.insert(minecraftAccounts)
+			.values({
+				userId,
+				username: normalized
+			})
+			.returning();
 
-	return account;
+		await tx
+			.delete(minecraftWhitelistRemovals)
+			.where(eq(minecraftWhitelistRemovals.username, normalized));
+
+		return account;
+	});
 }
 
 export async function removeMinecraftAccountForUser(id: number, userId: number): Promise<boolean> {
-	const deleted = await db
-		.delete(minecraftAccounts)
-		.where(and(eq(minecraftAccounts.id, id), eq(minecraftAccounts.userId, userId)))
-		.returning({ id: minecraftAccounts.id });
+	return db.transaction(async (tx) => {
+		const [owner] = await tx
+			.select({ banned: users.banned })
+			.from(users)
+			.where(eq(users.id, userId))
+			.limit(1);
 
-	return deleted.length > 0;
+		const deleted = await tx
+			.delete(minecraftAccounts)
+			.where(and(eq(minecraftAccounts.id, id), eq(minecraftAccounts.userId, userId)))
+			.returning({ id: minecraftAccounts.id, username: minecraftAccounts.username });
+
+		if (deleted.length > 0 && !owner?.banned) {
+			await tx
+				.insert(minecraftWhitelistRemovals)
+				.values({ username: deleted[0].username })
+				.onConflictDoNothing();
+		}
+
+		return deleted.length > 0;
+	});
 }
 
 export async function getServerSyncLists(): Promise<ServerSyncData> {
-	const rows = await db
-		.select({
-			username: minecraftAccounts.username,
-			banned: users.banned,
-			banReason: users.banReason,
-			yswsEligible: users.yswsEligible
-		})
-		.from(minecraftAccounts)
-		.innerJoin(users, eq(minecraftAccounts.userId, users.id))
-		.where(or(eq(users.banned, true), eq(users.yswsEligible, true)))
-		.orderBy(asc(minecraftAccounts.username));
+	const [rows, removalRows] = await Promise.all([
+		db
+			.select({
+				username: minecraftAccounts.username,
+				banned: users.banned,
+				banReason: users.banReason,
+				yswsEligible: users.yswsEligible
+			})
+			.from(minecraftAccounts)
+			.innerJoin(users, eq(minecraftAccounts.userId, users.id))
+			.where(or(eq(users.banned, true), eq(users.yswsEligible, true)))
+			.orderBy(asc(minecraftAccounts.username)),
+		db
+			.select({
+				username: minecraftWhitelistRemovals.username
+			})
+			.from(minecraftWhitelistRemovals)
+			.orderBy(asc(minecraftWhitelistRemovals.username))
+	]);
 
 	const whitelisted: string[] = [];
 	const banned: SyncBanEntry[] = [];
+	const activeOrBanned = new Set<string>();
 
 	for (const row of rows) {
 		if (row.banned) {
+			activeOrBanned.add(row.username);
 			banned.push({
 				username: row.username,
 				reason: row.banReason ?? null
 			});
 		} else if (row.yswsEligible) {
+			activeOrBanned.add(row.username);
 			whitelisted.push(row.username);
 		}
 	}
 
-	return { whitelisted, banned };
+	const unwhitelisted: string[] = [];
+	for (const removal of removalRows) {
+		if (!activeOrBanned.has(removal.username)) {
+			unwhitelisted.push(removal.username);
+		}
+	}
+
+	return { whitelisted, unwhitelisted, banned };
 }

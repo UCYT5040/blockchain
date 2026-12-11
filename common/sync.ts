@@ -5,6 +5,7 @@ export interface SyncBanEntry {
 
 export interface ServerSyncData {
 	whitelisted: string[];
+	unwhitelisted: string[];
 	banned: SyncBanEntry[];
 	startupComputers?: number[];
 }

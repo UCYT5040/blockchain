@@ -143,7 +143,7 @@
 				Linked usernames will only be whitelisted once your Hack Club account is YSWS-eligible.
 			</p>
 		{:else}
-			<p class="status-note">Linked usernames sync within 1 minute.</p>
+			<p class="status-note">Adding or removing linked usernames syncs within 1 minute.</p>
 		{/if}
 
 		{#if data.minecraftAccounts.length === 0}
@@ -153,53 +153,58 @@
 				{#each data.minecraftAccounts as mc (mc.id)}
 					<li class="mc-item">
 						<code>{mc.username}</code>
-						<form method="POST" action="?/removeMinecraftAccount" use:enhance>
-							<input type="hidden" name="accountId" value={mc.id} />
-							<PixelButton type="submit" class="compact-button">Remove</PixelButton>
-						</form>
+						{#if !data.account.banned}
+							<form method="POST" action="?/removeMinecraftAccount" use:enhance>
+								<input type="hidden" name="accountId" value={mc.id} />
+								<PixelButton type="submit" class="compact-button">Remove</PixelButton>
+							</form>
+						{/if}
 					</li>
 				{/each}
 			</ul>
 		{/if}
 
-		{#if data.minecraftAccounts.length < data.maxMinecraftAccounts}
-			<form
-				method="POST"
-				action="?/addMinecraftAccount"
-				use:enhance={() => {
-					return async ({ result, update }) => {
-						if (result.type === 'success') {
-							newUsername = '';
-						}
-						await update();
-					};
-				}}
-				class="mc-add-form"
-			>
-				<label class="mc-input-label">
-					<span>Add Minecraft username</span>
-					<div class="mc-input-row">
-						<input
-							type="text"
-							name="username"
-							bind:value={newUsername}
-							placeholder="Steve"
-							maxlength="16"
-							required
-						/>
-						<PixelButton type="submit" advanced class="compact-button">Add</PixelButton>
-					</div>
-				</label>
-				{#if data.account.isTrial}
-					<small class="trial-hint">
-						Adding a Minecraft account will automatically switch your play mode to Minecraft player.
-					</small>
-				{/if}
-			</form>
-		{:else}
-			<p class="limit-note">
-				You have reached the limit of {data.maxMinecraftAccounts} linked Minecraft accounts.
-			</p>
+		{#if !data.account.banned}
+			{#if data.minecraftAccounts.length < data.maxMinecraftAccounts}
+				<form
+					method="POST"
+					action="?/addMinecraftAccount"
+					use:enhance={() => {
+						return async ({ result, update }) => {
+							if (result.type === 'success') {
+								newUsername = '';
+							}
+							await update();
+						};
+					}}
+					class="mc-add-form"
+				>
+					<label class="mc-input-label">
+						<span>Add Minecraft username</span>
+						<div class="mc-input-row">
+							<input
+								type="text"
+								name="username"
+								bind:value={newUsername}
+								placeholder="Steve"
+								maxlength="16"
+								required
+							/>
+							<PixelButton type="submit" advanced class="compact-button">Add</PixelButton>
+						</div>
+					</label>
+					{#if data.account.isTrial}
+						<small class="trial-hint">
+							Adding a Minecraft account will automatically switch your play mode to Minecraft
+							player.
+						</small>
+					{/if}
+				</form>
+			{:else}
+				<p class="limit-note">
+					You have reached the limit of {data.maxMinecraftAccounts} linked Minecraft accounts.
+				</p>
+			{/if}
 		{/if}
 
 		{#if form?.minecraftError}
