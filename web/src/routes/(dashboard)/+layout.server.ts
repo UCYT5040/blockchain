@@ -19,7 +19,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 	}
 
 	if (user.completedIntro && isWelcomePage) {
-		throw redirect(302, '/shop');
+		throw redirect(302, '/home');
 	}
 
 	return {
