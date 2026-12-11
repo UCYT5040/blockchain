@@ -14,7 +14,7 @@
 <footer>
 	<a href="https://hackclub.com/">Hack Club &nearr;</a>
 	<a href="https://hackclub.com/privacy-and-terms">Terms & Privacy Policy &nearr;</a>
-	<a href="https://forms.hackclub.com/bounty">Fufillment bounty &nearr;</a>
+	<a href="https://forms.hackclub.com/bounty">Fulfillment bounty &nearr;</a>
 	<a href="https://security.hackclub.com/">Security &nearr;</a>
 </footer>
 

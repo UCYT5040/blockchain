@@ -44,7 +44,6 @@
 				<img src="/images/2-blob.gif" alt="Step 2" class="step-img" />
 				Track your time
 			</h3>
-			<h3>Step 2</h3>
 			<p>Track your time</p>
 			<p>Use your regular code editor with Hackatime.</p>
 			<p>Drag and drop your programs into Minecraft to run them!</p>

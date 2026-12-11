@@ -39,7 +39,7 @@ Join BlockChain as a **trial player**:
 ### Projects
 
 <details>
-<summary>What kinda of projects can I make?</summary>
+<summary>What kind of projects can I make?</summary>
 
 Anything! Most projects either:
 
@@ -142,7 +142,7 @@ See the [currency methods](/docs/client#gear-createtransaction).
 
 See the [Shop](/shop).
 
-Additionall prizes will unlock as bounties are completed.
+Additional prizes will unlock as bounties are completed.
 </details>
 
 <details>
