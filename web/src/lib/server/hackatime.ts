@@ -50,9 +50,9 @@ export function getHackatimeRedirectUri(origin: string): string {
 }
 
 function getTokenEncryptionKey(): Buffer {
-	const secret = env.BETTER_AUTH_SECRET;
+	const secret = env.HACKATIME_TOKEN_SECRET;
 	if (!secret) {
-		throw new Error('BETTER_AUTH_SECRET must be set to encrypt Hackatime tokens');
+		throw new Error('HACKATIME_TOKEN_SECRET must be set to encrypt Hackatime tokens');
 	}
 	return createHash('sha256').update(secret).digest();
 }
