@@ -31,7 +31,7 @@ term.redirect(peripheral.find('monitor')[0] as MonitorPeripheral);
 const SERVER_ID = 'SERVER';
 const network = new NetworkAdapter(100);
 const protocol = new ProtocolEngine(SERVER_ID);
-const keyCache = new ServerKeyCache('abc123');
+const keyCache = new ServerKeyCache();
 const motdCache = new MOTDCache();
 
 const initialSynced = sync(true);

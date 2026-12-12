@@ -10,10 +10,8 @@ interface CachedKey {
 export class ServerKeyCache {
 	private cache = new Map<string, CachedKey>();
 	private readonly ttlMs: number;
-	private readonly serverToken: string;
 
-	constructor(serverToken: string, ttlMinutes?: number) {
-		this.serverToken = serverToken;
+	constructor(ttlMinutes?: number) {
 		this.ttlMs = 1000 * 60 * (ttlMinutes || 10);
 	}
 
