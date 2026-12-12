@@ -36,34 +36,36 @@ declare module 'client' {
 		mac?: string;
 	}
 
+	export const REGISTRATION_SITE: string;
+
+	export function hasConfig(): boolean;
 	export function loadConfig(): StoredClientConfig | null;
 	export function saveConfig(config: StoredClientConfig): void;
-	export function getRuntimeConfig(terminal?: ITerminal): RuntimeClientConfig | null;
-	export function saveRuntimeConfig(config: RuntimeClientConfig, terminal?: ITerminal): void;
+	export function getRuntimeConfig(
+		terminal?: ITerminal,
+		password?: string
+	): RuntimeClientConfig | null;
+	export function saveRuntimeConfig(
+		config: RuntimeClientConfig,
+		terminal?: ITerminal,
+		password?: string
+	): void;
+	export function unlockConfig(terminal?: ITerminal): RuntimeClientConfig | null;
+	export function registerConfig(terminal?: ITerminal): RuntimeClientConfig | null;
 
-	export interface ChatMessage {
-		sender: string;
-		content: string;
-		timestamp: number;
+	export interface ConnectOptions {
+		terminal?: ITerminal;
+		password?: string;
+		serverAddress?: string;
+		allowRegister?: boolean;
 	}
 
-	export class ChatStore {
-		public setActivePeer(peerId: string | null): void;
-		public getActivePeer(): string | null;
-		public addMessage(peerId: string, sender: string, content: string): void;
-		public getThread(peerId: string): ChatMessage[];
-		public getActivePeers(): string[];
-		public getUnreadCount(peerId: string): number;
-		public clearUnread(peerId: string): void;
-	}
-
-	export const globalChatStore: ChatStore;
-
-	export function initChatListener(client: ClientAPI): void;
-	export function openChatMenu(client: ClientAPI): void;
-	export function openChatThread(client: ClientAPI, peerId: string): void;
-
-	export const client: ClientAPI;
+	/**
+	 * Authenticates and returns a ready-to-use ClientAPI instance from `/config.json`.
+	 * Runs the built-in password unlock UI (or registration UI if `/config.json` does not exist)
+	 * unless `options.password` is provided.
+	 */
+	export function connect(options?: ConnectOptions): ClientAPI;
 
 	export class ClientAPI {
 		/** Creates a new ClientAPI instance */

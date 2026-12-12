@@ -1,6 +1,6 @@
 /** @noSelfInFile */
 import { write, writeLine } from '@shared/term';
-import { ClientAPI } from './api';
+import { ClientAPI } from 'client';
 
 export interface ChatMessage {
 	sender: string;

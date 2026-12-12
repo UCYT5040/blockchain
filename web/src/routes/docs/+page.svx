@@ -6,9 +6,9 @@
 
 ## APIs
 
-All computers on the server come pre-equipped with three APIs:
+All computers on the server come pre-equipped with three APIs (plus the `blockchain` command for computer registration and UI):
 
-- [`client`](/docs/client): Most useful. Used for sending requests, P2P messaging, and transactions.
+- [`client`](/docs/client): Most useful. Non-blocking library used for authenticating (`require("client").connect()`), sending requests, P2P messaging, and transactions.
 - [`crypto`](/docs/crypto): Basic crypto functions.
 - [`protocol`](/docs/protocol): Low-level networking functions.
 

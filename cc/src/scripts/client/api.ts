@@ -16,21 +16,17 @@ import type { CurrencyListResponse, CurrencyActionResult } from '@common/currenc
 
 export { SessionEntry, SessionManager } from './session';
 export {
+	REGISTRATION_SITE,
 	StoredClientConfig,
 	RuntimeClientConfig,
+	hasConfig,
 	loadConfig,
 	saveConfig,
 	getRuntimeConfig,
-	saveRuntimeConfig
+	saveRuntimeConfig,
+	unlockConfig,
+	registerConfig
 } from './config';
-export {
-	ChatMessage,
-	ChatStore,
-	globalChatStore,
-	initChatListener,
-	openChatMenu,
-	openChatThread
-} from './chat';
 
 export class ClientAPI {
 	private network: NetworkAdapter;

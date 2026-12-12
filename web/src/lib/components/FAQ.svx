@@ -186,9 +186,9 @@ After the whitelist has synced, you can join the server with address `blockchain
 
 BlockChain provides a secure way to encrypt and transmit P2P messages.
 
-All computers have `crypto`, `protocol`, and `client` scripts installed by default.
+All computers have `crypto`, `protocol`, and `client` APIs plus the `blockchain` command installed by default.
 
-You can run the `client` command to register your computer.
+You can run the `blockchain` command to register your computer, or call `require("client").connect()` from your own programs.
 
 Using the BlockChain protocol is optional: feel free to use another port or frequency for networking.
 </details>

@@ -1,13 +1,123 @@
+## :toolbox: Functions
+
+- [hasConfig](#gear-hasconfig)
+- [loadConfig](#gear-loadconfig)
+- [saveConfig](#gear-saveconfig)
+- [getRuntimeConfig](#gear-getruntimeconfig)
+- [saveRuntimeConfig](#gear-saveruntimeconfig)
+- [unlockConfig](#gear-unlockconfig)
+- [registerConfig](#gear-registerconfig)
+- [connect](#gear-connect)
+
+### :gear: hasConfig
+
+| Function | Type |
+| ---------- | ---------- |
+| `hasConfig` | `() => boolean` |
+
+### :gear: loadConfig
+
+| Function | Type |
+| ---------- | ---------- |
+| `loadConfig` | `() => StoredClientConfig or null` |
+
+### :gear: saveConfig
+
+| Function | Type |
+| ---------- | ---------- |
+| `saveConfig` | `(config: StoredClientConfig) => void` |
+
+### :gear: getRuntimeConfig
+
+| Function | Type |
+| ---------- | ---------- |
+| `getRuntimeConfig` | `(terminal?: any, password?: string or undefined) => RuntimeClientConfig or null` |
+
+### :gear: saveRuntimeConfig
+
+| Function | Type |
+| ---------- | ---------- |
+| `saveRuntimeConfig` | `(config: RuntimeClientConfig, terminal?: any, password?: string or undefined) => void` |
+
+### :gear: unlockConfig
+
+Prompts the user to unlock `/config.json`, retrying on an incorrect password.
+Returns `null` if `/config.json` does not exist or the user cancels with a blank password.
+
+| Function | Type |
+| ---------- | ---------- |
+| `unlockConfig` | `(terminal?: any) => RuntimeClientConfig or null` |
+
+### :gear: registerConfig
+
+Guides the user through registering this computer and saving an encrypted `/config.json`.
+Returns `null` if the user cancels with a blank Client ID or Master Key.
+
+| Function | Type |
+| ---------- | ---------- |
+| `registerConfig` | `(terminal?: any) => RuntimeClientConfig or null` |
+
+### :gear: connect
+
+Authenticates and returns a ready-to-use `ClientAPI` instance from `/config.json`.
+Runs the built-in password unlock UI (or registration UI if `/config.json` does not exist)
+unless `options.password` is provided.
+
+| Function | Type |
+| ---------- | ---------- |
+| `connect` | `(options?: ConnectOptions or undefined) => ClientAPI` |
+
+
 ## :wrench: Constants
 
-- [client](#gear-client)
+- [REGISTRATION_SITE](#gear-registration_site)
 
-### :gear: client
+### :gear: REGISTRATION_SITE
 
 | Constant | Type |
 | ---------- | ---------- |
-| `client` | `ClientAPI` |
+| `REGISTRATION_SITE` | `"https://blockchain.hackclub.com/computers"` |
 
+
+## :factory: SessionManager
+
+### Methods
+
+- [setSessionKey](#gear-setsessionkey)
+- [getSessionKey](#gear-getsessionkey)
+- [hasSession](#gear-hassession)
+- [isExpired](#gear-isexpired)
+- [removeSession](#gear-removesession)
+
+#### :gear: setSessionKey
+
+| Method | Type |
+| ---------- | ---------- |
+| `setSessionKey` | `(peerId: string, sessionKey: string, ttlMs?: number or undefined) => void` |
+
+#### :gear: getSessionKey
+
+| Method | Type |
+| ---------- | ---------- |
+| `getSessionKey` | `(peerId: string) => string or null` |
+
+#### :gear: hasSession
+
+| Method | Type |
+| ---------- | ---------- |
+| `hasSession` | `(peerId: string) => boolean` |
+
+#### :gear: isExpired
+
+| Method | Type |
+| ---------- | ---------- |
+| `isExpired` | `(peerId: string) => boolean` |
+
+#### :gear: removeSession
+
+| Method | Type |
+| ---------- | ---------- |
+| `removeSession` | `(peerId: string) => void` |
 
 ## :factory: ClientAPI
 
@@ -161,3 +271,59 @@ Processes an authorized currency transaction where this client is the recipient.
 | Method | Type |
 | ---------- | ---------- |
 | `processTransaction` | `(transactionId: string) => Promise<CurrencyActionResult>` |
+
+## :tropical_drink: Interfaces
+
+- [SessionEntry](#gear-sessionentry)
+- [StoredClientConfig](#gear-storedclientconfig)
+- [RuntimeClientConfig](#gear-runtimeclientconfig)
+- [ConnectOptions](#gear-connectoptions)
+
+### :gear: SessionEntry
+
+
+
+| Property | Type | Description |
+| ---------- | ---------- | ---------- |
+| `sessionKey` | `string` |  |
+| `expiresAt` | `number or undefined` |  |
+
+
+### :gear: StoredClientConfig
+
+
+
+| Property | Type | Description |
+| ---------- | ---------- | ---------- |
+| `clientId` | `string` |  |
+| `masterKeyEncrypted` | `string` |  |
+| `serverAddress` | `string` |  |
+| `salt` | `string` |  |
+| `iv` | `string` |  |
+| `mac` | `string` |  |
+
+
+### :gear: RuntimeClientConfig
+
+
+
+| Property | Type | Description |
+| ---------- | ---------- | ---------- |
+| `masterKey` | `string` |  |
+| `masterKeyEncrypted` | `string or undefined` |  |
+| `salt` | `string or undefined` |  |
+| `iv` | `string or undefined` |  |
+| `mac` | `string or undefined` |  |
+
+
+### :gear: ConnectOptions
+
+
+
+| Property | Type | Description |
+| ---------- | ---------- | ---------- |
+| `terminal` | `any` |  |
+| `password` | `string or undefined` |  |
+| `serverAddress` | `string or undefined` |  |
+| `allowRegister` | `boolean or undefined` |  |
+
