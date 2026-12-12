@@ -23,12 +23,16 @@
 	<nav>
 		<a href={resolve('/')} class="brand">BlockChain</a>
 		<div class="nav-links">
-			{#if data.user.completedIntro && !data.user.isTrial}
-				{#each fullNavLinks as link (link.path)}
-					<a href={link.href} class:active={isActive(link.path)}>{link.label}</a>
-				{/each}
+			{#if data.user.banned}
+				<a href={resolve('/account')} class:active={isActive('/account')}>Account</a>
+			{:else}
+				{#if data.user.completedIntro && !data.user.isTrial}
+					{#each fullNavLinks as link (link.path)}
+						<a href={link.href} class:active={isActive(link.path)}>{link.label}</a>
+					{/each}
+				{/if}
+				<a href={resolve('/docs')} class:active={isActive('/docs')}>Docs</a>
 			{/if}
-			<a href={resolve('/docs')} class:active={isActive('/docs')}>Docs</a>
 		</div>
 	</nav>
 	<div class="content">

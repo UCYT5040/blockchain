@@ -112,6 +112,15 @@ export const actions = {
 			return fail(401, { error: 'Unauthorized' });
 		}
 
+		const user = await getUserBySlackID(event.locals.user.slackId);
+		if (!user) {
+			return fail(401, { error: 'Unauthorized' });
+		}
+
+		if (user.banned) {
+			return fail(403, { error: 'Banned accounts cannot register computers' });
+		}
+
 		const clientId = await tryGenerateClientID();
 		const masterKey = generateMasterKey();
 
@@ -126,6 +135,18 @@ export const actions = {
 	deleteComputer: async (event) => {
 		if (!event.locals.user || !event.locals.user.slackId) {
 			return fail(401, { error: 'Unauthorized' });
+		}
+
+		const user = await getUserBySlackID(event.locals.user.slackId);
+		if (!user) {
+			return fail(401, { error: 'Unauthorized' });
+		}
+
+		if (user.banned) {
+			return fail(403, {
+				success: false,
+				error: 'Banned accounts cannot delete computers'
+			});
 		}
 
 		const data = await event.request.formData();

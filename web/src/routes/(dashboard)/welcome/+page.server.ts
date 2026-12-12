@@ -39,6 +39,9 @@ export const actions = {
 		if (!user) {
 			return fail(401, { error: 'Unauthorized' });
 		}
+		if (user.banned) {
+			return fail(403, { error: 'Banned accounts cannot complete onboarding' });
+		}
 
 		const formData = await request.formData();
 		const playOption = (formData.get('playOption') as string | null)?.trim();
@@ -50,9 +53,6 @@ export const actions = {
 		const minecraftUsername = (formData.get('minecraftUsername') as string | null)?.trim() ?? '';
 
 		if (playOption === 'minecraft' && minecraftUsername.length > 0) {
-			if (user.banned) {
-				return fail(403, { error: 'Banned accounts cannot link a Minecraft username' });
-			}
 			if (!user.yswsEligible) {
 				return fail(403, {
 					error: 'Your Hack Club account must be YSWS-eligible to link a Minecraft username'

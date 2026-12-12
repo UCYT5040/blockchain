@@ -12,24 +12,31 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 		throw redirect(302, '/auth');
 	}
 
-	const isWelcomePage = url.pathname === '/welcome' || url.pathname === '/welcome/';
-	const isTrialPage = url.pathname === '/trial' || url.pathname === '/trial/';
-	const isProjectsRoute = url.pathname === '/projects' || url.pathname.startsWith('/projects/');
-
-	if (!user.completedIntro && !isWelcomePage) {
-		throw redirect(302, '/welcome');
+	const isAccountPage = url.pathname === '/account' || url.pathname === '/account/';
+	if (user.banned && !isAccountPage) {
+		throw redirect(302, '/account');
 	}
 
-	if (user.completedIntro && isWelcomePage) {
-		throw redirect(302, user.isTrial ? '/trial' : '/home');
-	}
+	if (!user.banned) {
+		const isWelcomePage = url.pathname === '/welcome' || url.pathname === '/welcome/';
+		const isTrialPage = url.pathname === '/trial' || url.pathname === '/trial/';
+		const isProjectsRoute = url.pathname === '/projects' || url.pathname.startsWith('/projects/');
 
-	if (user.completedIntro && user.isTrial && !isTrialPage && !isProjectsRoute) {
-		throw redirect(302, '/trial');
-	}
+		if (!user.completedIntro && !isWelcomePage) {
+			throw redirect(302, '/welcome');
+		}
 
-	if (user.completedIntro && !user.isTrial && isTrialPage) {
-		throw redirect(302, '/home');
+		if (user.completedIntro && isWelcomePage) {
+			throw redirect(302, user.isTrial ? '/trial' : '/home');
+		}
+
+		if (user.completedIntro && user.isTrial && !isTrialPage && !isProjectsRoute) {
+			throw redirect(302, '/trial');
+		}
+
+		if (user.completedIntro && !user.isTrial && isTrialPage) {
+			throw redirect(302, '/home');
+		}
 	}
 
 	return {
@@ -37,7 +44,8 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 			id: user.id,
 			name: user.name,
 			completedIntro: user.completedIntro,
-			isTrial: user.isTrial
+			isTrial: user.isTrial,
+			banned: user.banned
 		}
 	};
 };

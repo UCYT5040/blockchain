@@ -89,6 +89,9 @@ export const actions = {
 		if (!user) {
 			return fail(401, { saveError: 'Unauthorized' });
 		}
+		if (user.banned) {
+			return fail(403, { saveError: 'Banned accounts cannot edit projects' });
+		}
 
 		const projectId = parseProjectId(params.id);
 		if (projectId === null) {
@@ -131,6 +134,9 @@ export const actions = {
 		if (!user) {
 			return fail(401, { modeError: 'Unauthorized' });
 		}
+		if (user.banned) {
+			return fail(403, { modeError: 'Banned accounts cannot switch project mode' });
+		}
 
 		const projectId = parseProjectId(params.id);
 		if (projectId === null) {
@@ -161,6 +167,9 @@ export const actions = {
 		const user = await getAuthenticatedUser(locals);
 		if (!user) {
 			return fail(401, { submitError: 'Unauthorized' });
+		}
+		if (user.banned) {
+			return fail(403, { submitError: 'Banned accounts cannot submit projects' });
 		}
 
 		const projectId = parseProjectId(params.id);
@@ -207,6 +216,9 @@ export const actions = {
 		const user = await getAuthenticatedUser(locals);
 		if (!user) {
 			return fail(401, { deleteError: 'Unauthorized' });
+		}
+		if (user.banned) {
+			return fail(403, { deleteError: 'Banned accounts cannot delete projects' });
 		}
 
 		const projectId = parseProjectId(params.id);

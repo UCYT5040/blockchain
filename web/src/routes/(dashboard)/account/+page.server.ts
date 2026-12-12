@@ -149,6 +149,9 @@ export const actions = {
 		if (!user) {
 			return fail(401, { playModeError: 'Unauthorized' });
 		}
+		if (user.banned) {
+			return fail(403, { playModeError: 'Banned accounts cannot change play mode' });
+		}
 
 		const formData = await request.formData();
 		const mode = (formData.get('mode') as string | null)?.trim();

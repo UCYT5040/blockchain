@@ -83,6 +83,9 @@ export const actions = {
 		if (!user) {
 			return fail(401, { passError: 'Unauthorized' });
 		}
+		if (user.banned) {
+			return fail(403, { passError: 'Banned accounts cannot unlock pass segments' });
+		}
 
 		const formData = await request.formData();
 		const segmentId = Number((formData.get('segmentId') as string | null)?.trim());
@@ -108,6 +111,9 @@ export const actions = {
 		const user = await getUserBySlackID(locals.user.slackId);
 		if (!user) {
 			return fail(401, { passError: 'Unauthorized' });
+		}
+		if (user.banned) {
+			return fail(403, { passError: 'Banned accounts cannot claim pass segments' });
 		}
 
 		const formData = await request.formData();
@@ -154,6 +160,9 @@ export const actions = {
 		const user = await getUserBySlackID(locals.user.slackId);
 		if (!user) {
 			return fail(401, { craftError: 'Unauthorized' });
+		}
+		if (user.banned) {
+			return fail(403, { craftError: 'Banned accounts cannot craft recipes' });
 		}
 
 		const formData = await request.formData();
@@ -217,6 +226,9 @@ export const actions = {
 		const user = await getUserBySlackID(locals.user.slackId);
 		if (!user) {
 			return fail(401, { recycleError: 'Unauthorized' });
+		}
+		if (user.banned) {
+			return fail(403, { recycleError: 'Banned accounts cannot recycle resources' });
 		}
 
 		const formData = await request.formData();
