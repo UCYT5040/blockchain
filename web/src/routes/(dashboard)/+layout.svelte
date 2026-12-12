@@ -11,6 +11,8 @@
 	const fullNavLinks = [
 		{ path: '/home', href: resolve('/home'), label: 'Home' },
 		{ path: '/shop', href: resolve('/shop'), label: 'Shop' },
+		{ path: '/bounties', href: resolve('/bounties'), label: 'Bounties' },
+		{ path: '/currency', href: resolve('/currency'), label: 'Currency' },
 		{ path: '/computers', href: resolve('/computers'), label: 'Computers' },
 		{ path: '/autostart', href: resolve('/autostart'), label: 'Autostart' },
 		{ path: '/account', href: resolve('/account'), label: 'Account' }
