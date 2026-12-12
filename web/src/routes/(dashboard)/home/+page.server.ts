@@ -32,6 +32,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 	return {
 		projects,
+		tokens: user.tokens,
 		userIsTrial: user.isTrial,
 		hackatimeConfigured: hackatime.configured,
 		hackatimeConnected: hackatime.connected,

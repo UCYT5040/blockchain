@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import TokenIcon from '$lib/components/icons/TokenIcon.svelte';
 	import PixelWindow from '$lib/components/PixelWindow.svelte';
 	import ProjectList from '$lib/components/ProjectList.svelte';
 
@@ -7,7 +8,13 @@
 </script>
 
 <main>
-	<h2>Home</h2>
+	<div class="header-row">
+		<h2>Home</h2>
+		<span class="token-balance" aria-label="Token balance">
+			<TokenIcon />
+			<span>{data.tokens}</span>
+		</span>
+	</div>
 
 	{#if data.oauthConnected}
 		<p class="success">Hackatime connected!</p>
@@ -57,8 +64,26 @@
 		margin: 1rem;
 	}
 
+	.header-row {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
 	h2 {
-		margin-top: 0;
+		margin: 0;
+	}
+
+	.token-balance {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.25rem 0.6rem;
+		border: 1px solid #333;
+		background: #141414;
+		font-family: 'Mojangles', sans-serif;
 	}
 
 	.banner-row {
