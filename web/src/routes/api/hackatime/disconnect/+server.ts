@@ -22,6 +22,10 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	const fallback = user.isTrial ? '/trial' : '/account';
 	const returnTo = sanitizeReturnTo(formData.get('returnTo') as string | null, fallback);
 
+	if (user.banned) {
+		throw redirect(303, returnTo);
+	}
+
 	const existing = await getHackatimeConnection(user.id);
 	if (existing) {
 		try {

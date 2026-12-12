@@ -80,6 +80,9 @@ export const actions = {
 		if (!user) {
 			return fail(401, { error: 'Unauthorized' });
 		}
+		if (user.banned) {
+			return fail(403, { error: 'Banned accounts cannot modify startup computers' });
+		}
 
 		const formData = await request.formData();
 		const computerId = parseComputerId(formData.get('computerId'));

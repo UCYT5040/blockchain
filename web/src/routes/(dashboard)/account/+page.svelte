@@ -97,27 +97,31 @@
 			<strong>{data.account.isTrial ? 'Trial player' : 'Minecraft player'}</strong>
 		</p>
 
-		<form method="POST" action="?/setPlayMode" use:enhance class="mode-actions">
-			<PixelButton
-				type="submit"
-				name="mode"
-				value="trial"
-				class={data.account.isTrial ? '' : 'unselected'}
-				disabled={data.account.isTrial}
-			>
-				Trial player
-			</PixelButton>
-			<PixelButton
-				type="submit"
-				name="mode"
-				value="minecraft"
-				advanced
-				class={!data.account.isTrial ? '' : 'unselected'}
-				disabled={!data.account.isTrial}
-			>
-				Minecraft player
-			</PixelButton>
-		</form>
+		{#if data.account.banned}
+			<p class="status-note warning">Banned accounts cannot change play mode.</p>
+		{:else}
+			<form method="POST" action="?/setPlayMode" use:enhance class="mode-actions">
+				<PixelButton
+					type="submit"
+					name="mode"
+					value="trial"
+					class={data.account.isTrial ? '' : 'unselected'}
+					disabled={data.account.isTrial}
+				>
+					Trial player
+				</PixelButton>
+				<PixelButton
+					type="submit"
+					name="mode"
+					value="minecraft"
+					advanced
+					class={!data.account.isTrial ? '' : 'unselected'}
+					disabled={!data.account.isTrial}
+				>
+					Minecraft player
+				</PixelButton>
+			</form>
+		{/if}
 
 		{#if form?.graduatedFromTrial}
 			<p class="success">
@@ -228,30 +232,40 @@
 				Hackatime connected{#if data.hackatimeUserId}
 					(User ID: <code>{data.hackatimeUserId}</code>){/if}.
 			</p>
-			<div class="session-actions">
+			{#if data.account.banned}
+				<p class="status-note warning">Banned accounts cannot modify Hackatime connections.</p>
+			{:else}
+				<div class="session-actions">
+					<a
+						href={resolve(
+							'/api/hackatime/authorize?returnTo=%2Faccount' as '/api/hackatime/authorize'
+						)}
+						class="hackatime-link"
+					>
+						Reconnect Hackatime
+					</a>
+					<form method="POST" action={resolve('/api/hackatime/disconnect')}>
+						<input type="hidden" name="returnTo" value="/account" />
+						<PixelButton type="submit" class="compact-button">Disconnect</PixelButton>
+					</form>
+				</div>
+			{/if}
+		{:else}
+			<p class="status-note">
+				Connect your Hackatime account to link tracked hours to your BlockChain projects.
+			</p>
+			{#if data.account.banned}
+				<p class="status-note warning">Banned accounts cannot connect Hackatime.</p>
+			{:else}
 				<a
 					href={resolve(
 						'/api/hackatime/authorize?returnTo=%2Faccount' as '/api/hackatime/authorize'
 					)}
 					class="hackatime-link"
 				>
-					Reconnect Hackatime
+					Connect Hackatime
 				</a>
-				<form method="POST" action={resolve('/api/hackatime/disconnect')}>
-					<input type="hidden" name="returnTo" value="/account" />
-					<PixelButton type="submit" class="compact-button">Disconnect</PixelButton>
-				</form>
-			</div>
-		{:else}
-			<p class="status-note">
-				Connect your Hackatime account to link tracked hours to your BlockChain projects.
-			</p>
-			<a
-				href={resolve('/api/hackatime/authorize?returnTo=%2Faccount' as '/api/hackatime/authorize')}
-				class="hackatime-link"
-			>
-				Connect Hackatime
-			</a>
+			{/if}
 		{/if}
 	</PixelWindow>
 </main>

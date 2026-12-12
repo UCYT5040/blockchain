@@ -25,6 +25,13 @@ export const GET: RequestHandler = async ({ locals, url, cookies }) => {
 	const fallback = user.isTrial ? '/trial' : '/account';
 	const returnTo = sanitizeReturnTo(url.searchParams.get('returnTo'), fallback);
 
+	if (user.banned) {
+		throw redirect(
+			302,
+			appendQueryParam(returnTo, 'hackatimeError', 'Banned accounts cannot connect Hackatime')
+		);
+	}
+
 	if (!isHackatimeConfigured()) {
 		throw redirect(
 			302,
