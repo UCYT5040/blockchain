@@ -4,6 +4,8 @@ import {
 	getComputerByClientID,
 	getComputersByOwnerSlackID
 } from '$lib/server/db/computers';
+import { approvePairingSessionByCode } from '$lib/server/db/pairing';
+import { getUserBySlackID } from '$lib/server/db/users';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { randomBytes } from 'crypto';
@@ -45,9 +47,69 @@ export const load: PageServerLoad = async (event) => {
 };
 
 export const actions = {
+	pairComputer: async (event) => {
+		if (!event.locals.user || !event.locals.user.slackId) {
+			return fail(401, {
+				success: false,
+				action: 'pairComputer',
+				pairError: 'Unauthorized'
+			});
+		}
+
+		const user = await getUserBySlackID(event.locals.user.slackId);
+		if (!user) {
+			return fail(401, {
+				success: false,
+				action: 'pairComputer',
+				pairError: 'Unauthorized'
+			});
+		}
+
+		if (user.banned) {
+			return fail(403, {
+				success: false,
+				action: 'pairComputer',
+				pairError: 'Banned accounts cannot pair computers'
+			});
+		}
+
+		const data = await event.request.formData();
+		const code = (data.get('code') as string | null)?.trim() ?? '';
+		if (!/^\d{4}$/.test(code)) {
+			return fail(400, {
+				success: false,
+				action: 'pairComputer',
+				pairError: 'Enter a valid 4-digit pairing code'
+			});
+		}
+
+		const clientId = await tryGenerateClientID();
+		const masterKey = generateMasterKey();
+
+		const paired = await approvePairingSessionByCode({
+			code,
+			ownerId: user.id,
+			clientId,
+			masterKey
+		});
+
+		if (!paired) {
+			return fail(400, {
+				success: false,
+				action: 'pairComputer',
+				pairError: 'Invalid or expired pairing code'
+			});
+		}
+
+		return {
+			success: true,
+			action: 'pairComputer',
+			paired
+		};
+	},
 	registerComputer: async (event) => {
 		if (!event.locals.user || !event.locals.user.slackId) {
-			return fail(401, 'Unauthorized');
+			return fail(401, { error: 'Unauthorized' });
 		}
 
 		const clientId = await tryGenerateClientID();
@@ -63,7 +125,7 @@ export const actions = {
 	},
 	deleteComputer: async (event) => {
 		if (!event.locals.user || !event.locals.user.slackId) {
-			return fail(401, 'Unauthorized');
+			return fail(401, { error: 'Unauthorized' });
 		}
 
 		const data = await event.request.formData();

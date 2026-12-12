@@ -72,6 +72,26 @@ export const computers = pgTable(
 	(table) => [index('computers_owner_id_idx').on(table.ownerId)]
 );
 
+export const computerPairingSessions = pgTable(
+	'computer_pairing_sessions',
+	{
+		id: serial('id').primaryKey(),
+		code: text('code').notNull(),
+		claimTokenHash: text('claim_token_hash').notNull().unique(),
+		inGameComputerId: integer('in_game_computer_id'),
+		computerLabel: text('computer_label'),
+		approvedComputerId: integer('approved_computer_id').references(() => computers.id, {
+			onDelete: 'cascade'
+		}),
+		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [
+		index('computer_pairing_sessions_code_idx').on(table.code),
+		index('computer_pairing_sessions_expires_at_idx').on(table.expiresAt)
+	]
+);
+
 export const currencyTransactions = pgTable(
 	'currency_transactions',
 	{
