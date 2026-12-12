@@ -26,7 +26,7 @@ By default, computers will shut off when you leave the area or server. To preven
 
 TODO: explain how to do that more in depth
 
-Also, if the server were to crash, your computer will shut off. (TODO: add link to register for auto startup feature)
+Also, if the server were to crash, your computer will shut off. You can register your computer for auto-startup [here](/autostart) (or directly in-game with the `blockchain` command).
 
 ## Setup Hackatime
 
