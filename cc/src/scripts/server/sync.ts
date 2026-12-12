@@ -1,8 +1,9 @@
-import type { ServerSyncData } from '@common/sync';
-import { get } from './http';
+import type { ServerSyncAckRequest, ServerSyncData } from '@common/sync';
+import { get, post } from './http';
 
 const SYNC_INTERVAL_SECONDS = 60;
 const INITIAL_RETRY_SECONDS = 15;
+const syncedUnwhitelisted = new Set<string>();
 
 export function sync(initial = false): boolean {
 	print(`[Server] Synchronizing${initial ? ' (initial)' : ''}...`);
@@ -24,12 +25,31 @@ export function sync(initial = false): boolean {
 		return false;
 	}
 
+	const processedUnwhitelisted: string[] = [];
 	for (const name of syncData.unwhitelisted ?? []) {
+		if (syncedUnwhitelisted.has(name)) {
+			continue;
+		}
 		commands.execAsync(`whitelist remove ${name}`);
+		syncedUnwhitelisted.add(name);
+		processedUnwhitelisted.push(name);
 	}
 
 	for (const name of syncData.whitelisted ?? []) {
+		syncedUnwhitelisted.delete(name);
 		commands.execAsync(`whitelist add ${name}`);
+	}
+
+	if (processedUnwhitelisted.length > 0) {
+		const ackPayload: ServerSyncAckRequest = { unwhitelisted: processedUnwhitelisted };
+		const ackResponse = post(
+			'server/sync/ack',
+			textutils.serialiseJSON(ackPayload),
+			'application/json'
+		);
+		if (!ackResponse) {
+			print('[Server] Warning: failed to acknowledge whitelist removals');
+		}
 	}
 
 	for (const ban of syncData.banned ?? []) {

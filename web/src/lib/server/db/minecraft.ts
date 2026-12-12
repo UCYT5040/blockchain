@@ -1,4 +1,4 @@
-import { and, asc, eq, or } from 'drizzle-orm';
+import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import { db } from './client';
 import { minecraftAccounts, minecraftWhitelistRemovals, users } from './schema';
 import type { ServerSyncData, SyncBanEntry } from '../../../../../common/sync';
@@ -121,6 +121,7 @@ export async function getServerSyncLists(): Promise<ServerSyncData> {
 			})
 			.from(minecraftWhitelistRemovals)
 			.orderBy(asc(minecraftWhitelistRemovals.username))
+			.limit(100)
 	]);
 
 	const whitelisted: string[] = [];
@@ -148,4 +149,15 @@ export async function getServerSyncLists(): Promise<ServerSyncData> {
 	}
 
 	return { whitelisted, unwhitelisted, banned };
+}
+
+export async function acknowledgeWhitelistRemovals(usernames: string[]): Promise<void> {
+	const normalized = Array.from(
+		new Set(usernames.map(normalizeMinecraftUsername).filter((u) => u.length > 0))
+	);
+	if (normalized.length === 0) return;
+
+	await db
+		.delete(minecraftWhitelistRemovals)
+		.where(inArray(minecraftWhitelistRemovals.username, normalized));
 }

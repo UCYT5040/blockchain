@@ -9,3 +9,7 @@ export interface ServerSyncData {
 	banned: SyncBanEntry[];
 	startupComputers?: number[];
 }
+
+export interface ServerSyncAckRequest {
+	unwhitelisted: string[];
+}
