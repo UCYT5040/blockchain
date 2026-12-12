@@ -148,6 +148,9 @@ Parameters:
 - [createTransaction](#gear-createtransaction)
 - [authorizeTransaction](#gear-authorizetransaction)
 - [processTransaction](#gear-processtransaction)
+- [listAutostart](#gear-listautostart)
+- [registerAutostart](#gear-registerautostart)
+- [unregisterAutostart](#gear-unregisterautostart)
 
 #### :gear: getSessionManager
 
@@ -271,6 +274,30 @@ Processes an authorized currency transaction where this client is the recipient.
 | Method | Type |
 | ---------- | ---------- |
 | `processTransaction` | `(transactionId: string) => Promise<CurrencyActionResult>` |
+
+#### :gear: listAutostart
+
+Retrieves the list of ComputerCraft computer IDs registered for autostart on your account.
+
+| Method | Type |
+| ---------- | ---------- |
+| `listAutostart` | `() => Promise<AutostartListResponse>` |
+
+#### :gear: registerAutostart
+
+Registers a ComputerCraft computer ID (defaults to the current computer's ID) for autostart.
+
+| Method | Type |
+| ---------- | ---------- |
+| `registerAutostart` | `(computerId?: number) => Promise<AutostartActionResult>` |
+
+#### :gear: unregisterAutostart
+
+Unregisters a ComputerCraft computer ID (defaults to the current computer's ID) from autostart.
+
+| Method | Type |
+| ---------- | ---------- |
+| `unregisterAutostart` | `(computerId?: number) => Promise<AutostartActionResult>` |
 
 ## :tropical_drink: Interfaces
 

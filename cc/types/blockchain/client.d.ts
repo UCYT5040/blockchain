@@ -2,6 +2,7 @@
 declare module 'client' {
 	import type { DirectMessagePayload } from 'protocol';
 	import type { CurrencyListResponse, CurrencyActionResult } from '@common/currency';
+	import type { AutostartListResponse, AutostartActionResult } from '@common/autostart';
 
 	export interface SessionEntry {
 		sessionKey: string;
@@ -155,5 +156,20 @@ declare module 'client' {
 		 * Processes an authorized currency transaction where this client is the recipient.
 		 */
 		public processTransaction(transactionId: string): Promise<CurrencyActionResult>;
+
+		/**
+		 * Retrieves the list of ComputerCraft computer IDs registered for autostart on your account.
+		 */
+		public listAutostart(): Promise<AutostartListResponse>;
+
+		/**
+		 * Registers a ComputerCraft computer ID (defaults to the current computer's ID) for autostart.
+		 */
+		public registerAutostart(computerId?: number): Promise<AutostartActionResult>;
+
+		/**
+		 * Unregisters a ComputerCraft computer ID (defaults to the current computer's ID) from autostart.
+		 */
+		public unregisterAutostart(computerId?: number): Promise<AutostartActionResult>;
 	}
 }

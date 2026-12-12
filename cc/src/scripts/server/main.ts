@@ -17,6 +17,7 @@ import {
 import { MOTDCache, ServerKeyCache } from './cache';
 import { encryptText, blake2s, generateRandomHex } from 'crypto';
 import { listCurrency, newCurrency, authorizeCurrency, processCurrency } from './currency';
+import { listAutostart, registerAutostart, unregisterAutostart } from './autostart';
 import { sync, runSyncLoop } from './sync';
 import {
 	findChatBox,
@@ -222,6 +223,55 @@ function handleIncomingRequest(packet: WirePacket) {
 				responseData = procResult;
 			}
 			break;
+		case 'autostart:list':
+			const autostartList = listAutostart(clientId);
+			if (!autostartList) {
+				success = false;
+				errorMsg = 'Failed to list autostart computers';
+			} else {
+				responseData = autostartList;
+			}
+			break;
+		case 'autostart:register': {
+			const computerId = Number(req.params.computerId);
+			if (isNaN(computerId) || computerId < 0 || Math.floor(computerId) !== computerId) {
+				success = false;
+				errorMsg = 'Invalid computer ID (computerId)';
+				break;
+			}
+
+			const regResult = registerAutostart(clientId, computerId);
+			if (!regResult) {
+				success = false;
+				errorMsg = 'Failed to register computer for autostart';
+			} else if ('error' in regResult && regResult.error) {
+				success = false;
+				errorMsg = regResult.error;
+			} else {
+				responseData = regResult;
+			}
+			break;
+		}
+		case 'autostart:unregister': {
+			const computerId = Number(req.params.computerId);
+			if (isNaN(computerId) || computerId < 0 || Math.floor(computerId) !== computerId) {
+				success = false;
+				errorMsg = 'Invalid computer ID (computerId)';
+				break;
+			}
+
+			const unregResult = unregisterAutostart(clientId, computerId);
+			if (!unregResult) {
+				success = false;
+				errorMsg = 'Failed to unregister computer from autostart';
+			} else if ('error' in unregResult && unregResult.error) {
+				success = false;
+				errorMsg = unregResult.error;
+			} else {
+				responseData = unregResult;
+			}
+			break;
+		}
 		default:
 			success = false;
 			errorMsg = `Unknown action: ${req.action}`;

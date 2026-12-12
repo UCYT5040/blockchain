@@ -13,6 +13,7 @@ import {
 import { SessionManager } from './session';
 import { decryptText } from 'crypto';
 import type { CurrencyListResponse, CurrencyActionResult } from '@common/currency';
+import type { AutostartListResponse, AutostartActionResult } from '@common/autostart';
 
 export { SessionEntry, SessionManager } from './session';
 export {
@@ -342,5 +343,34 @@ export class ClientAPI {
 		return (await this.request('currency:process', {
 			transactionId
 		})) as CurrencyActionResult;
+	}
+
+	/**
+	 * Retrieves the list of ComputerCraft computer IDs registered for autostart on your account.
+	 */
+	public async listAutostart(): Promise<AutostartListResponse> {
+		return (await this.request('autostart:list')) as AutostartListResponse;
+	}
+
+	/**
+	 * Registers a ComputerCraft computer ID (defaults to the current computer's ID) for autostart.
+	 */
+	public async registerAutostart(
+		computerId: number = os.computerID()
+	): Promise<AutostartActionResult> {
+		return (await this.request('autostart:register', {
+			computerId
+		})) as AutostartActionResult;
+	}
+
+	/**
+	 * Unregisters a ComputerCraft computer ID (defaults to the current computer's ID) from autostart.
+	 */
+	public async unregisterAutostart(
+		computerId: number = os.computerID()
+	): Promise<AutostartActionResult> {
+		return (await this.request('autostart:unregister', {
+			computerId
+		})) as AutostartActionResult;
 	}
 }
