@@ -10,7 +10,7 @@ Check out our [quickstart guide](quickstart) to set up your editor. Come back he
 
 ## Open the simulator
 
-Navigate to the [simualtor](https://www.craftos-pc.cc/online/).
+Navigate to the [simulator](https://www.craftos-pc.cc/online/).
 
 When you want to test your code, drag and drop your `.lua` file into the simulator. You can then run it by typing its name into the console (e.g., `hello_world`).
 
@@ -22,7 +22,7 @@ You can also use the [CraftOS-PC extension](https://www.craftos-pc.cc/docs/exten
 
 ## Submit your work
 
-When you are ready to submit your work, head to TODO: link submission page.
+Make sure you have connected Hackatime on your [Trial Dashboard](/trial). When you are ready to submit your work, head to [Create a Project](/projects/new) (or view your progress and projects on the [Trial Dashboard](/trial)).
 
 ## Project guidelines
 

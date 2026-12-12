@@ -57,7 +57,7 @@ You must track your time using [Hackatime](https://hackatime.hackclub.com/).
 Other requirements:
 - A video demo
 - Project must be publicly shared (preferably on GitHub)
-- An organized release (through GitHub Releases) <!-- TODO: Link to a release guide -->
+- An organized release (through [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository))
 - A README explaining how to use the project
 
 </details>
@@ -79,7 +79,7 @@ Lua directly runs on ComputerCraft, so it's a great option.
 
 Technically, you could use any language that can be transpiled to Lua.
 
-TypeScript is officially supported. <!-- TODO: Add a link to a guide on TS -->
+TypeScript is officially supported. See our [TypeScript guide](/docs/guides/typescript) to get started.
 </details>
 
 <details>

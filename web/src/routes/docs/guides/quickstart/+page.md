@@ -2,7 +2,7 @@
 
 ## Join the Server
 
-Download the BlockChain modpack (TODO: add link) and join the server at `blockchain.hackclub.com`.
+Download the [BlockChain modpack](https://modrinth.com/modpack/blockchain) and join the server at `blockchain.hackclub.com`.
 
 You must be added to the server whitelist. [Log in to BlockChain](https://blockchain.hackclub.com/auth) if you haven't already.
 
@@ -22,9 +22,13 @@ You'll want to claim some land to protect your computer and buildings. Use the `
 
 ### Force load chunks
 
-By default, computers will shut off when you leave the area or server. To prevent this, force load the chunks your computer is in. (Please do not abuse this!)
+By default, computers will shut off when you leave the area or server. To prevent this, force load the chunks your computer is in:
 
-TODO: explain how to do that more in depth
+1. Stand near your computer and press `'` (single quote) to open the Open Parties and Claims (OPAC) chunk map (or use `/opac-claims` commands).
+2. Claim the chunk(s) containing your computer if you haven't already.
+3. Toggle force-loading on the claimed chunk(s) in the OPAC map (or via `/opac-claims`) so your computer keeps running while you're away.
+
+Please only force-load the chunk(s) your computer actually needs—do not force-load extra chunks unnecessarily, as it consumes server resources.
 
 Also, if the server were to crash, your computer will shut off. You can register your computer for auto-startup [here](/autostart) (or directly in-game with the `blockchain` command).
 
