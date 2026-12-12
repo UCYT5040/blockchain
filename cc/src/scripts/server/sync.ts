@@ -4,6 +4,7 @@ import { get, post } from './http';
 const SYNC_INTERVAL_SECONDS = 60;
 const INITIAL_RETRY_SECONDS = 15;
 const syncedUnwhitelisted = new Set<string>();
+const pendingAckUnwhitelisted = new Set<string>();
 
 export function sync(initial = false): boolean {
 	print(`[Server] Synchronizing${initial ? ' (initial)' : ''}...`);
@@ -25,29 +26,39 @@ export function sync(initial = false): boolean {
 		return false;
 	}
 
-	const processedUnwhitelisted: string[] = [];
 	for (const name of syncData.unwhitelisted ?? []) {
 		if (syncedUnwhitelisted.has(name)) {
 			continue;
 		}
-		commands.execAsync(`whitelist remove ${name}`);
-		syncedUnwhitelisted.add(name);
-		processedUnwhitelisted.push(name);
+		if (!pendingAckUnwhitelisted.has(name)) {
+			commands.execAsync(`whitelist remove ${name}`);
+			pendingAckUnwhitelisted.add(name);
+		}
 	}
 
 	for (const name of syncData.whitelisted ?? []) {
 		syncedUnwhitelisted.delete(name);
+		pendingAckUnwhitelisted.delete(name);
 		commands.execAsync(`whitelist add ${name}`);
 	}
 
-	if (processedUnwhitelisted.length > 0) {
-		const ackPayload: ServerSyncAckRequest = { unwhitelisted: processedUnwhitelisted };
+	if (pendingAckUnwhitelisted.size > 0) {
+		const toAck: string[] = [];
+		for (const name of pendingAckUnwhitelisted) {
+			toAck.push(name);
+		}
+		const ackPayload: ServerSyncAckRequest = { unwhitelisted: toAck };
 		const ackResponse = post(
 			'server/sync/ack',
 			textutils.serialiseJSON(ackPayload),
 			'application/json'
 		);
-		if (!ackResponse) {
+		if (ackResponse) {
+			for (const name of toAck) {
+				syncedUnwhitelisted.add(name);
+				pendingAckUnwhitelisted.delete(name);
+			}
+		} else {
 			print('[Server] Warning: failed to acknowledge whitelist removals');
 		}
 	}
