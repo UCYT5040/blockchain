@@ -1,12 +1,33 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 
-	let { children } = $props();
+	let { data, children } = $props();
+
+	function isActive(path: string): boolean {
+		return page.url.pathname === path || page.url.pathname === `${path}/`;
+	}
+
+	const fullNavLinks = [
+		{ path: '/home', href: resolve('/home'), label: 'Home' },
+		{ path: '/shop', href: resolve('/shop'), label: 'Shop' },
+		{ path: '/computers', href: resolve('/computers'), label: 'Computers' },
+		{ path: '/autostart', href: resolve('/autostart'), label: 'Autostart' },
+		{ path: '/account', href: resolve('/account'), label: 'Account' }
+	];
 </script>
 
 <div class="body">
 	<nav>
-		<a href={resolve('/')}>BlockChain</a>
+		<a href={resolve('/')} class="brand">BlockChain</a>
+		<div class="nav-links">
+			{#if data.user.completedIntro && !data.user.isTrial}
+				{#each fullNavLinks as link (link.path)}
+					<a href={link.href} class:active={isActive(link.path)}>{link.label}</a>
+				{/each}
+			{/if}
+			<a href={resolve('/docs')} class:active={isActive('/docs')}>Docs</a>
+		</div>
 	</nav>
 	<div class="content">
 		{@render children()}
@@ -18,6 +39,38 @@
 		display: flex;
 		flex-direction: column;
 		height: 100%;
+	}
+
+	nav {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		padding: 0.75rem 1.25rem;
+		background-color: var(--background-color);
+		border-bottom: 1px solid var(--border-color);
+	}
+
+	.brand {
+		font-family: 'Mojangles', sans-serif;
+		color: #fff;
+		text-decoration: none;
+	}
+
+	.nav-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1.25rem;
+	}
+
+	.nav-links a {
+		text-decoration: none;
+	}
+
+	.nav-links a.active {
+		color: #fff;
+		text-decoration: underline;
 	}
 
 	.content {
