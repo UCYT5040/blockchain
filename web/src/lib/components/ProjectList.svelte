@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Badge from '$lib/components/Badge.svelte';
 	import Button from '$lib/components/Button.svelte';
-	import { formatHours } from '$lib/projects';
+	import { formatHours, getProjectStatusBadgeVariant } from '$lib/projects';
 	import type { ProjectListEntry } from '$lib/server/projects';
 
 	interface Props {
@@ -27,7 +28,7 @@
 {:else}
 	<ul class="project-list">
 		{#each projects as project (project.id)}
-			<li class="project-card">
+			<li class="project-card surface">
 				<div class="card-top">
 					<a
 						href={resolve('/(dashboard)/projects/[id]', { id: String(project.id) })}
@@ -36,10 +37,10 @@
 						{project.name}
 					</a>
 					<div class="badges">
-						<span class={`badge status-${project.status}`}>{project.status}</span>
-						<span class="badge mode-badge">{project.isTrial ? 'Trial' : 'Minecraft'}</span>
+						<Badge variant={getProjectStatusBadgeVariant(project.status)}>{project.status}</Badge>
+						<Badge variant="muted">{project.isTrial ? 'Trial' : 'Minecraft'}</Badge>
 						{#if project.isTrial !== userIsTrial}
-							<span class="badge mismatch-badge">Mode mismatch</span>
+							<Badge variant="warning">Mode mismatch</Badge>
 						{/if}
 					</div>
 				</div>
@@ -77,7 +78,7 @@
 	}
 
 	.empty-projects {
-		color: #aaa;
+		color: var(--color-muted);
 		margin: 0.5rem 0 0;
 	}
 
@@ -91,8 +92,6 @@
 	}
 
 	.project-card {
-		border: 1px solid #333;
-		background: #111;
 		padding: 0.75rem;
 		display: flex;
 		flex-direction: column;
@@ -119,41 +118,6 @@
 		gap: 0.35rem;
 	}
 
-	.badge {
-		font-size: 0.75rem;
-		padding: 0.1rem 0.4rem;
-		border: 1px solid #444;
-		text-transform: uppercase;
-	}
-
-	.status-draft {
-		color: #ddd;
-	}
-
-	.status-submitted {
-		color: #ffcc66;
-		border-color: #ffcc66;
-	}
-
-	.status-approved {
-		color: #7fcc19;
-		border-color: #7fcc19;
-	}
-
-	.status-rejected {
-		color: #ff6b6b;
-		border-color: #ff6b6b;
-	}
-
-	.mode-badge {
-		color: #aaa;
-	}
-
-	.mismatch-badge {
-		color: #ffcc66;
-		border-color: #ffcc66;
-	}
-
 	.project-desc {
 		margin: 0;
 		color: #ccc;
@@ -164,7 +128,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 1rem;
-		color: #aaa;
+		color: var(--color-muted);
 		font-size: 0.85rem;
 	}
 </style>

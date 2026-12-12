@@ -30,7 +30,7 @@
 		{:else}
 			<ul class="computer-list">
 				{#each data.computerIds as computerId (computerId)}
-					<li class="computer-item">
+					<li class="computer-item surface">
 						<code>#{computerId}</code>
 						<form method="POST" action="?/removeComputer" use:enhance>
 							<input type="hidden" name="computerId" value={computerId} />
@@ -86,10 +86,6 @@
 </main>
 
 <style>
-	main {
-		margin: 1rem;
-	}
-
 	.header {
 		display: flex;
 		justify-content: space-between;
@@ -104,12 +100,12 @@
 	.count,
 	.note,
 	.empty-state {
-		color: #aaa;
+		color: var(--color-muted);
 	}
 
 	.warning,
 	.error {
-		color: #ff6b6b;
+		color: var(--color-error);
 	}
 
 	.computer-list {
@@ -127,8 +123,6 @@
 		justify-content: space-between;
 		gap: 0.75rem;
 		padding: 0.5rem 0.75rem;
-		border: 1px solid #333;
-		background: #111;
 	}
 
 	.add-form {

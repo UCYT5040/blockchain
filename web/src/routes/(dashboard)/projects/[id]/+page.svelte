@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import Badge from '$lib/components/Badge.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import PixelWindow from '$lib/components/PixelWindow.svelte';
 	import ProjectFormFields from '$lib/components/ProjectFormFields.svelte';
-	import { formatHours } from '$lib/projects';
+	import { formatHours, getProjectStatusBadgeVariant } from '$lib/projects';
 
 	let { data, form } = $props();
 
@@ -19,11 +20,13 @@
 	<div class="title-row">
 		<h2>{data.project.name}</h2>
 		<div class="badges">
-			<span class={`badge status-${data.project.status}`}>{data.project.status}</span>
-			<span class="badge mode-badge">
+			<Badge variant={getProjectStatusBadgeVariant(data.project.status)} size="md">
+				{data.project.status}
+			</Badge>
+			<Badge variant="muted" size="md">
 				{data.project.isTrial ? 'Trial Project' : 'Minecraft Project'}
-			</span>
-			<span class="badge hours-badge">Tracked: {formatHours(data.trackedSeconds)}</span>
+			</Badge>
+			<Badge variant="muted" size="md">Tracked: {formatHours(data.trackedSeconds)}</Badge>
 		</div>
 	</div>
 
@@ -174,13 +177,6 @@
 </main>
 
 <style>
-	main {
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-		margin: 1rem;
-	}
-
 	h2,
 	h3 {
 		margin-top: 0;
@@ -208,53 +204,22 @@
 		gap: 0.4rem;
 	}
 
-	.badge {
-		font-size: 0.8rem;
-		padding: 0.15rem 0.5rem;
-		border: 1px solid #444;
-		text-transform: uppercase;
-	}
-
-	.status-draft {
-		color: #ddd;
-	}
-
-	.status-submitted {
-		color: #ffcc66;
-		border-color: #ffcc66;
-	}
-
-	.status-approved {
-		color: #7fcc19;
-		border-color: #7fcc19;
-	}
-
-	.status-rejected {
-		color: #ff6b6b;
-		border-color: #ff6b6b;
-	}
-
-	.mode-badge,
-	.hours-badge {
-		color: #aaa;
-	}
-
 	.note {
-		color: #aaa;
+		color: var(--color-muted);
 	}
 
 	.warn {
-		color: #ffcc66;
+		color: var(--color-warning);
 	}
 
 	.ready-note,
 	.success {
-		color: #7fcc19;
+		color: var(--color-success);
 	}
 
 	.error,
 	.issues-list {
-		color: #ff6b6b;
+		color: var(--color-error);
 	}
 
 	.issues-list {

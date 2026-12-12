@@ -57,3 +57,18 @@ export function secondsToRoundedHours(seconds: number): number {
 export function formatHours(seconds: number): string {
 	return `${secondsToRoundedHours(seconds)}h`;
 }
+
+export type ProjectBadgeVariant = 'default' | 'warning' | 'success' | 'danger';
+
+export function getProjectStatusBadgeVariant(status: string): ProjectBadgeVariant {
+	switch (status) {
+		case 'submitted':
+			return 'warning';
+		case 'approved':
+			return 'success';
+		case 'rejected':
+			return 'danger';
+		default:
+			return 'default';
+	}
+}

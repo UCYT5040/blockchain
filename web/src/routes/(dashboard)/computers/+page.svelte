@@ -130,13 +130,6 @@
 </main>
 
 <style>
-	main {
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-		margin: 1rem;
-	}
-
 	h2,
 	h3,
 	h4 {
@@ -144,7 +137,7 @@
 	}
 
 	.note {
-		color: #aaa;
+		color: var(--color-muted);
 	}
 
 	.pair-form {
@@ -172,16 +165,7 @@
 	}
 
 	table {
-		width: 100%;
-		border-collapse: collapse;
 		margin-bottom: 0.75rem;
-	}
-
-	th,
-	td {
-		text-align: left;
-		padding: 0.5rem;
-		border-bottom: 1px solid #333;
 	}
 
 	.toggle-keys {
@@ -191,7 +175,7 @@
 	.manual-register {
 		margin-top: 1.25rem;
 		padding-top: 1rem;
-		border-top: 1px solid #333;
+		border-top: 1px solid var(--surface-border);
 	}
 
 	.manual-result {
@@ -199,10 +183,10 @@
 	}
 
 	.success {
-		color: #7fcc19;
+		color: var(--color-success);
 	}
 
 	.error {
-		color: #ff6b6b;
+		color: var(--color-error);
 	}
 </style>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Badge from '$lib/components/Badge.svelte';
 	import TokenIcon from '$lib/components/icons/TokenIcon.svelte';
 	import PixelWindow from '$lib/components/PixelWindow.svelte';
 	import RecipeCrafting from '$lib/components/RecipeCrafting.svelte';
@@ -27,7 +28,7 @@
 		{:else}
 			<div class="inventory-grid">
 				{#each inventory as item (item.resourceId)}
-					<div class="inventory-item">
+					<div class="inventory-item surface">
 						{#if item.resource.image}
 							<img src={item.resource.image} alt={item.resource.name} />
 						{/if}
@@ -44,12 +45,12 @@
 			<h4 class="crafts-heading">Crafted prizes</h4>
 			<div class="crafts-list">
 				{#each crafts as craft (craft.id)}
-					<div class="craft-item">
+					<div class="craft-item surface">
 						{#if craft.image}
 							<img src={craft.image} alt={craft.item} />
 						{/if}
 						<span class="craft-name">{craft.item}</span>
-						<small class="craft-status">{craft.status}</small>
+						<Badge>{craft.status}</Badge>
 						<small class="craft-date">{new Date(craft.createdAt).toLocaleDateString()}</small>
 					</div>
 				{/each}
@@ -88,6 +89,10 @@
 </main>
 
 <style>
+	h2 {
+		margin: 0;
+	}
+
 	.inventory-header {
 		display: flex;
 		flex-wrap: wrap;
@@ -101,7 +106,7 @@
 	}
 
 	.empty-inventory {
-		color: #aaa;
+		color: var(--color-muted);
 	}
 
 	.inventory-grid {
@@ -116,8 +121,6 @@
 		align-items: center;
 		gap: 0.45rem;
 		padding: 0.4rem 0.65rem;
-		border: 1px solid #333;
-		background: #111;
 	}
 
 	.inventory-item img {
@@ -134,7 +137,7 @@
 	}
 
 	.inventory-item small {
-		color: #aaa;
+		color: var(--color-muted);
 	}
 
 	.crafts-heading {
@@ -152,8 +155,6 @@
 		align-items: center;
 		gap: 0.45rem;
 		padding: 0.35rem 0.65rem;
-		border: 1px solid #333;
-		background: #111;
 	}
 
 	.craft-item img {
@@ -163,13 +164,7 @@
 		image-rendering: pixelated;
 	}
 
-	.craft-status {
-		padding: 0.1rem 0.35rem;
-		border: 1px solid #444;
-		color: #ddd;
-	}
-
 	.craft-date {
-		color: #aaa;
+		color: var(--color-muted);
 	}
 </style>

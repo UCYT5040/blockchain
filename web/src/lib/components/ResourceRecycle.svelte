@@ -3,6 +3,7 @@
 	import { calculateRecyclePayoutFromTokenWorths, formatTokenAmount } from '$lib/recycling';
 	import type { UserResourceItemWithTokenWorth } from '$lib/server/db/shop';
 	import Button from './Button.svelte';
+	import Dialog from './Dialog.svelte';
 	import TokenIcon from './icons/TokenIcon.svelte';
 
 	let {
@@ -13,7 +14,7 @@
 		recycleError?: string | null;
 	} = $props();
 
-	let dialogEl: HTMLDialogElement | undefined = $state();
+	let recycleDialogOpen = $state(false);
 	let quantities = $state<Record<number, number>>({});
 	let confirmedIrreversible = $state(false);
 	let successMessage = $state<string | null>(null);
@@ -79,11 +80,11 @@
 		quantities = {};
 		confirmedIrreversible = false;
 		successMessage = null;
-		dialogEl?.showModal();
+		recycleDialogOpen = true;
 	}
 
 	function closeDialog(): void {
-		dialogEl?.close();
+		recycleDialogOpen = false;
 		quantities = {};
 		confirmedIrreversible = false;
 	}
@@ -99,8 +100,10 @@
 	</Button>
 </div>
 
-<dialog
-	bind:this={dialogEl}
+<Dialog
+	bind:open={recycleDialogOpen}
+	size="md"
+	scrollable
 	onclose={() => {
 		quantities = {};
 		confirmedIrreversible = false;
@@ -149,7 +152,7 @@
 			<div class="resource-list">
 				{#each inventory as item (item.resourceId)}
 					{@const qty = getSelectedQuantity(item.resourceId)}
-					<div class="resource-row">
+					<div class="resource-row surface-deep">
 						<div class="resource-info">
 							{#if item.resource.image}
 								<img src={item.resource.image} alt={item.resource.name} class="item-icon" />
@@ -208,7 +211,7 @@
 			</div>
 		{/if}
 
-		<div class="payout-box">
+		<div class="payout-box surface-deep">
 			{#if selectedEntries.length === 0}
 				<small class="muted">Select resources above to calculate your token payout.</small>
 			{:else}
@@ -243,7 +246,7 @@
 			</Button>
 		</div>
 	</form>
-</dialog>
+</Dialog>
 
 <style>
 	.recycle-trigger {
@@ -253,7 +256,7 @@
 	}
 
 	.recycle-success {
-		color: #8fd19e;
+		color: var(--color-success);
 		font-size: 0.9rem;
 	}
 
@@ -261,21 +264,6 @@
 		width: 1.2rem;
 		height: 1.2rem;
 		image-rendering: pixelated;
-	}
-
-	dialog {
-		background: #111;
-		color: #fff;
-		border: 1px solid #555;
-		padding: 1.25rem;
-		max-width: 34rem;
-		width: calc(100% - 2rem);
-		max-height: 85vh;
-		overflow-y: auto;
-	}
-
-	dialog::backdrop {
-		background: rgba(0, 0, 0, 0.7);
 	}
 
 	.dialog-header {
@@ -311,8 +299,6 @@
 		align-items: center;
 		gap: 0.6rem;
 		padding: 0.5rem 0.65rem;
-		border: 1px solid #2b2b2b;
-		background: #0d0d0d;
 	}
 
 	.resource-info {
@@ -329,7 +315,7 @@
 
 	.resource-info small,
 	.muted {
-		color: #aaa;
+		color: var(--color-muted);
 	}
 
 	.item-icon {
@@ -354,8 +340,6 @@
 
 	.payout-box {
 		padding: 0.65rem 0.75rem;
-		border: 1px solid #2f2f2f;
-		background: #0d0d0d;
 		margin-bottom: 0.75rem;
 		display: flex;
 		flex-direction: column;
@@ -376,11 +360,11 @@
 	}
 
 	.min-warning {
-		color: #e6b86a;
+		color: var(--color-warning);
 	}
 
 	.recycle-error {
-		color: #ff6b6b;
+		color: var(--color-error);
 		margin: 0 0 0.6rem;
 	}
 
@@ -394,11 +378,5 @@
 
 	.confirm-checkbox input {
 		margin-top: 0.2rem;
-	}
-
-	.dialog-actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: 0.5rem;
 	}
 </style>

@@ -194,7 +194,7 @@
 	}
 
 	.mc-input-label small {
-		color: #aaa;
+		color: var(--color-muted);
 	}
 
 	.warning {
@@ -203,15 +203,15 @@
 	}
 
 	.banned-warning {
-		color: #ff6b6b;
+		color: var(--color-error);
 	}
 
 	.eligibility-warning {
-		color: #ffcc66;
+		color: var(--color-warning);
 	}
 
 	.error {
-		color: #ff6b6b;
+		color: var(--color-error);
 		margin-top: 0.75rem;
 	}
 

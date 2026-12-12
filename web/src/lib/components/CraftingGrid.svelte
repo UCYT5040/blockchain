@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { RecipeGrid, RecipeGridSlot } from '$lib/server/db/recipes';
 	import Button from './Button.svelte';
+	import Dialog from './Dialog.svelte';
 
 	export interface CraftingResourceItem {
 		id: number;
@@ -33,7 +34,7 @@
 		size?: 'sm' | 'md';
 	} = $props();
 
-	let dialogEl: HTMLDialogElement | undefined = $state();
+	let pickerOpen = $state(false);
 	let activeSlotIndex = $state<number | null>(null);
 	let searchQuery = $state('');
 	let cycleTick = $state(0);
@@ -124,11 +125,11 @@
 		if (readonly) return;
 		activeSlotIndex = index;
 		searchQuery = '';
-		dialogEl?.showModal();
+		pickerOpen = true;
 	}
 
 	function closePicker(): void {
-		dialogEl?.close();
+		pickerOpen = false;
 		activeSlotIndex = null;
 		searchQuery = '';
 	}
@@ -191,8 +192,10 @@
 </div>
 
 {#if !readonly}
-	<dialog
-		bind:this={dialogEl}
+	<Dialog
+		bind:open={pickerOpen}
+		size="md"
+		scrollable
 		class="slot-picker"
 		onclose={() => {
 			activeSlotIndex = null;
@@ -269,7 +272,7 @@
 				{/if}
 			</div>
 		{/if}
-	</dialog>
+	</Dialog>
 {/if}
 
 <style>
@@ -347,21 +350,6 @@
 		line-height: 1.1;
 	}
 
-	dialog.slot-picker {
-		background: #111;
-		color: #fff;
-		border: 1px solid #555;
-		padding: 1rem 1.25rem;
-		max-width: 34rem;
-		width: calc(100% - 2rem);
-		max-height: 80vh;
-		overflow-y: auto;
-	}
-
-	dialog.slot-picker::backdrop {
-		background: rgba(0, 0, 0, 0.7);
-	}
-
 	.picker-header {
 		display: flex;
 		justify-content: space-between;
@@ -406,9 +394,9 @@
 		gap: 0.5rem;
 		padding: 0.45rem 0.6rem;
 		text-align: left;
-		background: #1a1a1a;
+		background: var(--surface-bg-raised);
 		color: #fff;
-		border: 1px solid #333;
+		border: 1px solid var(--surface-border);
 		cursor: pointer;
 	}
 
@@ -437,10 +425,10 @@
 	}
 
 	.picker-item-text small {
-		color: #aaa;
+		color: var(--color-muted);
 	}
 
 	.empty-msg {
-		color: #aaa;
+		color: var(--color-muted);
 	}
 </style>

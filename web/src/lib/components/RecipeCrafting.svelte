@@ -11,6 +11,7 @@
 	import type { UserResourceItem } from '$lib/server/db/shop';
 	import Button from './Button.svelte';
 	import CraftingGrid from './CraftingGrid.svelte';
+	import Dialog from './Dialog.svelte';
 
 	let {
 		unlockedRecipes,
@@ -27,8 +28,8 @@
 	} = $props();
 
 	let craftingStationEl: HTMLDivElement | undefined = $state();
-	let confirmDialogEl: HTMLDialogElement | undefined = $state();
-	let missingDialogEl: HTMLDialogElement | undefined = $state();
+	let confirmDialogOpen = $state(false);
+	let missingDialogOpen = $state(false);
 
 	let placedSlots = $state<RecipeGrid>([null, null, null, null, null, null, null, null, null]);
 	let craftSuccessMessage = $state<string | null>(null);
@@ -119,27 +120,27 @@
 			craftingStationEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 		} else {
 			missingModal = { itemName: recipe.item, missing: plan.missing };
-			missingDialogEl?.showModal();
+			missingDialogOpen = true;
 		}
 	}
 
 	function openConfirmDialog(): void {
 		if (!matchedRecipe) return;
 		craftSuccessMessage = null;
-		confirmDialogEl?.showModal();
+		confirmDialogOpen = true;
 	}
 
 	function closeConfirmDialog(): void {
-		confirmDialogEl?.close();
+		confirmDialogOpen = false;
 	}
 
 	function closeMissingDialog(): void {
-		missingDialogEl?.close();
+		missingDialogOpen = false;
 		missingModal = null;
 	}
 </script>
 
-<div class="crafting-station" bind:this={craftingStationEl}>
+<div class="crafting-station surface" bind:this={craftingStationEl}>
 	<div class="station-left">
 		<CraftingGrid
 			bind:slots={placedSlots}
@@ -154,7 +155,7 @@
 
 	<span class="station-arrow" aria-hidden="true">&rarr;</span>
 
-	<div class="station-output">
+	<div class="station-output surface-deep">
 		{#if matchedRecipe}
 			<div class="matched-card">
 				{#if matchedRecipe.image}
@@ -188,7 +189,7 @@
 {:else}
 	<div class="recipes-list">
 		{#each unlockedRecipes as recipe (recipe.id)}
-			<div class="recipe-card">
+			<div class="recipe-card surface">
 				<div class="recipe-card-header">
 					{#if recipe.image}
 						<img src={recipe.image} alt={recipe.item} class="recipe-thumb" />
@@ -218,7 +219,7 @@
 	</div>
 {/if}
 
-<dialog bind:this={confirmDialogEl}>
+<Dialog bind:open={confirmDialogOpen}>
 	{#if matchedRecipe}
 		{@const craftedName = matchedRecipe.item}
 		<form
@@ -244,7 +245,7 @@
 				<p class="craft-error">{craftError}</p>
 			{/if}
 
-			<div class="confirm-output">
+			<div class="confirm-output surface-deep">
 				{#if matchedRecipe.image}
 					<img src={matchedRecipe.image} alt={matchedRecipe.item} class="output-image" />
 				{/if}
@@ -274,10 +275,10 @@
 			</div>
 		</form>
 	{/if}
-</dialog>
+</Dialog>
 
-<dialog
-	bind:this={missingDialogEl}
+<Dialog
+	bind:open={missingDialogOpen}
 	onclose={() => {
 		missingModal = null;
 	}}
@@ -295,7 +296,7 @@
 			<Button type="button" size="sm" onclick={closeMissingDialog}>Close</Button>
 		</div>
 	{/if}
-</dialog>
+</Dialog>
 
 <style>
 	.crafting-station {
@@ -304,8 +305,6 @@
 		align-items: center;
 		gap: 1rem;
 		padding: 0.75rem;
-		border: 1px solid #333;
-		background: #111;
 	}
 
 	.station-left {
@@ -317,7 +316,7 @@
 
 	.station-arrow {
 		font-size: 1.75rem;
-		color: #aaa;
+		color: var(--color-muted);
 	}
 
 	.station-output {
@@ -327,8 +326,6 @@
 		align-items: flex-start;
 		gap: 0.6rem;
 		padding: 0.75rem;
-		border: 1px solid #2b2b2b;
-		background: #0d0d0d;
 		min-height: 7rem;
 		justify-content: center;
 	}
@@ -349,7 +346,7 @@
 	.output-placeholder,
 	.muted,
 	.recipe-desc {
-		color: #aaa;
+		color: var(--color-muted);
 		margin: 0;
 	}
 
@@ -363,12 +360,12 @@
 	}
 
 	.craft-error {
-		color: #ff6b6b;
+		color: var(--color-error);
 		margin: 0.5rem 0 0;
 	}
 
 	.craft-success {
-		color: #8fd19e;
+		color: var(--color-success);
 		margin: 0.5rem 0 0;
 	}
 
@@ -388,8 +385,6 @@
 		justify-content: space-between;
 		gap: 0.65rem;
 		padding: 0.75rem;
-		border: 1px solid #333;
-		background: #111;
 	}
 
 	.recipe-card-header {
@@ -411,30 +406,11 @@
 		image-rendering: pixelated;
 	}
 
-	dialog {
-		background: #111;
-		color: #fff;
-		border: 1px solid #555;
-		padding: 1.25rem;
-		max-width: 28rem;
-		width: calc(100% - 2rem);
-	}
-
-	dialog::backdrop {
-		background: rgba(0, 0, 0, 0.7);
-	}
-
-	dialog h4 {
-		margin: 0 0 0.75rem;
-	}
-
 	.confirm-output {
 		display: flex;
 		align-items: center;
 		gap: 0.65rem;
 		padding: 0.6rem;
-		border: 1px solid #2b2b2b;
-		background: #0d0d0d;
 		margin-bottom: 0.75rem;
 	}
 
@@ -458,12 +434,5 @@
 		height: 1.4rem;
 		object-fit: contain;
 		image-rendering: pixelated;
-	}
-
-	.dialog-actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: 0.5rem;
-		margin-top: 0.75rem;
 	}
 </style>

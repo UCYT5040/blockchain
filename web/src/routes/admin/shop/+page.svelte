@@ -475,7 +475,7 @@
 
 	<div class="draft-options">
 		{#each draftOptions as opt, idx (opt.key)}
-			<div class="draft-option-row">
+			<div class="draft-option-row surface-deep">
 				<strong>Option {idx + 1}</strong>
 				<label>
 					Type
@@ -535,7 +535,7 @@
 
 	<input type="hidden" name="options" value={serializedDraftOptions} />
 
-	<div class="spend-preview">
+	<div class="spend-preview surface-deep">
 		{#if previewOverall}
 			<strong>Preview overall spend:</strong>
 			<span>
@@ -715,8 +715,6 @@
 		align-items: center;
 		gap: 0.75rem;
 		padding: 0.75rem;
-		border: 1px solid #2b2b2b;
-		background: #0d0d0d;
 		width: 100%;
 		box-sizing: border-box;
 	}
@@ -726,8 +724,6 @@
 		flex-direction: column;
 		gap: 0.2rem;
 		padding: 0.6rem 0.75rem;
-		border: 1px solid #2b2b2b;
-		background: #0d0d0d;
 	}
 
 	.recipe-grid-field {
@@ -745,6 +741,6 @@
 	}
 
 	.error {
-		color: #ff6b6b;
+		color: var(--color-error);
 	}
 </style>

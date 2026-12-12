@@ -59,7 +59,7 @@
 	}
 
 	.admin-layout :global(:where(small)) {
-		color: #aaa;
+		color: var(--color-muted);
 	}
 
 	.admin-layout :global(:where(ul)) {
@@ -69,27 +69,7 @@
 	}
 
 	.admin-layout :global(:where(table)) {
-		width: 100%;
-		border-collapse: collapse;
 		margin: 0.75rem 0 1.5rem;
-		background: #0d0d0d;
-		border: 1px solid #333;
-	}
-
-	.admin-layout :global(:where(th, td)) {
-		padding: 0.5rem 0.75rem;
-		border: 1px solid #2b2b2b;
-		text-align: left;
-		vertical-align: middle;
-	}
-
-	.admin-layout :global(:where(th)) {
-		background: #1a1a1a;
-		font-weight: 600;
-	}
-
-	.admin-layout :global(:where(tbody tr:nth-child(even))) {
-		background: #121212;
 	}
 
 	.admin-layout :global(:where(td img)) {
@@ -107,7 +87,7 @@
 		gap: 0.75rem;
 		margin: 0.75rem 0 2rem;
 		padding: 1rem 1.25rem;
-		background: #111;
+		background: var(--surface-bg);
 		border: 1px solid #2f2f2f;
 	}
 

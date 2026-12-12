@@ -5,4 +5,6 @@
 	let { data }: { data: PageData } = $props();
 </script>
 
-<BountyBoard bounties={data.bounties} />
+<main>
+	<BountyBoard bounties={data.bounties} />
+</main>

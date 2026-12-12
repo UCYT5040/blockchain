@@ -65,13 +65,6 @@
 </main>
 
 <style>
-	main {
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-		margin: 1rem;
-	}
-
 	h2 {
 		margin: 0;
 	}
@@ -81,7 +74,7 @@
 	}
 
 	.intro-note {
-		color: #aaa;
+		color: var(--color-muted);
 		margin-top: 0;
 	}
 
@@ -97,12 +90,12 @@
 	}
 
 	.success {
-		color: #7fcc19;
+		color: var(--color-success);
 		margin: 0;
 	}
 
 	.error {
-		color: #ff6b6b;
+		color: var(--color-error);
 		margin: 0;
 	}
 </style>

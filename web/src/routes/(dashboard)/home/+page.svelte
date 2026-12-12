@@ -58,13 +58,6 @@
 </main>
 
 <style>
-	main {
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-		margin: 1rem;
-	}
-
 	.header-row {
 		display: flex;
 		flex-wrap: wrap;
@@ -82,7 +75,7 @@
 		align-items: center;
 		gap: 0.35rem;
 		padding: 0.25rem 0.6rem;
-		border: 1px solid #333;
+		border: 1px solid var(--surface-border);
 		background: #141414;
 		font-family: 'Mojangles', sans-serif;
 	}
@@ -96,22 +89,22 @@
 	}
 
 	.note {
-		color: #aaa;
+		color: var(--color-muted);
 		margin: 0;
 	}
 
 	.warn {
-		color: #ffcc66;
+		color: var(--color-warning);
 		margin: 0;
 	}
 
 	.success {
-		color: #7fcc19;
+		color: var(--color-success);
 		margin: 0;
 	}
 
 	.error {
-		color: #ff6b6b;
+		color: var(--color-error);
 		margin: 0;
 	}
 </style>

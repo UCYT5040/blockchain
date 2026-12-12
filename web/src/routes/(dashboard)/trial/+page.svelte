@@ -103,13 +103,6 @@
 </main>
 
 <style>
-	main {
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-		margin: 1rem;
-	}
-
 	h2,
 	h3 {
 		margin-top: 0;
@@ -131,7 +124,7 @@
 	.progress-summary,
 	.note,
 	.hours-breakdown {
-		color: #aaa;
+		color: var(--color-muted);
 	}
 
 	.hours-breakdown {
@@ -150,20 +143,20 @@
 		justify-content: space-between;
 		gap: 0.75rem;
 		padding-top: 0.5rem;
-		border-top: 1px solid #333;
+		border-top: 1px solid var(--surface-border);
 	}
 
 	.warn {
-		color: #ffcc66;
+		color: var(--color-warning);
 	}
 
 	.success {
-		color: #7fcc19;
+		color: var(--color-success);
 		margin: 0;
 	}
 
 	:global(.unlocked-banner) h3 {
-		color: #7fcc19;
+		color: var(--color-success);
 		margin-bottom: 0.4rem;
 	}
 
@@ -173,7 +166,7 @@
 	}
 
 	.error {
-		color: #ff6b6b;
+		color: var(--color-error);
 		margin-top: 0.75rem;
 	}
 </style>

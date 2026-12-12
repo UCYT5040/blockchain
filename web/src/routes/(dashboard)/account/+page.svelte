@@ -154,7 +154,7 @@
 		{:else}
 			<ul class="mc-list">
 				{#each data.minecraftAccounts as mc (mc.id)}
-					<li class="mc-item">
+					<li class="mc-item surface">
 						<code>{mc.username}</code>
 						{#if !data.account.banned}
 							<form method="POST" action="?/removeMinecraftAccount" use:enhance>
@@ -270,20 +270,13 @@
 </main>
 
 <style>
-	main {
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-		margin: 1rem;
-	}
-
 	h2,
 	h3 {
 		margin-top: 0;
 	}
 
 	:global(.ban-notice) {
-		border: 1px solid #ff6b6b;
+		border: 1px solid var(--color-error);
 	}
 
 	.ban-reason {
@@ -302,7 +295,7 @@
 	}
 
 	dt {
-		color: #aaa;
+		color: var(--color-muted);
 	}
 
 	dd {
@@ -310,11 +303,11 @@
 	}
 
 	.status-eligible {
-		color: #7fcc19;
+		color: var(--color-success);
 	}
 
 	.status-ineligible {
-		color: #ffcc66;
+		color: var(--color-warning);
 	}
 
 	.eligibility-note,
@@ -322,11 +315,11 @@
 	.empty-state,
 	.limit-note,
 	.trial-hint {
-		color: #aaa;
+		color: var(--color-muted);
 	}
 
 	.status-note.warning {
-		color: #ff6b6b;
+		color: var(--color-error);
 	}
 
 	.session-actions,
@@ -349,7 +342,7 @@
 	}
 
 	.mc-count {
-		color: #aaa;
+		color: var(--color-muted);
 		font-size: 0.9rem;
 	}
 
@@ -368,8 +361,6 @@
 		justify-content: space-between;
 		gap: 0.75rem;
 		padding: 0.5rem 0.75rem;
-		border: 1px solid #333;
-		background: #111;
 	}
 
 	.mc-add-form {
@@ -397,12 +388,12 @@
 	}
 
 	.success {
-		color: #7fcc19;
+		color: var(--color-success);
 		margin-top: 0.75rem;
 	}
 
 	.error {
-		color: #ff6b6b;
+		color: var(--color-error);
 		margin-top: 0.75rem;
 	}
 </style>

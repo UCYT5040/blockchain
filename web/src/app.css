@@ -32,6 +32,22 @@
 	--advanced-border-top-left-color: #dbda94;
 	--advanced-border-bottom-right-color: #878847;
 	--advanced-border-corner-color: #000000;
+
+	/* Surface & border tokens */
+	--surface-bg: #111111;
+	--surface-bg-deep: #0d0d0d;
+	--surface-bg-raised: #1a1a1a;
+	--surface-border: #333333;
+	--surface-border-subtle: #2b2b2b;
+	--surface-border-strong: #555555;
+
+	/* Semantic status & text tokens */
+	--color-muted: #aaaaaa;
+	--color-success: #7fcc19;
+	--color-warning: #ffcc66;
+	--color-error: #ff6b6b;
+	--color-accent: #4c99b2;
+	--color-gold: #c5c66d;
 }
 
 h1,
@@ -63,16 +79,16 @@ a {
 }
 
 a:hover {
-	color: #4c99b2;
+	color: var(--color-accent);
 }
 
 code {
-	color: #7fcc19;
+	color: var(--color-success);
 	font-family: inherit;
 	font-size: 0.9em;
 	background-color: var(--background-color);
 	padding: 0.2em 0.4em;
-	text-decoration-color: #7fcc19;
+	text-decoration-color: var(--color-success);
 }
 
 summary {
@@ -83,7 +99,7 @@ summary {
 
 summary:hover,
 details[open] > summary {
-	color: #4c99b2;
+	color: var(--color-accent);
 }
 
 details {
@@ -103,7 +119,7 @@ details {
 	select,
 	textarea
 ) {
-	background: #1a1a1a;
+	background: var(--surface-bg-raised);
 	color: #fff;
 	border: 1px solid #444;
 	padding: 0.4rem 0.6rem;
@@ -126,7 +142,7 @@ details {
 	textarea:focus
 ) {
 	outline: none;
-	border-color: #4c99b2;
+	border-color: var(--color-accent);
 }
 
 :where(input:disabled, select:disabled, textarea:disabled) {
@@ -135,6 +151,39 @@ details {
 }
 
 :where(input[type='checkbox'], input[type='radio']) {
-	accent-color: #4c99b2;
+	accent-color: var(--color-accent);
 	cursor: pointer;
+}
+
+:where(table) {
+	width: 100%;
+	border-collapse: collapse;
+	background: var(--surface-bg-deep);
+	border: 1px solid var(--surface-border);
+}
+
+:where(th, td) {
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--surface-border-subtle);
+	text-align: left;
+	vertical-align: middle;
+}
+
+:where(th) {
+	background: var(--surface-bg-raised);
+	font-weight: 600;
+}
+
+:where(tbody tr:nth-child(even)) {
+	background: #121212;
+}
+
+.surface {
+	background: var(--surface-bg);
+	border: 1px solid var(--surface-border);
+}
+
+.surface-deep {
+	background: var(--surface-bg-deep);
+	border: 1px solid var(--surface-border-subtle);
 }

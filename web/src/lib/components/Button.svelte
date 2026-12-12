@@ -79,7 +79,7 @@
 	}
 
 	.btn:focus-visible {
-		outline: 2px solid #4c99b2;
+		outline: 2px solid var(--color-accent);
 		outline-offset: 1px;
 	}
 
@@ -103,7 +103,7 @@
 	.btn-primary {
 		background: #1a2a30;
 		color: #fff;
-		border-color: #4c99b2;
+		border-color: var(--color-accent);
 	}
 
 	.btn-primary:hover:not(:disabled) {
@@ -114,20 +114,20 @@
 
 	.btn-accent {
 		background: #1a2414;
-		color: #7fcc19;
+		color: var(--color-success);
 		border-color: #5a8f14;
 	}
 
 	.btn-accent:hover:not(:disabled) {
 		background: #24331b;
-		border-color: #7fcc19;
+		border-color: var(--color-success);
 		color: #9ae635;
 	}
 
 	.btn-gold {
 		background: #242414;
 		color: #fff;
-		border-color: #c5c66d;
+		border-color: var(--color-gold);
 	}
 
 	.btn-gold:hover:not(:disabled) {
@@ -144,7 +144,7 @@
 
 	.btn-danger:hover:not(:disabled) {
 		background: #361b1b;
-		border-color: #ff6b6b;
+		border-color: var(--color-error);
 		color: #fff;
 	}
 </style>

@@ -82,4 +82,11 @@
 	.content {
 		flex-grow: 1;
 	}
+
+	.content > :global(main) {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+		padding: 1rem;
+	}
 </style>

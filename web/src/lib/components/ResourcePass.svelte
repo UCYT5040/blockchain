@@ -5,6 +5,7 @@
 	import type { PublicPassSegmentWithOptions, UserPassClaimData } from '$lib/server/db/shop';
 	import type { ShopPassState } from '$lib/server/shop';
 	import Button from './Button.svelte';
+	import Dialog from './Dialog.svelte';
 	import TokenIcon from './icons/TokenIcon.svelte';
 
 	let {
@@ -18,7 +19,7 @@
 	} = $props();
 
 	let trackEl: HTMLDivElement | undefined = $state();
-	let dialogEl: HTMLDialogElement | undefined = $state();
+	let claimDialogOpen = $state(false);
 
 	let activeSegmentId = $state<number | null>(null);
 	let selectedOptionId = $state<number | null>(null);
@@ -89,11 +90,11 @@
 		activeSegmentId = segment.id;
 		selectedOptionId = segment.options.length === 1 ? segment.options[0].id : null;
 		selectedResourceId = null;
-		dialogEl?.showModal();
+		claimDialogOpen = true;
 	}
 
 	function closeClaimModal(): void {
-		dialogEl?.close();
+		claimDialogOpen = false;
 		activeSegmentId = null;
 		selectedOptionId = null;
 		selectedResourceId = null;
@@ -132,7 +133,7 @@
 				claim?.grantedResourceId != null ? resourcesById[claim.grantedResourceId] : undefined}
 
 			<div
-				class="segment"
+				class="segment surface"
 				class:claimed={isClaimed}
 				class:unclaimed={isUnclaimed}
 				class:next={isNext}
@@ -223,8 +224,8 @@
 	</div>
 {/if}
 
-<dialog
-	bind:this={dialogEl}
+<Dialog
+	bind:open={claimDialogOpen}
 	onclose={() => {
 		activeSegmentId = null;
 		selectedOptionId = null;
@@ -335,11 +336,11 @@
 			</p>
 		</form>
 	{/if}
-</dialog>
+</Dialog>
 
 <style>
 	.pass-error {
-		color: #ff6b6b;
+		color: var(--color-error);
 		margin: 0.5rem 0;
 	}
 
@@ -365,8 +366,6 @@
 		justify-content: space-between;
 		gap: 0.75rem;
 		padding: 0.75rem;
-		border: 1px solid #333;
-		background: #111;
 		box-sizing: border-box;
 	}
 
@@ -376,11 +375,11 @@
 	}
 
 	.segment.unclaimed {
-		border-color: #c5c66d;
+		border-color: var(--color-gold);
 	}
 
 	.segment.next {
-		border-color: #4c99b2;
+		border-color: var(--color-accent);
 	}
 
 	.segment.locked {
@@ -433,7 +432,7 @@
 	}
 
 	.or-divider {
-		color: #aaa;
+		color: var(--color-muted);
 		font-weight: 600;
 	}
 
@@ -455,24 +454,7 @@
 	}
 
 	.claimed-note {
-		color: #8fd19e;
-	}
-
-	dialog {
-		background: #111;
-		color: #fff;
-		border: 1px solid #555;
-		padding: 1.25rem;
-		max-width: 28rem;
-		width: calc(100% - 2rem);
-	}
-
-	dialog::backdrop {
-		background: rgba(0, 0, 0, 0.7);
-	}
-
-	dialog h4 {
-		margin: 0 0 0.75rem;
+		color: var(--color-success);
 	}
 
 	.choice-group {
@@ -489,12 +471,5 @@
 		align-items: center;
 		gap: 0.5rem;
 		cursor: pointer;
-	}
-
-	.dialog-actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: 0.5rem;
-		margin-top: 0.75rem;
 	}
 </style>

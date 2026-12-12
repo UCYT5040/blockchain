@@ -260,7 +260,10 @@
 					{@const isUsedElsewhere = usedSet.has(proj.name) && !isSelected}
 					{@const atMax =
 						!isSelected && selectedHackatime.length >= MAX_HACKATIME_PROJECTS_PER_PROJECT}
-					<label class="hackatime-item" class:item-disabled={disabled || isUsedElsewhere || atMax}>
+					<label
+						class="hackatime-item surface"
+						class:item-disabled={disabled || isUsedElsewhere || atMax}
+					>
 						<input
 							type="checkbox"
 							name="hackatimeProjects"
@@ -281,7 +284,7 @@
 
 		{#if orphanedLinked.length > 0}
 			{#each orphanedLinked as name (name)}
-				<label class="hackatime-item">
+				<label class="hackatime-item surface">
 					<input
 						type="checkbox"
 						name="hackatimeProjects"
@@ -319,12 +322,12 @@
 
 	.field small,
 	.hint {
-		color: #aaa;
+		color: var(--color-muted);
 		margin: 0;
 	}
 
 	.warn {
-		color: #ffcc66;
+		color: var(--color-warning);
 		margin: 0;
 	}
 
@@ -336,7 +339,7 @@
 	}
 
 	.hackatime-section {
-		border-top: 1px solid #333;
+		border-top: 1px solid var(--surface-border);
 		padding-top: 0.75rem;
 		display: flex;
 		flex-direction: column;
@@ -363,8 +366,6 @@
 		align-items: center;
 		gap: 0.5rem;
 		padding: 0.35rem 0.55rem;
-		border: 1px solid #333;
-		background: #111;
 	}
 
 	.hackatime-item.item-disabled {
@@ -376,11 +377,11 @@
 	}
 
 	.proj-hours {
-		color: #7fcc19;
+		color: var(--color-success);
 		font-size: 0.9rem;
 	}
 
 	.used-note {
-		color: #aaa;
+		color: var(--color-muted);
 	}
 </style>
