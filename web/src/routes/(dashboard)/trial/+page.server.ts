@@ -1,8 +1,9 @@
 import { getUserBySlackID, setUserTrialStatus } from '$lib/server/db/users';
+import { computeTrialProgressForUser } from '$lib/server/projects';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
 	if (!locals.user?.slackId) {
 		return error(401, 'Unauthorized');
 	}
@@ -12,9 +13,20 @@ export const load: PageServerLoad = async ({ locals }) => {
 		return error(401, 'Unauthorized');
 	}
 
+	const progress = await computeTrialProgressForUser(user.id);
+
 	return {
-		hoursLogged: 0,
-		targetHours: 6
+		hoursLogged: progress.totalHours,
+		submittedHours: progress.submittedHours,
+		approvedHours: progress.approvedHours,
+		targetHours: progress.targetHours,
+		trialProjects: progress.trialProjects,
+		userIsTrial: user.isTrial,
+		hackatimeConfigured: progress.hackatime.configured,
+		hackatimeConnected: progress.hackatime.connected,
+		hackatimeError: progress.hackatime.error,
+		oauthConnected: url.searchParams.get('hackatime') === 'connected',
+		oauthError: url.searchParams.get('hackatimeError')
 	};
 };
 

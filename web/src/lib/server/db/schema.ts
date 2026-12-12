@@ -34,6 +34,13 @@ export const recipeCraftStatusEnum = pgEnum('recipe_craft_status', [
 	'cancelled'
 ]);
 
+export const projectStatusEnum = pgEnum('project_status', [
+	'draft',
+	'submitted',
+	'approved',
+	'rejected'
+]);
+
 export const users = pgTable('users', {
 	id: serial('id').primaryKey(),
 	slackId: text('slack_id').notNull().unique(),
@@ -375,4 +382,66 @@ export const slackChatMessages = pgTable(
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 	},
 	(table) => [index('slack_chat_messages_created_at_idx').on(table.createdAt)]
+);
+
+export const hackatimeConnections = pgTable('hackatime_connections', {
+	userId: integer('user_id')
+		.primaryKey()
+		.references(() => users.id, { onDelete: 'cascade' }),
+	hackatimeUserId: integer('hackatime_user_id'),
+	accessTokenEncrypted: text('access_token_encrypted').notNull(),
+	scope: text('scope').notNull().default('profile read'),
+	connectedAt: timestamp('connected_at', { withTimezone: true }).notNull().defaultNow(),
+	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+});
+
+export const projects = pgTable(
+	'projects',
+	{
+		id: serial('id').primaryKey(),
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		shortDescription: text('short_description').notNull().default(''),
+		reviewerNote: text('reviewer_note').notNull().default(''),
+		aiUsed: boolean('ai_used'),
+		aiDeclaration: text('ai_declaration').notNull().default(''),
+		repoUrl: text('repo_url').notNull().default(''),
+		readmeUrl: text('readme_url').notNull().default(''),
+		screenshotUrl: text('screenshot_url').notNull().default(''),
+		demoVideoUrl: text('demo_video_url').notNull().default(''),
+		bountyId: integer('bounty_id').references(() => bounties.id, { onDelete: 'set null' }),
+		inGameCoords: text('in_game_coords').notNull().default(''),
+		isTrial: boolean('is_trial').notNull().default(false),
+		status: projectStatusEnum('status').notNull().default('draft'),
+		submittedSeconds: integer('submitted_seconds'),
+		submittedAt: timestamp('submitted_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [
+		index('projects_user_id_idx').on(table.userId),
+		index('projects_status_idx').on(table.status),
+		index('projects_bounty_id_idx').on(table.bountyId)
+	]
+);
+
+export const projectHackatimeProjects = pgTable(
+	'project_hackatime_projects',
+	{
+		id: serial('id').primaryKey(),
+		projectId: integer('project_id')
+			.notNull()
+			.references(() => projects.id, { onDelete: 'cascade' }),
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		hackatimeProjectName: text('hackatime_project_name').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [
+		uniqueIndex('project_hackatime_user_name_uidx').on(table.userId, table.hackatimeProjectName),
+		index('project_hackatime_project_id_idx').on(table.projectId)
+	]
 );

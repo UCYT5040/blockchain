@@ -4,7 +4,9 @@ import {
 	getMinecraftAccountsByUserId,
 	removeMinecraftAccountForUser
 } from '$lib/server/db/minecraft';
+import { getHackatimeConnection } from '$lib/server/db/projects';
 import { getUserBySlackID, setUserTrialStatus, type UserData } from '$lib/server/db/users';
+import { isHackatimeConfigured } from '$lib/server/hackatime';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -19,13 +21,16 @@ async function getAuthenticatedUser(locals: App.Locals): Promise<UserData | null
 	return getUserBySlackID(locals.user.slackId);
 }
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
 	const user = await getAuthenticatedUser(locals);
 	if (!user) {
 		return error(401, 'Unauthorized');
 	}
 
-	const minecraftAccounts = await getMinecraftAccountsByUserId(user.id);
+	const [minecraftAccounts, hackatimeConnection] = await Promise.all([
+		getMinecraftAccountsByUserId(user.id),
+		getHackatimeConnection(user.id)
+	]);
 
 	return {
 		account: {
@@ -43,7 +48,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 			username: a.username,
 			createdAt: a.createdAt.toISOString()
 		})),
-		maxMinecraftAccounts: MAX_MINECRAFT_ACCOUNTS
+		maxMinecraftAccounts: MAX_MINECRAFT_ACCOUNTS,
+		hackatimeConfigured: isHackatimeConfigured(),
+		hackatimeConnected: Boolean(hackatimeConnection),
+		hackatimeUserId: hackatimeConnection?.hackatimeUserId ?? null,
+		hackatimeOAuthConnected: url.searchParams.get('hackatime') === 'connected',
+		hackatimeOAuthError: url.searchParams.get('hackatimeError')
 	};
 };
 

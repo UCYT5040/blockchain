@@ -211,6 +211,49 @@
 			<p class="error">{form.minecraftError}</p>
 		{/if}
 	</PixelWindow>
+
+	<PixelWindow class="account-section">
+		<h3>Hackatime</h3>
+		{#if data.hackatimeOAuthConnected}
+			<p class="success">Hackatime account connected!</p>
+		{/if}
+		{#if data.hackatimeOAuthError}
+			<p class="error">{data.hackatimeOAuthError}</p>
+		{/if}
+
+		{#if !data.hackatimeConfigured}
+			<p class="status-note">Hackatime OAuth is not configured on this server yet.</p>
+		{:else if data.hackatimeConnected}
+			<p class="status-note">
+				Hackatime connected{#if data.hackatimeUserId}
+					(User ID: <code>{data.hackatimeUserId}</code>){/if}.
+			</p>
+			<div class="session-actions">
+				<a
+					href={resolve(
+						'/api/hackatime/authorize?returnTo=%2Faccount' as '/api/hackatime/authorize'
+					)}
+					class="hackatime-link"
+				>
+					Reconnect Hackatime
+				</a>
+				<form method="POST" action={resolve('/api/hackatime/disconnect')}>
+					<input type="hidden" name="returnTo" value="/account" />
+					<PixelButton type="submit" class="compact-button">Disconnect</PixelButton>
+				</form>
+			</div>
+		{:else}
+			<p class="status-note">
+				Connect your Hackatime account to link tracked hours to your BlockChain projects.
+			</p>
+			<a
+				href={resolve('/api/hackatime/authorize?returnTo=%2Faccount' as '/api/hackatime/authorize')}
+				class="hackatime-link"
+			>
+				Connect Hackatime
+			</a>
+		{/if}
+	</PixelWindow>
 </main>
 
 <style>
@@ -352,6 +395,16 @@
 
 	:global(.unselected) {
 		filter: grayscale(0.5) brightness(0.8);
+	}
+
+	.hackatime-link {
+		font-family: 'Mojangles', sans-serif;
+		text-decoration: none;
+		padding: 0.35rem 0.75rem;
+		border: 1px solid #444;
+		background: #1a1a1a;
+		color: #7fcc19;
+		display: inline-block;
 	}
 
 	.success {
