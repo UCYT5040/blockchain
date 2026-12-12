@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gte, gt, sql } from 'drizzle-orm';
+import { logAdminAction } from './audit';
 import { db, type Database } from './client';
 import {
 	getResourceGroups,
@@ -19,7 +20,8 @@ import {
 	resourceRecycles,
 	resources,
 	userPassClaims,
-	userResources
+	userResources,
+	users
 } from './schema';
 
 export type PassOptionKind = (typeof passSegmentOptions.kind.enumValues)[number];
@@ -511,6 +513,75 @@ export async function adjustUserResource(
 		.returning();
 
 	return updated ?? null;
+}
+
+export async function adjustUserResourceWithAudit(input: {
+	userId: number;
+	resourceId: number;
+	delta: number;
+	actorUserId: number;
+	reason?: string | null;
+}): Promise<{ resourceName: string; before: number; after: number; delta: number }> {
+	if (!Number.isInteger(input.delta) || input.delta === 0) {
+		throw new Error('Adjustment delta must be a non-zero integer');
+	}
+
+	return db.transaction(async (tx) => {
+		const [[targetUser], [resource], [existing]] = await Promise.all([
+			tx.select({ id: users.id }).from(users).where(eq(users.id, input.userId)).limit(1),
+			tx
+				.select({ id: resources.id, name: resources.name })
+				.from(resources)
+				.where(eq(resources.id, input.resourceId))
+				.limit(1),
+			tx
+				.select({ quantity: userResources.quantity })
+				.from(userResources)
+				.where(
+					and(
+						eq(userResources.userId, input.userId),
+						eq(userResources.resourceId, input.resourceId)
+					)
+				)
+				.limit(1)
+		]);
+
+		if (!targetUser) {
+			throw new Error('User not found');
+		}
+		if (!resource) {
+			throw new Error('Resource not found');
+		}
+
+		const before = existing?.quantity ?? 0;
+		const updated = await adjustUserResource(input.userId, input.resourceId, input.delta, tx);
+		if (!updated) {
+			throw new Error(`Cannot reduce ${resource.name} below 0 (current quantity: ${before})`);
+		}
+
+		const after = updated.quantity;
+		const signedDelta = input.delta > 0 ? `+${input.delta}` : `${input.delta}`;
+
+		await logAdminAction(
+			{
+				actorUserId: input.actorUserId,
+				targetUserId: input.userId,
+				action: 'user.resource_adjusted',
+				summary: `${signedDelta}x ${resource.name} (${before} -> ${after})`,
+				reason: input.reason,
+				metadata: {
+					resourceId: resource.id,
+					resourceName: resource.name,
+					before,
+					after,
+					delta: input.delta
+				}
+			},
+			tx
+		);
+
+		return { resourceName: resource.name, before, after, delta: input.delta };
+	});
 }
 
 export async function getUserPassClaims(

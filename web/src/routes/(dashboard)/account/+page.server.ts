@@ -2,6 +2,8 @@ import {
 	addMinecraftAccount,
 	getMinecraftAccountByUsername,
 	getMinecraftAccountsByUserId,
+	MAX_MINECRAFT_ACCOUNTS,
+	MINECRAFT_USERNAME_REGEX,
 	removeMinecraftAccountForUser
 } from '$lib/server/db/minecraft';
 import { getHackatimeConnection } from '$lib/server/db/projects';
@@ -9,9 +11,6 @@ import { getUserBySlackID, setUserTrialStatus, type UserData } from '$lib/server
 import { isHackatimeConfigured } from '$lib/server/hackatime';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-
-const MAX_MINECRAFT_ACCOUNTS = 3;
-const MINECRAFT_USERNAME_REGEX = /^[a-zA-Z0-9_]{3,16}$/;
 
 async function getAuthenticatedUser(locals: App.Locals): Promise<UserData | null> {
 	if (!locals.user?.slackId) {

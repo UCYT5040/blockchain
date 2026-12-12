@@ -1,4 +1,6 @@
+import { requireAdminActor } from '$lib/server/admin';
 import { getBountyBoardData } from '$lib/server/bounty';
+import { logAdminAction } from '$lib/server/db/audit';
 import { claimBounty } from '$lib/server/db/bounties';
 import { db } from '$lib/server/db/client';
 import { unlockNextLockedRecipe } from '$lib/server/db/recipes';
@@ -21,7 +23,8 @@ export const load: PageServerLoad = async () => {
 };
 
 export const actions = {
-	default: async ({ request }) => {
+	default: async ({ locals, request }) => {
+		const actor = await requireAdminActor(locals);
 		const formData = await request.formData();
 
 		const bountyId = Number((formData.get('bounty') as string | null)?.trim());
@@ -52,6 +55,9 @@ export const actions = {
 					throw new BountyClaimError('Bounty not found or already claimed');
 				}
 
+				const currencyBefore = user ? user.currency : null;
+				const currencyAfter = user ? user.currency + claimed.reward : null;
+
 				if (user) {
 					await tx
 						.update(users)
@@ -63,6 +69,28 @@ export const actions = {
 				}
 
 				const unlockedRecipe = await unlockNextLockedRecipe(tx);
+
+				await logAdminAction(
+					{
+						actorUserId: actor.id,
+						targetUserId: user?.id ?? null,
+						action: 'bounty.completed',
+						summary: user
+							? `Completed bounty "${claimed.name}" (+${claimed.reward} currency)`
+							: `Completed bounty "${claimed.name}" (no user assigned)`,
+						metadata: {
+							bountyId: claimed.id,
+							bountyName: claimed.name,
+							reward: claimed.reward,
+							currencyBefore,
+							currencyAfter,
+							currencyDelta: user ? claimed.reward : 0,
+							unlockedRecipeId: unlockedRecipe?.id ?? null,
+							unlockedRecipeItem: unlockedRecipe?.item ?? null
+						}
+					},
+					tx
+				);
 
 				return { bounty: claimed, user, unlockedRecipe };
 			});

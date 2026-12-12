@@ -6,9 +6,11 @@
 
 <div class="admin-layout">
 	<nav class="admin-nav">
+		<a href={resolve('/admin/users')}>Users</a>
 		<a href={resolve('/admin/shop')}>Shop</a>
 		<a href={resolve('/admin/bounties')}>Bounties</a>
 		<a href={resolve('/admin/slack')}>Slack</a>
+		<a href={resolve('/admin/audit')}>Audit Log</a>
 		<a href={resolve('/')} class="home-link">&larr; Site</a>
 	</nav>
 	<main>

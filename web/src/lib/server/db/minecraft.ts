@@ -7,6 +7,9 @@ export type { ServerSyncData, SyncBanEntry };
 
 export type MinecraftAccountData = typeof minecraftAccounts.$inferSelect;
 
+export const MAX_MINECRAFT_ACCOUNTS = 3;
+export const MINECRAFT_USERNAME_REGEX = /^[a-zA-Z0-9_]{3,16}$/;
+
 export function normalizeMinecraftUsername(username: string): string {
 	return username.trim().toLowerCase();
 }

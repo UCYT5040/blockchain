@@ -1,3 +1,5 @@
+import { requireAdminActor } from '$lib/server/admin';
+import { logAdminAction } from '$lib/server/db/audit';
 import {
 	createRecipe,
 	getRecipesWithInputs,
@@ -8,7 +10,6 @@ import type { Actions, PageServerLoad } from './$types';
 import {
 	createResource,
 	createResourceGroup,
-	getResourceGroupById,
 	getResourceGroups,
 	getResources,
 	type ResourceRarity
@@ -40,7 +41,8 @@ export const load: PageServerLoad = async () => {
 };
 
 export const actions = {
-	createResourceGroup: async ({ request }) => {
+	createResourceGroup: async ({ locals, request }) => {
+		const actor = await requireAdminActor(locals);
 		const formData = await request.formData();
 
 		const name = (formData.get('name') as string | null)?.trim();
@@ -68,9 +70,22 @@ export const actions = {
 			rarity: rarity as ResourceRarity
 		});
 
+		await logAdminAction({
+			actorUserId: actor.id,
+			action: 'shop.resource_group_created',
+			summary: `Created resource group "${result.name}" ($${(result.dollarValueCents / 100).toFixed(2)}, ${result.rarity})`,
+			metadata: {
+				id: result.id,
+				name: result.name,
+				dollarValueCents: result.dollarValueCents,
+				rarity: result.rarity
+			}
+		});
+
 		return { createdResourceGroup: result };
 	},
-	createResource: async ({ request }) => {
+	createResource: async ({ locals, request }) => {
+		const actor = await requireAdminActor(locals);
 		const formData = await request.formData();
 
 		const image = (formData.get('image') as string | null)?.trim();
@@ -111,9 +126,23 @@ export const actions = {
 			dollarValueCentsOverride: overrideDollarValue ? overrideDollarValueCents : undefined
 		});
 
+		await logAdminAction({
+			actorUserId: actor.id,
+			action: 'shop.resource_created',
+			summary: `Created resource "${result.name}" (group #${result.groupId})`,
+			metadata: {
+				id: result.id,
+				name: result.name,
+				groupId: result.groupId,
+				image: result.image,
+				dollarValueCentsOverride: result.dollarValueCentsOverride
+			}
+		});
+
 		return { createdResource: result };
 	},
-	createPassSegment: async ({ request }) => {
+	createPassSegment: async ({ locals, request }) => {
+		const actor = await requireAdminActor(locals);
 		const formData = await request.formData();
 
 		const label = (formData.get('label') as string | null)?.trim() || null;
@@ -177,13 +206,26 @@ export const actions = {
 				tokenCost,
 				options: validatedOptions
 			});
+			await logAdminAction({
+				actorUserId: actor.id,
+				action: 'shop.pass_segment_created',
+				summary: `Created pass segment #${createdPassSegment.position + 1}${createdPassSegment.label ? ` (${createdPassSegment.label})` : ''} (${createdPassSegment.tokenCost} tokens, ${createdPassSegment.options.length} option${createdPassSegment.options.length === 1 ? '' : 's'})`,
+				metadata: {
+					id: createdPassSegment.id,
+					position: createdPassSegment.position,
+					label: createdPassSegment.label,
+					tokenCost: createdPassSegment.tokenCost,
+					optionCount: createdPassSegment.options.length
+				}
+			});
 			return { createdPassSegment };
 		} catch (error) {
 			const message = error instanceof Error ? error.message : 'Failed to create pass segment';
 			return fail(400, { passError: message });
 		}
 	},
-	createRecipe: async ({ request }) => {
+	createRecipe: async ({ locals, request }) => {
+		const actor = await requireAdminActor(locals);
 		const formData = await request.formData();
 
 		const item = (formData.get('item') as string | null)?.trim();
@@ -277,6 +319,17 @@ export const actions = {
 				unlocked,
 				sortOrder,
 				grid: validatedSlots as RecipeGrid
+			});
+			await logAdminAction({
+				actorUserId: actor.id,
+				action: 'shop.recipe_created',
+				summary: `Created recipe "${createdRecipe.item}"${createdRecipe.unlocked ? ' (unlocked)' : ''}`,
+				metadata: {
+					id: createdRecipe.id,
+					item: createdRecipe.item,
+					unlocked: createdRecipe.unlocked,
+					sortOrder: createdRecipe.sortOrder
+				}
 			});
 			return { createdRecipe };
 		} catch (error) {

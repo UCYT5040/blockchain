@@ -85,6 +85,13 @@
       "when": 1797086384315,
       "tag": "0011_stormy_joshua_kane",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797093663498,
+      "tag": "0012_faithful_wong",
+      "breakpoints": true
     }
   ]
 }

@@ -12,4 +12,12 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 	if (!userData || !userData.isAdmin) {
 		throw redirect(302, '/');
 	}
+
+	return {
+		adminUser: {
+			id: userData.id,
+			name: userData.name,
+			slackId: userData.slackId
+		}
+	};
 };
