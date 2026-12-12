@@ -41,6 +41,10 @@ export const actions = {
 			return fail(401, { error: 'Unauthorized' });
 		}
 
+		if (user.banned) {
+			return fail(403, { error: 'Banned accounts cannot switch play mode' });
+		}
+
 		await setUserTrialStatus(user.id, false);
 
 		throw redirect(303, '/account');

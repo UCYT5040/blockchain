@@ -23,6 +23,13 @@
 		<p class="error">{data.oauthError}</p>
 	{/if}
 
+	{#if data.approvedHours >= data.targetHours}
+		<PixelWindow advanced class="trial-section unlocked-banner">
+			<h3>Minecraft is coming soon</h3>
+			<p class="unlocked-message">Check Slack, we'll message you when it's ready.</p>
+		</PixelWindow>
+	{/if}
+
 	<PixelWindow class="trial-section">
 		<div class="progress-header">
 			<h3>Unlock Minecraft</h3>
@@ -164,6 +171,16 @@
 	.success {
 		color: #7fcc19;
 		margin: 0;
+	}
+
+	:global(.unlocked-banner) h3 {
+		color: #7fcc19;
+		margin-bottom: 0.4rem;
+	}
+
+	.unlocked-message {
+		margin: 0;
+		color: #e6f5d0;
 	}
 
 	.error {
