@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import BountyBoard from '$lib/components/BountyBoard.svelte';
+	import Button from '$lib/components/Button.svelte';
 
 	const { data, form } = $props();
 </script>
@@ -30,5 +31,5 @@
 		User Slack ID (optional):
 		<input type="text" name="userSlackId" />
 	</label>
-	<button type="submit">Mark as Completed</button>
+	<Button type="submit">Mark as Completed</Button>
 </form>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Button from '$lib/components/Button.svelte';
 	import TokenIcon from '$lib/components/icons/TokenIcon.svelte';
 	import PixelWindow from '$lib/components/PixelWindow.svelte';
 	import ProjectList from '$lib/components/ProjectList.svelte';
@@ -29,24 +30,24 @@
 				<p class="note">
 					Connect your Hackatime account to link coding hours to your BlockChain projects.
 				</p>
-				<a
+				<Button
 					href={resolve('/api/hackatime/authorize?returnTo=%2Fhome' as '/api/hackatime/authorize')}
-					class="connect-link"
+					variant="accent"
 				>
 					Connect Hackatime
-				</a>
+				</Button>
 			</div>
 		</PixelWindow>
 	{:else if data.hackatimeError}
 		<PixelWindow class="hackatime-banner">
 			<div class="banner-row">
 				<p class="warn">{data.hackatimeError}</p>
-				<a
+				<Button
 					href={resolve('/api/hackatime/authorize?returnTo=%2Fhome' as '/api/hackatime/authorize')}
-					class="connect-link"
+					variant="accent"
 				>
 					Reconnect Hackatime
-				</a>
+				</Button>
 			</div>
 		</PixelWindow>
 	{/if}
@@ -112,14 +113,5 @@
 	.error {
 		color: #ff6b6b;
 		margin: 0;
-	}
-
-	.connect-link {
-		font-family: 'Mojangles', sans-serif;
-		text-decoration: none;
-		padding: 0.35rem 0.75rem;
-		border: 1px solid #444;
-		background: #1a1a1a;
-		color: #7fcc19;
 	}
 </style>

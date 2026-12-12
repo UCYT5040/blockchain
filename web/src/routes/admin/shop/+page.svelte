@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import Button from '$lib/components/Button.svelte';
 	import CraftingGrid from '$lib/components/CraftingGrid.svelte';
 	import { computePassEconomics } from '$lib/passEconomics';
 	import { resourceImages } from '$lib/resources.js';
@@ -250,7 +251,7 @@
 			{/each}
 		</select>
 	</label>
-	<button type="submit">Create Resource Group</button>
+	<Button type="submit">Create Resource Group</Button>
 </form>
 
 <h2>Resources</h2>
@@ -336,7 +337,7 @@
 			</p>
 		{/if}
 	{/if}
-	<button type="submit">Create Resource</button>
+	<Button type="submit">Create Resource</Button>
 </form>
 
 <h2>Resource Pass</h2>
@@ -517,12 +518,19 @@
 				</label>
 
 				{#if draftOptions.length > 1}
-					<button type="button" onclick={() => removeDraftOption(opt.key)}>Remove</button>
+					<Button
+						type="button"
+						size="sm"
+						variant="danger"
+						onclick={() => removeDraftOption(opt.key)}
+					>
+						Remove
+					</Button>
 				{/if}
 			</div>
 		{/each}
 
-		<button type="button" onclick={addDraftOption}>+ Add Option</button>
+		<Button type="button" size="sm" onclick={addDraftOption}>+ Add Option</Button>
 	</div>
 
 	<input type="hidden" name="options" value={serializedDraftOptions} />
@@ -548,7 +556,7 @@
 		{/if}
 	</div>
 
-	<button type="submit">Add Segment</button>
+	<Button type="submit">Add Segment</Button>
 </form>
 
 <h2>Recipes</h2>
@@ -653,7 +661,7 @@
 	</div>
 
 	<input type="hidden" name="grid" value={serializedDraftRecipeGrid} />
-	<button type="submit">Create Recipe</button>
+	<Button type="submit">Create Recipe</Button>
 </form>
 
 <style>

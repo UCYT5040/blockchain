@@ -9,6 +9,7 @@
 	import type { RecipeGrid, RecipeWithInputs } from '$lib/server/db/recipes';
 	import type { PublicResourceGroup, PublicResourceWithGroup } from '$lib/server/db/resources';
 	import type { UserResourceItem } from '$lib/server/db/shop';
+	import Button from './Button.svelte';
 	import CraftingGrid from './CraftingGrid.svelte';
 
 	let {
@@ -147,7 +148,7 @@
 			size="md"
 		/>
 		{#if hasAnyPlaced}
-			<button type="button" class="secondary-btn" onclick={clearGrid}>Clear</button>
+			<Button type="button" size="sm" onclick={clearGrid}>Clear</Button>
 		{/if}
 	</div>
 
@@ -164,7 +165,7 @@
 					<small>{matchedRecipe.description}</small>
 				</div>
 			</div>
-			<button type="button" class="craft-btn" onclick={openConfirmDialog}>Craft</button>
+			<Button type="button" variant="primary" onclick={openConfirmDialog}>Craft</Button>
 		{:else}
 			<p class="output-placeholder">
 				{hasAnyPlaced ? 'No matching unlocked recipe' : 'Place items to craft'}
@@ -207,10 +208,10 @@
 						readonly={true}
 						size="sm"
 					/>
-					<button type="button" class="autocraft-btn" onclick={() => handleAutoCraft(recipe)}>
+					<Button type="button" size="sm" onclick={() => handleAutoCraft(recipe)}>
 						<img src="/icons/crafter.png" alt="" class="crafter-icon" />
 						<span>Autocraft</span>
-					</button>
+					</Button>
 				</div>
 			</div>
 		{/each}
@@ -268,8 +269,8 @@
 			</div>
 
 			<div class="dialog-actions">
-				<button type="button" onclick={closeConfirmDialog}>Cancel</button>
-				<button type="submit" class="craft-btn">Confirm Craft</button>
+				<Button type="button" size="sm" onclick={closeConfirmDialog}>Cancel</Button>
+				<Button type="submit" variant="primary" size="sm">Confirm Craft</Button>
 			</div>
 		</form>
 	{/if}
@@ -291,7 +292,7 @@
 			{/each}
 		</ul>
 		<div class="dialog-actions">
-			<button type="button" onclick={closeMissingDialog}>Close</button>
+			<Button type="button" size="sm" onclick={closeMissingDialog}>Close</Button>
 		</div>
 	{/if}
 </dialog>
@@ -361,23 +362,6 @@
 		flex-shrink: 0;
 	}
 
-	button {
-		background: #1a1a1a;
-		color: #fff;
-		border: 1px solid #444;
-		padding: 0.35rem 0.75rem;
-		cursor: pointer;
-	}
-
-	button:hover:not(:disabled) {
-		background: #2a2a2a;
-		border-color: #777;
-	}
-
-	.craft-btn {
-		border-color: #4c99b2;
-	}
-
 	.craft-error {
 		color: #ff6b6b;
 		margin: 0.5rem 0 0;
@@ -419,12 +403,6 @@
 		align-items: flex-end;
 		justify-content: space-between;
 		gap: 0.75rem;
-	}
-
-	.autocraft-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
 	}
 
 	.crafter-icon {

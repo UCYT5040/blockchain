@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import Button from '$lib/components/Button.svelte';
 
 	const { data, form } = $props();
 
@@ -66,7 +67,7 @@
 			</tbody>
 		</table>
 
-		<button type="submit">Send DMs</button>
+		<Button type="submit">Send DMs</Button>
 	</form>
 {:else}
 	{#if form?.error}
@@ -78,7 +79,7 @@
 			>Cookie from <a href="https://rsvp.soon.it/blockchain/manage">RSVP</a>:
 			<input type="password" name="cookie" /></label
 		>
-		<button type="submit">Fetch RSVP Data</button>
+		<Button type="submit">Fetch RSVP Data</Button>
 	</form>
 {/if}
 
@@ -89,9 +90,9 @@
 {/if}
 
 <form action="?/mergeDryRun" method="post" use:enhance>
-	<button type="submit">
+	<Button type="submit">
 		{form?.mergeDryRun || form?.mergeResult ? 'Re-run Dry Run' : 'Dry Run Merge'}
-	</button>
+	</Button>
 </form>
 
 {#if form?.mergeDryRun}
@@ -169,7 +170,7 @@
 				</table>
 			{/if}
 
-			<button type="submit">Confirm &amp; Merge Channels</button>
+			<Button type="submit" variant="primary">Confirm &amp; Merge Channels</Button>
 		</form>
 	{/if}
 {/if}

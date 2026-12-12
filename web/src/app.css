@@ -89,3 +89,52 @@ details[open] > summary {
 details {
 	margin-left: 1.5em;
 }
+
+:where(
+	input:not(
+		[type='checkbox'],
+		[type='radio'],
+		[type='submit'],
+		[type='range'],
+		[type='color'],
+		[type='file'],
+		[type='hidden']
+	),
+	select,
+	textarea
+) {
+	background: #1a1a1a;
+	color: #fff;
+	border: 1px solid #444;
+	padding: 0.4rem 0.6rem;
+	font-size: 0.95rem;
+	font-family: inherit;
+	box-sizing: border-box;
+}
+
+:where(
+	input:not(
+			[type='checkbox'],
+			[type='radio'],
+			[type='submit'],
+			[type='range'],
+			[type='color'],
+			[type='file'],
+			[type='hidden']
+		):focus,
+	select:focus,
+	textarea:focus
+) {
+	outline: none;
+	border-color: #4c99b2;
+}
+
+:where(input:disabled, select:disabled, textarea:disabled) {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+:where(input[type='checkbox'], input[type='radio']) {
+	accent-color: #4c99b2;
+	cursor: pointer;
+}

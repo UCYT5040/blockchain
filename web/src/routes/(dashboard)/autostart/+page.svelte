@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import PixelButton from '$lib/components/PixelButton.svelte';
+	import Button from '$lib/components/Button.svelte';
 	import PixelWindow from '$lib/components/PixelWindow.svelte';
 
 	let { data, form } = $props();
@@ -34,7 +34,7 @@
 						<code>#{computerId}</code>
 						<form method="POST" action="?/removeComputer" use:enhance>
 							<input type="hidden" name="computerId" value={computerId} />
-							<PixelButton type="submit" class="compact-button">Remove</PixelButton>
+							<Button type="submit" size="sm" variant="danger">Remove</Button>
 						</form>
 					</li>
 				{/each}
@@ -68,7 +68,7 @@
 								placeholder="12"
 								required
 							/>
-							<PixelButton type="submit" advanced class="compact-button">Add</PixelButton>
+							<Button type="submit" variant="accent">Add</Button>
 						</div>
 					</label>
 				</form>
@@ -150,15 +150,5 @@
 
 	.input-row input {
 		flex: 1;
-		background: #1a1a1a;
-		color: #fff;
-		border: 1px solid #444;
-		padding: 0.45rem 0.65rem;
-		font-size: 1rem;
-		box-sizing: border-box;
-	}
-
-	:global(.compact-button) {
-		padding: calc(16px + 0.35rem) calc(16px + 0.65rem);
 	}
 </style>

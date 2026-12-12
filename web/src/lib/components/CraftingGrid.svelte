@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { RecipeGrid, RecipeGridSlot } from '$lib/server/db/recipes';
+	import Button from './Button.svelte';
 
 	export interface CraftingResourceItem {
 		id: number;
@@ -201,7 +202,7 @@
 		{#if activeSlotIndex !== null}
 			<div class="picker-header">
 				<h4>Select Item (Slot {activeSlotIndex + 1})</h4>
-				<button type="button" onclick={closePicker}>Close</button>
+				<Button type="button" size="sm" onclick={closePicker}>Close</Button>
 			</div>
 
 			<div class="picker-controls">
@@ -212,7 +213,7 @@
 					class="picker-search"
 				/>
 				{#if slots[activeSlotIndex] !== null}
-					<button type="button" onclick={() => setSlot(null)}>Clear slot</button>
+					<Button type="button" size="sm" onclick={() => setSlot(null)}>Clear slot</Button>
 				{/if}
 			</div>
 
@@ -382,10 +383,6 @@
 
 	.picker-search {
 		flex: 1 1 12rem;
-		background: #1a1a1a;
-		color: #fff;
-		border: 1px solid #444;
-		padding: 0.35rem 0.55rem;
 	}
 
 	.picker-section {

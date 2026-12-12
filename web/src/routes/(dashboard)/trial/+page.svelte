@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import PixelButton from '$lib/components/PixelButton.svelte';
+	import Button from '$lib/components/Button.svelte';
 	import PixelWindow from '$lib/components/PixelWindow.svelte';
 	import ProjectList from '$lib/components/ProjectList.svelte';
 	import SegmentedProgressBar from '$lib/components/SegmentedProgressBar.svelte';
@@ -58,22 +58,22 @@
 		{#if data.hackatimeConfigured && !data.hackatimeConnected}
 			<div class="hackatime-cta">
 				<span class="note">Connect Hackatime to track live hours on your trial projects.</span>
-				<a
+				<Button
 					href={resolve('/api/hackatime/authorize?returnTo=%2Ftrial' as '/api/hackatime/authorize')}
-					class="connect-link"
+					variant="accent"
 				>
 					Connect Hackatime
-				</a>
+				</Button>
 			</div>
 		{:else if data.hackatimeError}
 			<div class="hackatime-cta">
 				<span class="warn">{data.hackatimeError}</span>
-				<a
+				<Button
 					href={resolve('/api/hackatime/authorize?returnTo=%2Ftrial' as '/api/hackatime/authorize')}
-					class="connect-link"
+					variant="accent"
 				>
 					Reconnect Hackatime
-				</a>
+				</Button>
 			</div>
 		{/if}
 	</PixelWindow>
@@ -85,9 +85,7 @@
 			and access the dashboard.
 		</p>
 		<form method="POST" action="?/switchToMinecraft" use:enhance>
-			<PixelButton type="submit" advanced class="compact-button"
-				>Already have Minecraft?</PixelButton
-			>
+			<Button type="submit" variant="gold">Already have Minecraft?</Button>
 		</form>
 
 		{#if form?.error}
@@ -155,15 +153,6 @@
 		border-top: 1px solid #333;
 	}
 
-	.connect-link {
-		font-family: 'Mojangles', sans-serif;
-		text-decoration: none;
-		padding: 0.35rem 0.75rem;
-		border: 1px solid #444;
-		background: #1a1a1a;
-		color: #7fcc19;
-	}
-
 	.warn {
 		color: #ffcc66;
 	}
@@ -186,9 +175,5 @@
 	.error {
 		color: #ff6b6b;
 		margin-top: 0.75rem;
-	}
-
-	:global(.compact-button) {
-		padding: calc(16px + 0.35rem) calc(16px + 0.65rem);
 	}
 </style>

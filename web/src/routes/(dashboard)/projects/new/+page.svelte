@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import PixelButton from '$lib/components/PixelButton.svelte';
+	import Button from '$lib/components/Button.svelte';
 	import PixelWindow from '$lib/components/PixelWindow.svelte';
 	import ProjectFormFields from '$lib/components/ProjectFormFields.svelte';
 
@@ -58,7 +58,7 @@
 			{/if}
 
 			<div class="actions">
-				<PixelButton type="submit" advanced class="compact-button">Create Draft</PixelButton>
+				<Button type="submit" variant="accent">Create Draft</Button>
 			</div>
 		</form>
 	</PixelWindow>
@@ -104,9 +104,5 @@
 	.error {
 		color: #ff6b6b;
 		margin: 0;
-	}
-
-	:global(.compact-button) {
-		padding: calc(16px + 0.35rem) calc(16px + 0.65rem);
 	}
 </style>

@@ -129,47 +129,8 @@
 		image-rendering: pixelated;
 	}
 
-	.admin-layout
-		:global(
-			:where(input:not([type='checkbox'], [type='radio'], [type='submit']), select, textarea)
-		) {
-		background: #1a1a1a;
-		color: #fff;
-		border: 1px solid #444;
-		padding: 0.35rem 0.55rem;
-		font-size: 0.95rem;
-		font-family: inherit;
-	}
-
-	.admin-layout
-		:global(
-			:where(
-				input:not([type='checkbox'], [type='radio'], [type='submit']):focus,
-				select:focus,
-				textarea:focus
-			)
-		) {
-		outline: none;
-		border-color: #4c99b2;
-	}
-
 	.admin-layout :global(:where(input[type='checkbox'], input[type='radio'])) {
 		width: 1rem;
 		height: 1rem;
-		cursor: pointer;
-	}
-
-	.admin-layout :global(:where(button, input[type='submit'])) {
-		background: #222;
-		color: #fff;
-		border: 1px solid #555;
-		padding: 0.45rem 0.9rem;
-		font-size: 0.95rem;
-		cursor: pointer;
-	}
-
-	.admin-layout :global(:where(button:hover, input[type='submit']:hover)) {
-		background: #303030;
-		border-color: #777;
 	}
 </style>

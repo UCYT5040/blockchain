@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
+	import Button from '$lib/components/Button.svelte';
 	import {
 		autofillReadmeUrl,
 		formatHours,
@@ -216,14 +217,15 @@
 				Hackatime Projects ({selectedHackatime.length} / {MAX_HACKATIME_PROJECTS_PER_PROJECT})
 			</span>
 			{#if !hackatimeConnected && hackatimeConfigured && !disabled}
-				<a
+				<Button
 					href={resolve(
 						`/api/hackatime/authorize?returnTo=${encodeURIComponent(returnTo)}` as '/api/hackatime/authorize'
 					)}
-					class="connect-link"
+					variant="accent"
+					size="sm"
 				>
 					Connect Hackatime
-				</a>
+				</Button>
 			{/if}
 		</div>
 
@@ -233,7 +235,9 @@
 				`HACKATIME_CLIENT_SECRET`).
 			</p>
 		{:else if !hackatimeConnected}
-			<p class="hint">You'll need to connect Hackatime and link at least one project before submitting.</p>
+			<p class="hint">
+				You'll need to connect Hackatime and link at least one project before submitting.
+			</p>
 		{:else if hackatimeError}
 			<p class="warn">
 				{hackatimeError}
@@ -328,21 +332,7 @@
 	input[type='url'],
 	textarea,
 	select {
-		background: #1a1a1a;
-		color: #fff;
-		border: 1px solid #444;
-		padding: 0.45rem 0.65rem;
-		font-size: 0.95rem;
-		font-family: inherit;
 		width: 100%;
-		box-sizing: border-box;
-	}
-
-	input:disabled,
-	textarea:disabled,
-	select:disabled {
-		opacity: 0.65;
-		cursor: not-allowed;
 	}
 
 	.hackatime-section {
@@ -358,15 +348,6 @@
 		justify-content: space-between;
 		align-items: center;
 		gap: 0.75rem;
-	}
-
-	.connect-link {
-		font-family: 'Mojangles', sans-serif;
-		text-decoration: none;
-		padding: 0.3rem 0.65rem;
-		border: 1px solid #444;
-		background: #1a1a1a;
-		color: #7fcc19;
 	}
 
 	.hackatime-list {

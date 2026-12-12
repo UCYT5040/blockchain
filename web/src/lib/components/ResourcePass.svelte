@@ -4,6 +4,7 @@
 	import type { PublicResourceWithGroup } from '$lib/server/db/resources';
 	import type { PublicPassSegmentWithOptions, UserPassClaimData } from '$lib/server/db/shop';
 	import type { ShopPassState } from '$lib/server/shop';
+	import Button from './Button.svelte';
 	import TokenIcon from './icons/TokenIcon.svelte';
 
 	let {
@@ -111,9 +112,13 @@
 	<p>No pass segments available yet.</p>
 {:else}
 	<div class="toolbar">
-		<button type="button" onclick={() => scrollByPage(-1)} aria-label="Scroll left">&larr;</button>
-		<button type="button" onclick={() => scrollToProgress('smooth')}>Current</button>
-		<button type="button" onclick={() => scrollByPage(1)} aria-label="Scroll right">&rarr;</button>
+		<Button type="button" size="sm" onclick={() => scrollByPage(-1)} aria-label="Scroll left">
+			&larr;
+		</Button>
+		<Button type="button" size="sm" onclick={() => scrollToProgress('smooth')}>Current</Button>
+		<Button type="button" size="sm" onclick={() => scrollByPage(1)} aria-label="Scroll right">
+			&rarr;
+		</Button>
 	</div>
 
 	<div class="track" bind:this={trackEl}>
@@ -189,23 +194,25 @@
 							{/if}
 						</small>
 					{:else if isUnclaimed}
-						<button
+						<Button
 							type="button"
-							class="action-btn claim-btn"
+							variant="gold"
+							size="sm"
+							fullWidth
 							onclick={() => openClaimModal(segment)}
 						>
 							Claim reward
-						</button>
+						</Button>
 					{:else if isNext}
 						<form action="?/unlockSegment" method="POST" use:enhance class="unlock-form">
 							<input type="hidden" name="segmentId" value={segment.id} />
-							<button type="submit" class="action-btn unlock-btn" disabled={!canAfford}>
+							<Button type="submit" variant="primary" size="sm" fullWidth disabled={!canAfford}>
 								{#if canAfford}
 									Unlock (<TokenIcon /> {segment.tokenCost})
 								{:else}
 									Need {segment.tokenCost} token{segment.tokenCost === 1 ? '' : 's'}
 								{/if}
-							</button>
+							</Button>
 						</form>
 					{:else}
 						<small>Locked</small>
@@ -318,8 +325,8 @@
 			{/if}
 
 			<div class="dialog-actions">
-				<button type="button" onclick={closeClaimModal}>Cancel</button>
-				<button type="submit" disabled={!canSubmitClaim}>Claim</button>
+				<Button type="button" size="sm" onclick={closeClaimModal}>Cancel</Button>
+				<Button type="submit" variant="gold" size="sm" disabled={!canSubmitClaim}>Claim</Button>
 			</div>
 
 			<p>
@@ -341,29 +348,6 @@
 		align-items: center;
 		gap: 0.5rem;
 		margin-bottom: 0.5rem;
-	}
-
-	.toolbar button,
-	.action-btn,
-	.dialog-actions button {
-		background: #1a1a1a;
-		color: #fff;
-		border: 1px solid #444;
-		padding: 0.35rem 0.7rem;
-		cursor: pointer;
-	}
-
-	.toolbar button:hover:not(:disabled),
-	.action-btn:hover:not(:disabled),
-	.dialog-actions button:hover:not(:disabled) {
-		background: #2a2a2a;
-		border-color: #777;
-	}
-
-	.action-btn:disabled,
-	.dialog-actions button:disabled {
-		opacity: 0.55;
-		cursor: not-allowed;
 	}
 
 	.track {
@@ -468,22 +452,6 @@
 
 	.unlock-form {
 		margin: 0;
-	}
-
-	.action-btn {
-		width: 100%;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.3rem;
-	}
-
-	.claim-btn {
-		border-color: #c5c66d;
-	}
-
-	.unlock-btn:not(:disabled) {
-		border-color: #4c99b2;
 	}
 
 	.claimed-note {

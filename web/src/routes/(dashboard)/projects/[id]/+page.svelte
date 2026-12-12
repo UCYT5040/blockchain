@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import PixelButton from '$lib/components/PixelButton.svelte';
+	import Button from '$lib/components/Button.svelte';
 	import PixelWindow from '$lib/components/PixelWindow.svelte';
 	import ProjectFormFields from '$lib/components/ProjectFormFields.svelte';
 	import { formatHours } from '$lib/projects';
@@ -65,9 +65,9 @@
 					{/if}
 				</p>
 				<form method="POST" action="?/switchProjectMode" use:enhance>
-					<PixelButton type="submit" advanced class="compact-button">
+					<Button type="submit" variant="gold">
 						Switch to {data.userIsTrial ? 'Trial' : 'Minecraft'} project
-					</PixelButton>
+					</Button>
 				</form>
 				{#if form?.modeError}
 					<p class="error">{form.modeError}</p>
@@ -113,7 +113,7 @@
 
 				{#if isDraft}
 					<div class="actions">
-						<PixelButton type="submit" class="compact-button">Save Draft</PixelButton>
+						<Button type="submit" variant="primary">Save Draft</Button>
 					</div>
 				{/if}
 			</form>
@@ -143,18 +143,13 @@
 
 			<div class="submit-row">
 				<form method="POST" action="?/submit" use:enhance>
-					<PixelButton
-						type="submit"
-						advanced
-						disabled={!data.submissionCheck.valid}
-						class="compact-button"
-					>
+					<Button type="submit" variant="accent" disabled={!data.submissionCheck.valid}>
 						Submit Project
-					</PixelButton>
+					</Button>
 				</form>
 
 				<form method="POST" action="?/delete" use:enhance>
-					<PixelButton type="submit" class="compact-button">Delete Draft</PixelButton>
+					<Button type="submit" variant="danger">Delete Draft</Button>
 				</form>
 			</div>
 
@@ -285,9 +280,5 @@
 		align-items: center;
 		gap: 0.75rem;
 		margin-top: 0.75rem;
-	}
-
-	:global(.compact-button) {
-		padding: calc(16px + 0.35rem) calc(16px + 0.65rem);
 	}
 </style>

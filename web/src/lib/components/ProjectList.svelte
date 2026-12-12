@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Button from '$lib/components/Button.svelte';
 	import { formatHours } from '$lib/projects';
 	import type { ProjectListEntry } from '$lib/server/projects';
 
@@ -18,7 +19,7 @@
 
 <div class="projects-header">
 	<h3>Your Projects</h3>
-	<a href={resolve('/projects/new')} class="new-project-link">+ New Project</a>
+	<Button href={resolve('/projects/new')} variant="accent">+ New Project</Button>
 </div>
 
 {#if projects.length === 0}
@@ -73,19 +74,6 @@
 
 	.projects-header h3 {
 		margin: 0;
-	}
-
-	.new-project-link {
-		font-family: 'Mojangles', sans-serif;
-		text-decoration: none;
-		padding: 0.35rem 0.75rem;
-		border: 1px solid #444;
-		background: #1a1a1a;
-		color: #7fcc19;
-	}
-
-	.new-project-link:hover {
-		border-color: #7fcc19;
 	}
 
 	.empty-projects {

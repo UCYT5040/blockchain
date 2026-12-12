@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import PixelButton from '$lib/components/PixelButton.svelte';
+	import Button from '$lib/components/Button.svelte';
 	import PixelWindow from '$lib/components/PixelWindow.svelte';
 
 	const { data, form } = $props();
@@ -45,7 +45,7 @@
 						placeholder="1234"
 						required
 					/>
-					<PixelButton type="submit" advanced class="compact-button">Pair Computer</PixelButton>
+					<Button type="submit" variant="accent">Pair Computer</Button>
 				</div>
 			</label>
 		</form>
@@ -90,7 +90,7 @@
 							<td>
 								<form action="?/deleteComputer" method="POST" use:enhance>
 									<input type="hidden" name="computerId" value={computer.id} />
-									<PixelButton type="submit" class="compact-button">Delete</PixelButton>
+									<Button type="submit" size="sm" variant="danger">Delete</Button>
 								</form>
 							</td>
 						</tr>
@@ -115,7 +115,7 @@
 				Prefer entering credentials manually? Generate a Client ID and Master Key below.
 			</p>
 			<form action="?/registerComputer" method="POST" use:enhance>
-				<PixelButton type="submit" class="compact-button">Register New Computer</PixelButton>
+				<Button type="submit">Register New Computer</Button>
 			</form>
 
 			{#if form && form.success && form.action === 'registerComputer'}
@@ -166,14 +166,9 @@
 
 	.input-row input {
 		width: 8rem;
-		background: #1a1a1a;
-		color: #fff;
-		border: 1px solid #444;
-		padding: 0.45rem 0.65rem;
 		font-size: 1.15rem;
 		letter-spacing: 0.2em;
 		text-align: center;
-		box-sizing: border-box;
 	}
 
 	table {
@@ -209,9 +204,5 @@
 
 	.error {
 		color: #ff6b6b;
-	}
-
-	:global(.compact-button) {
-		padding: calc(16px + 0.35rem) calc(16px + 0.65rem);
 	}
 </style>

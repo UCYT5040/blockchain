@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { calculateRecyclePayoutFromTokenWorths, formatTokenAmount } from '$lib/recycling';
 	import type { UserResourceItemWithTokenWorth } from '$lib/server/db/shop';
+	import Button from './Button.svelte';
 	import TokenIcon from './icons/TokenIcon.svelte';
 
 	let {
@@ -92,10 +93,10 @@
 	{#if successMessage}
 		<span class="recycle-success">{successMessage}</span>
 	{/if}
-	<button type="button" class="recycle-btn" disabled={inventory.length === 0} onclick={openDialog}>
+	<Button type="button" size="sm" disabled={inventory.length === 0} onclick={openDialog}>
 		<img src="/icons/cactus.png" alt="" class="cactus-icon" />
 		<span>Recycle</span>
-	</button>
+	</Button>
 </div>
 
 <dialog
@@ -126,10 +127,15 @@
 		<div class="dialog-header">
 			<h4>Recycle Resources</h4>
 			<div class="bulk-actions">
-				<button type="button" onclick={selectAll}>Select all</button>
-				<button type="button" onclick={clearSelection} disabled={selectedEntries.length === 0}>
+				<Button type="button" size="sm" onclick={selectAll}>Select all</Button>
+				<Button
+					type="button"
+					size="sm"
+					onclick={clearSelection}
+					disabled={selectedEntries.length === 0}
+				>
 					Clear
-				</button>
+				</Button>
 			</div>
 		</div>
 
@@ -157,14 +163,15 @@
 						</div>
 
 						<div class="qty-controls">
-							<button
+							<Button
 								type="button"
+								size="sm"
 								aria-label="Decrease {item.resource.name}"
 								disabled={qty <= 0}
 								onclick={() => setQuantity(item.resourceId, item.quantity, qty - 1)}
 							>
 								-
-							</button>
+							</Button>
 							<input
 								type="number"
 								min="0"
@@ -178,21 +185,23 @@
 										Number((e.currentTarget as HTMLInputElement).value)
 									)}
 							/>
-							<button
+							<Button
 								type="button"
+								size="sm"
 								aria-label="Increase {item.resource.name}"
 								disabled={qty >= item.quantity}
 								onclick={() => setQuantity(item.resourceId, item.quantity, qty + 1)}
 							>
 								+
-							</button>
-							<button
+							</Button>
+							<Button
 								type="button"
+								size="sm"
 								disabled={qty >= item.quantity}
 								onclick={() => setQuantity(item.resourceId, item.quantity, item.quantity)}
 							>
 								Max
-							</button>
+							</Button>
 						</div>
 					</div>
 				{/each}
@@ -228,10 +237,10 @@
 		</label>
 
 		<div class="dialog-actions">
-			<button type="button" onclick={closeDialog}>Cancel</button>
-			<button type="submit" class="confirm-btn" disabled={!canSubmit}>
+			<Button type="button" size="sm" onclick={closeDialog}>Cancel</Button>
+			<Button type="submit" variant="primary" size="sm" disabled={!canSubmit}>
 				Recycle (+{payout.grantedTokens} token{payout.grantedTokens === 1 ? '' : 's'})
-			</button>
+			</Button>
 		</div>
 	</form>
 </dialog>
@@ -246,27 +255,6 @@
 	.recycle-success {
 		color: #8fd19e;
 		font-size: 0.9rem;
-	}
-
-	.recycle-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-		background: #1a1a1a;
-		color: #fff;
-		border: 1px solid #444;
-		padding: 0.35rem 0.7rem;
-		cursor: pointer;
-	}
-
-	.recycle-btn:hover:not(:disabled) {
-		background: #2a2a2a;
-		border-color: #777;
-	}
-
-	.recycle-btn:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
 	}
 
 	.cactus-icon {
@@ -305,24 +293,6 @@
 	.bulk-actions {
 		display: flex;
 		gap: 0.4rem;
-	}
-
-	button {
-		background: #1a1a1a;
-		color: #fff;
-		border: 1px solid #444;
-		padding: 0.3rem 0.65rem;
-		cursor: pointer;
-	}
-
-	button:hover:not(:disabled) {
-		background: #2a2a2a;
-		border-color: #777;
-	}
-
-	button:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
 	}
 
 	.resource-list {
@@ -378,9 +348,6 @@
 
 	.qty-controls input {
 		width: 3.5rem;
-		background: #1a1a1a;
-		color: #fff;
-		border: 1px solid #444;
 		padding: 0.25rem 0.35rem;
 		text-align: center;
 	}
@@ -433,9 +400,5 @@
 		display: flex;
 		justify-content: flex-end;
 		gap: 0.5rem;
-	}
-
-	.confirm-btn:not(:disabled) {
-		border-color: #4c99b2;
 	}
 </style>

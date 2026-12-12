@@ -190,18 +190,7 @@
 	}
 
 	.mc-input-label input {
-		background: #1a1a1a;
-		color: #fff;
-		border: 1px solid #444;
-		padding: 0.4rem 0.6rem;
-		font-size: 1rem;
 		width: 100%;
-		box-sizing: border-box;
-	}
-
-	.mc-input-label input:disabled {
-		opacity: 0.55;
-		cursor: not-allowed;
 	}
 
 	.mc-input-label small {

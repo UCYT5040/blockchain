@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { authClient } from '$lib/auth-client';
-	import PixelButton from '$lib/components/PixelButton.svelte';
+	import Button from '$lib/components/Button.svelte';
 	import PixelWindow from '$lib/components/PixelWindow.svelte';
 
 	let { data, form } = $props();
@@ -80,13 +80,13 @@
 
 		<div class="session-actions">
 			{#if !data.account.yswsEligible}
-				<PixelButton disabled={refreshing} onclick={handleRefreshFromHackClub}>
+				<Button variant="primary" disabled={refreshing} onclick={handleRefreshFromHackClub}>
 					{refreshing ? 'Refreshing...' : 'Refresh from Hack Club'}
-				</PixelButton>
+				</Button>
 			{/if}
-			<PixelButton disabled={signingOut} onclick={handleSignOut}>
+			<Button disabled={signingOut} onclick={handleSignOut}>
 				{signingOut ? 'Signing out...' : 'Sign Out'}
-			</PixelButton>
+			</Button>
 		</div>
 	</PixelWindow>
 
@@ -101,25 +101,24 @@
 			<p class="status-note warning">Banned accounts cannot change play mode.</p>
 		{:else}
 			<form method="POST" action="?/setPlayMode" use:enhance class="mode-actions">
-				<PixelButton
+				<Button
 					type="submit"
 					name="mode"
 					value="trial"
-					class={data.account.isTrial ? '' : 'unselected'}
+					variant={data.account.isTrial ? 'primary' : 'default'}
 					disabled={data.account.isTrial}
 				>
 					Trial player
-				</PixelButton>
-				<PixelButton
+				</Button>
+				<Button
 					type="submit"
 					name="mode"
 					value="minecraft"
-					advanced
-					class={!data.account.isTrial ? '' : 'unselected'}
+					variant={!data.account.isTrial ? 'gold' : 'default'}
 					disabled={!data.account.isTrial}
 				>
 					Minecraft player
-				</PixelButton>
+				</Button>
 			</form>
 		{/if}
 
@@ -160,7 +159,7 @@
 						{#if !data.account.banned}
 							<form method="POST" action="?/removeMinecraftAccount" use:enhance>
 								<input type="hidden" name="accountId" value={mc.id} />
-								<PixelButton type="submit" class="compact-button">Remove</PixelButton>
+								<Button type="submit" size="sm" variant="danger">Remove</Button>
 							</form>
 						{/if}
 					</li>
@@ -194,7 +193,7 @@
 								maxlength="16"
 								required
 							/>
-							<PixelButton type="submit" advanced class="compact-button">Add</PixelButton>
+							<Button type="submit" variant="accent">Add</Button>
 						</div>
 					</label>
 					{#if data.account.isTrial}
@@ -236,17 +235,17 @@
 				<p class="status-note warning">Banned accounts cannot modify Hackatime connections.</p>
 			{:else}
 				<div class="session-actions">
-					<a
+					<Button
 						href={resolve(
 							'/api/hackatime/authorize?returnTo=%2Faccount' as '/api/hackatime/authorize'
 						)}
-						class="hackatime-link"
+						variant="accent"
 					>
 						Reconnect Hackatime
-					</a>
+					</Button>
 					<form method="POST" action={resolve('/api/hackatime/disconnect')}>
 						<input type="hidden" name="returnTo" value="/account" />
-						<PixelButton type="submit" class="compact-button">Disconnect</PixelButton>
+						<Button type="submit" variant="danger">Disconnect</Button>
 					</form>
 				</div>
 			{/if}
@@ -257,14 +256,14 @@
 			{#if data.account.banned}
 				<p class="status-note warning">Banned accounts cannot connect Hackatime.</p>
 			{:else}
-				<a
+				<Button
 					href={resolve(
 						'/api/hackatime/authorize?returnTo=%2Faccount' as '/api/hackatime/authorize'
 					)}
-					class="hackatime-link"
+					variant="accent"
 				>
 					Connect Hackatime
-				</a>
+				</Button>
 			{/if}
 		{/if}
 	</PixelWindow>
@@ -395,30 +394,6 @@
 
 	.mc-input-row input {
 		flex: 1;
-		background: #1a1a1a;
-		color: #fff;
-		border: 1px solid #444;
-		padding: 0.45rem 0.65rem;
-		font-size: 1rem;
-		box-sizing: border-box;
-	}
-
-	:global(.compact-button) {
-		padding: calc(16px + 0.35rem) calc(16px + 0.65rem);
-	}
-
-	:global(.unselected) {
-		filter: grayscale(0.5) brightness(0.8);
-	}
-
-	.hackatime-link {
-		font-family: 'Mojangles', sans-serif;
-		text-decoration: none;
-		padding: 0.35rem 0.75rem;
-		border: 1px solid #444;
-		background: #1a1a1a;
-		color: #7fcc19;
-		display: inline-block;
 	}
 
 	.success {
