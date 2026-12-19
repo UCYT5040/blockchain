@@ -21,7 +21,7 @@
 		) {
 			return 'warning';
 		}
-		if (action.startsWith('shop.') || action === 'bounty.completed') return 'accent';
+		if (action.startsWith('shop.') || action.startsWith('bounty.')) return 'accent';
 		return 'default';
 	}
 </script>

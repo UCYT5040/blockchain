@@ -15,10 +15,10 @@
 <h2>Mark Completed</h2>
 
 {#if form?.error}
-	<p>{form.error}</p>
+	<p class="error">{form.error}</p>
 {/if}
 
-<form method="post" use:enhance>
+<form method="post" action="?/markCompleted" use:enhance>
 	<label
 		>Bounty to complete:
 		<select name="bounty" required>
@@ -33,3 +33,47 @@
 	</label>
 	<Button type="submit">Mark as Completed</Button>
 </form>
+
+<h2>Add Bounty</h2>
+
+{#if form?.addError}
+	<p class="error">{form.addError}</p>
+{/if}
+{#if form?.addSuccess}
+	<p class="success">{form.addSuccess}</p>
+{/if}
+
+<form method="post" action="?/addBounty" use:enhance>
+	<label>
+		Name
+		<input type="text" name="name" required />
+	</label>
+	<label>
+		Reward (currency)
+		<input type="number" name="reward" min="1" step="1" required />
+	</label>
+	<label class="textarea-label">
+		Requirements
+		<textarea name="requirements" rows="3" required></textarea>
+	</label>
+	<Button type="submit">Add Bounty</Button>
+</form>
+
+<style>
+	.textarea-label {
+		align-items: flex-start;
+	}
+
+	textarea {
+		min-width: min(24rem, 100%);
+		resize: vertical;
+	}
+
+	.success {
+		color: var(--color-success);
+	}
+
+	.error {
+		color: var(--color-error);
+	}
+</style>

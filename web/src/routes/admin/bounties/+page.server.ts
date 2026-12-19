@@ -1,7 +1,7 @@
 import { requireAdminActor } from '$lib/server/admin';
 import { getBountyBoardData } from '$lib/server/bounty';
 import { logAdminAction } from '$lib/server/db/audit';
-import { claimBounty } from '$lib/server/db/bounties';
+import { claimBounty, createBounty } from '$lib/server/db/bounties';
 import { db } from '$lib/server/db/client';
 import { unlockNextLockedRecipe } from '$lib/server/db/recipes';
 import { users } from '$lib/server/db/schema';
@@ -23,7 +23,7 @@ export const load: PageServerLoad = async () => {
 };
 
 export const actions = {
-	default: async ({ locals, request }) => {
+	markCompleted: async ({ locals, request }) => {
 		const actor = await requireAdminActor(locals);
 		const formData = await request.formData();
 
@@ -112,5 +112,49 @@ export const actions = {
 			}
 			throw error;
 		}
+	},
+	addBounty: async ({ locals, request }) => {
+		const actor = await requireAdminActor(locals);
+		const formData = await request.formData();
+
+		const name = (formData.get('name') as string | null)?.trim();
+		const rewardRaw = (formData.get('reward') as string | null)?.trim();
+		const requirements = (formData.get('requirements') as string | null)?.trim();
+
+		if (!name || !rewardRaw || !requirements) {
+			return fail(400, { addError: 'Name, reward, and requirements are required' });
+		}
+
+		const reward = Number(rewardRaw);
+		if (!Number.isInteger(reward) || reward <= 0) {
+			return fail(400, { addError: 'Reward must be a positive integer' });
+		}
+
+		const created = await db.transaction(async (tx) => {
+			const bounty = await createBounty({ name, reward, requirements }, tx);
+
+			await logAdminAction(
+				{
+					actorUserId: actor.id,
+					targetUserId: null,
+					action: 'bounty.created',
+					summary: `Created bounty "${bounty.name}" (${bounty.reward} currency)`,
+					metadata: {
+						bountyId: bounty.id,
+						bountyName: bounty.name,
+						reward: bounty.reward,
+						requirements: bounty.requirements
+					}
+				},
+				tx
+			);
+
+			return bounty;
+		});
+
+		return {
+			addSuccess: `Added bounty "${created.name}" (${created.reward} currency).`,
+			createdBounty: created
+		};
 	}
 } satisfies Actions;

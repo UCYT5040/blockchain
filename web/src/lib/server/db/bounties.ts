@@ -50,6 +50,32 @@ export async function getBounties(): Promise<BountyWithClaimer[]> {
 	}));
 }
 
+export interface CreateBountyInput {
+	name: string;
+	reward: number;
+	requirements: string;
+}
+
+export async function createBounty(
+	input: CreateBountyInput,
+	executor: DbExecutor = db
+): Promise<typeof bounties.$inferSelect> {
+	if (!Number.isInteger(input.reward) || input.reward <= 0) {
+		throw new Error('reward must be a positive integer');
+	}
+
+	const [created] = await executor
+		.insert(bounties)
+		.values({
+			name: input.name,
+			reward: input.reward,
+			requirements: input.requirements
+		})
+		.returning();
+
+	return created;
+}
+
 export async function claimBounty(
 	bountyId: number,
 	userId: number | null,
