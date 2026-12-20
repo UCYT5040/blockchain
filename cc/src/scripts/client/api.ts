@@ -10,6 +10,7 @@ import {
 	type P2PHandshakePayload,
 	type P2PTicket
 } from 'protocol';
+import { getErrorMessage } from '@shared/error';
 import { SessionManager } from './session';
 import { decryptText } from 'crypto';
 import type { CurrencyListResponse, CurrencyActionResult } from '@common/currency';
@@ -184,7 +185,7 @@ export class ClientAPI {
 										replyToNonce,
 										false,
 										undefined,
-										err instanceof Error ? err.message : String(err),
+										getErrorMessage(err),
 										sessionKey
 									);
 									this.network.sendPacket(resPacket);

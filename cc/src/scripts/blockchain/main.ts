@@ -1,3 +1,4 @@
+import { getErrorMessage } from '@shared/error';
 import { write, writeLine } from '@shared/term';
 import { displayMOTD } from '@shared/motd';
 import { type BlitData } from '@common/prettyText';
@@ -17,7 +18,7 @@ function waitForPromise<T>(promise: Promise<T>, timeoutSeconds = 10): PromiseOut
 		.catch((err) => {
 			outcome = {
 				ok: false,
-				error: err instanceof Error ? err.message : String(err)
+				error: getErrorMessage(err)
 			};
 			done = true;
 		});
@@ -35,7 +36,7 @@ function runApp(): void {
 	try {
 		client = connect();
 	} catch (err) {
-		writeLine(term, err instanceof Error ? err.message : String(err));
+		writeLine(term, getErrorMessage(err));
 		return;
 	}
 

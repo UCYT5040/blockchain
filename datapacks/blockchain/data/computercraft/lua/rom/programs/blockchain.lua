@@ -20,6 +20,25 @@ local function require(file, ...)
     end
 end
 ____modules = {
+["cc.src.shared.error"] = function(...) 
+--[[ Generated with https://github.com/TypeScriptToLua/TypeScriptToLua ]]
+local ____exports = {}
+---
+-- @noSelfInFile
+function ____exports.getErrorMessage(err)
+    if type(err) == "string" then
+        return err
+    end
+    if err and type(err) == "table" and err.message ~= nil then
+        local msg = err.message
+        if type(msg) == "string" then
+            return msg
+        end
+    end
+    return tostring(err)
+end
+return ____exports
+ end,
 ["cc.src.shared.term"] = function(...) 
 --[[ Generated with https://github.com/TypeScriptToLua/TypeScriptToLua ]]
 -- Lua Library inline imports
@@ -604,121 +623,6 @@ do
     end
 end
 
-local function __TS__StringIncludes(self, searchString, position)
-    if not position then
-        position = 1
-    else
-        position = position + 1
-    end
-    local index = string.find(self, searchString, position, true)
-    return index ~= nil
-end
-
-local function __TS__ClassExtends(target, base)
-    target.____super = base
-    local staticMetatable = setmetatable({__index = base}, base)
-    setmetatable(target, staticMetatable)
-    local baseMetatable = getmetatable(base)
-    if baseMetatable then
-        if type(baseMetatable.__index) == "function" then
-            staticMetatable.__index = baseMetatable.__index
-        end
-        if type(baseMetatable.__newindex) == "function" then
-            staticMetatable.__newindex = baseMetatable.__newindex
-        end
-    end
-    setmetatable(target.prototype, base.prototype)
-    if type(base.prototype.__index) == "function" then
-        target.prototype.__index = base.prototype.__index
-    end
-    if type(base.prototype.__newindex) == "function" then
-        target.prototype.__newindex = base.prototype.__newindex
-    end
-    if type(base.prototype.__tostring) == "function" then
-        target.prototype.__tostring = base.prototype.__tostring
-    end
-end
-
-local Error, RangeError, ReferenceError, SyntaxError, TypeError, URIError
-do
-    local function getErrorStack(self, constructor)
-        if debug == nil then
-            return nil
-        end
-        local level = 1
-        while true do
-            local info = debug.getinfo(level, "f")
-            level = level + 1
-            if not info then
-                level = 1
-                break
-            elseif info.func == constructor then
-                break
-            end
-        end
-        if __TS__StringIncludes(_VERSION, "Lua 5.0") then
-            return debug.traceback(("[Level " .. tostring(level)) .. "]")
-        else
-            return debug.traceback(nil, level)
-        end
-    end
-    local function wrapErrorToString(self, getDescription)
-        return function(self)
-            local description = getDescription(self)
-            local caller = debug.getinfo(3, "f")
-            local isClassicLua = __TS__StringIncludes(_VERSION, "Lua 5.0") or _VERSION == "Lua 5.1"
-            if isClassicLua or caller and caller.func ~= error then
-                return description
-            else
-                return (description .. "\n") .. tostring(self.stack)
-            end
-        end
-    end
-    local function initErrorClass(self, Type, name)
-        Type.name = name
-        return setmetatable(
-            Type,
-            {__call = function(____, _self, message) return __TS__New(Type, message) end}
-        )
-    end
-    local ____initErrorClass_1 = initErrorClass
-    local ____class_0 = __TS__Class()
-    ____class_0.name = ""
-    function ____class_0.prototype.____constructor(self, message)
-        if message == nil then
-            message = ""
-        end
-        self.message = message
-        self.name = "Error"
-        self.stack = getErrorStack(nil, self.constructor.new)
-        local metatable = getmetatable(self)
-        if metatable and not metatable.__errorToStringPatched then
-            metatable.__errorToStringPatched = true
-            metatable.__tostring = wrapErrorToString(nil, metatable.__tostring)
-        end
-    end
-    function ____class_0.prototype.__tostring(self)
-        return self.message ~= "" and (self.name .. ": ") .. self.message or self.name
-    end
-    Error = ____initErrorClass_1(nil, ____class_0, "Error")
-    local function createErrorClass(self, name)
-        local ____initErrorClass_3 = initErrorClass
-        local ____class_2 = __TS__Class()
-        ____class_2.name = ____class_2.name
-        __TS__ClassExtends(____class_2, Error)
-        function ____class_2.prototype.____constructor(self, ...)
-            ____class_2.____super.prototype.____constructor(self, ...)
-            self.name = name
-        end
-        return ____initErrorClass_3(nil, ____class_2, name)
-    end
-    RangeError = createErrorClass(nil, "RangeError")
-    ReferenceError = createErrorClass(nil, "ReferenceError")
-    SyntaxError = createErrorClass(nil, "SyntaxError")
-    TypeError = createErrorClass(nil, "TypeError")
-    URIError = createErrorClass(nil, "URIError")
-end
-
 local function __TS__ArrayIncludes(self, searchElement, fromIndex)
     if fromIndex == nil then
         fromIndex = 0
@@ -740,6 +644,8 @@ local function __TS__ArrayIncludes(self, searchElement, fromIndex)
 end
 -- End of Lua Library inline imports
 local ____exports = {}
+local ____error = require("cc.src.shared.error")
+local getErrorMessage = ____error.getErrorMessage
 local ____term = require("cc.src.shared.term")
 local write = ____term.write
 local writeLine = ____term.writeLine
@@ -760,13 +666,10 @@ local function waitForPromise(self, promise, timeoutSeconds)
             done = true
         end
     ):catch(function(____, err)
-        local ____temp_0
-        if __TS__InstanceOf(err, Error) then
-            ____temp_0 = err.message
-        else
-            ____temp_0 = String(nil, err)
-        end
-        outcome = {ok = false, error = ____temp_0}
+        outcome = {
+            ok = false,
+            error = getErrorMessage(err)
+        }
         done = true
     end)
     local deadline = os.clock() + timeoutSeconds
@@ -779,15 +682,11 @@ local function runApp(self)
     local client
     do
         local function ____catch(err)
-            local ____writeLine_3 = writeLine
-            local ____term_2 = term
-            local ____temp_1
-            if __TS__InstanceOf(err, Error) then
-                ____temp_1 = err.message
-            else
-                ____temp_1 = String(nil, err)
-            end
-            ____writeLine_3(nil, ____term_2, ____temp_1)
+            writeLine(
+                nil,
+                term,
+                getErrorMessage(err)
+            )
             return true
         end
         local ____try, ____hasReturned, ____returnValue = pcall(function()
@@ -807,9 +706,9 @@ local function runApp(self)
     local maxAutostart = 25
     local autostartLoaded = false
     local function refreshInitialData(self)
-        local ____self_4 = client:request("motd:get")
-        ____self_4["then"](
-            ____self_4,
+        local ____self_0 = client:request("motd:get")
+        ____self_0["then"](
+            ____self_0,
             function(____, res)
                 local data = res
                 motd = data.motd or nil
@@ -818,9 +717,9 @@ local function runApp(self)
         ):catch(function()
             motdLoaded = true
         end)
-        local ____self_5 = client:listAutostart()
-        ____self_5["then"](
-            ____self_5,
+        local ____self_1 = client:listAutostart()
+        ____self_1["then"](
+            ____self_1,
             function(____, res)
                 autostartIds = res.computerIds or ({})
                 maxAutostart = res.maxComputers or 25
@@ -839,49 +738,49 @@ local function runApp(self)
     end
     local function toggleAutostart(self)
         local currentlyRegistered = isCurrentComputerRegistered(nil)
-        local ____writeLine_8 = writeLine
-        local ____term_7 = term
-        local ____currentlyRegistered_6
+        local ____writeLine_4 = writeLine
+        local ____term_3 = term
+        local ____currentlyRegistered_2
         if currentlyRegistered then
-            ____currentlyRegistered_6 = ("Unregistering computer #" .. tostring(computerId)) .. " from autostart..."
+            ____currentlyRegistered_2 = ("Unregistering computer #" .. tostring(computerId)) .. " from autostart..."
         else
-            ____currentlyRegistered_6 = ("Registering computer #" .. tostring(computerId)) .. " for autostart..."
+            ____currentlyRegistered_2 = ("Registering computer #" .. tostring(computerId)) .. " for autostart..."
         end
-        ____writeLine_8(nil, ____term_7, ____currentlyRegistered_6)
-        local ____waitForPromise_10 = waitForPromise
-        local ____currentlyRegistered_9
+        ____writeLine_4(nil, ____term_3, ____currentlyRegistered_2)
+        local ____waitForPromise_6 = waitForPromise
+        local ____currentlyRegistered_5
         if currentlyRegistered then
-            ____currentlyRegistered_9 = client:unregisterAutostart(computerId)
+            ____currentlyRegistered_5 = client:unregisterAutostart(computerId)
         else
-            ____currentlyRegistered_9 = client:registerAutostart(computerId)
+            ____currentlyRegistered_5 = client:registerAutostart(computerId)
         end
-        local result = ____waitForPromise_10(nil, ____currentlyRegistered_9)
+        local result = ____waitForPromise_6(nil, ____currentlyRegistered_5)
         if result.ok and result.value.success then
             autostartIds = result.value.computerIds
             maxAutostart = result.value.maxComputers
-            local ____writeLine_13 = writeLine
-            local ____term_12 = term
-            local ____currentlyRegistered_11
+            local ____writeLine_9 = writeLine
+            local ____term_8 = term
+            local ____currentlyRegistered_7
             if currentlyRegistered then
-                ____currentlyRegistered_11 = ("Unregistered computer #" .. tostring(computerId)) .. " from autostart."
+                ____currentlyRegistered_7 = ("Unregistered computer #" .. tostring(computerId)) .. " from autostart."
             else
-                ____currentlyRegistered_11 = ("Registered computer #" .. tostring(computerId)) .. " for autostart."
+                ____currentlyRegistered_7 = ("Registered computer #" .. tostring(computerId)) .. " for autostart."
             end
-            ____writeLine_13(nil, ____term_12, ____currentlyRegistered_11)
+            ____writeLine_9(nil, ____term_8, ____currentlyRegistered_7)
         else
-            local ____temp_15
+            local ____temp_11
             if result.error ~= nil then
-                ____temp_15 = result.error
+                ____temp_11 = result.error
             else
-                local ____temp_14
+                local ____temp_10
                 if result.value.error ~= nil then
-                    ____temp_14 = result.value.error
+                    ____temp_10 = result.value.error
                 else
-                    ____temp_14 = "Request failed"
+                    ____temp_10 = "Request failed"
                 end
-                ____temp_15 = ____temp_14
+                ____temp_11 = ____temp_10
             end
-            local errorMsg = ____temp_15
+            local errorMsg = ____temp_11
             writeLine(nil, term, "Error: " .. errorMsg)
         end
         os.sleep(1.5)

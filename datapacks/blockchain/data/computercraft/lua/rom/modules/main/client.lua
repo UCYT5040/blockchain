@@ -20,6 +20,25 @@ local function require(file, ...)
     end
 end
 ____modules = {
+["cc.src.shared.error"] = function(...) 
+--[[ Generated with https://github.com/TypeScriptToLua/TypeScriptToLua ]]
+local ____exports = {}
+---
+-- @noSelfInFile
+function ____exports.getErrorMessage(err)
+    if type(err) == "string" then
+        return err
+    end
+    if err and type(err) == "table" and err.message ~= nil then
+        local msg = err.message
+        if type(msg) == "string" then
+            return msg
+        end
+    end
+    return tostring(err)
+end
+return ____exports
+ end,
 ["cc.src.scripts.client.session"] = function(...) 
 --[[ Generated with https://github.com/TypeScriptToLua/TypeScriptToLua ]]
 -- Lua Library inline imports
@@ -1204,6 +1223,8 @@ local ____protocol = require("protocol")
 local NetworkAdapter = ____protocol.NetworkAdapter
 local ProtocolEngine = ____protocol.ProtocolEngine
 local PacketCategory = ____protocol.PacketCategory
+local ____error = require("cc.src.shared.error")
+local getErrorMessage = ____error.getErrorMessage
 local ____session = require("cc.src.scripts.client.session")
 local SessionManager = ____session.SessionManager
 local ____crypto = require("crypto")
@@ -1325,9 +1346,9 @@ function ClientAPI.prototype.listen(self)
                             local reqData = self.protocol:unpackPayload(packet, sessionKey)
                             if reqData and self.p2pRequestHandler then
                                 local replyToNonce = packet.header.nonce
-                                local ____self_3 = __TS__Promise.resolve(self.p2pRequestHandler(src, reqData.action, reqData.params or ({})))
-                                ____self_3["then"](
-                                    ____self_3,
+                                local ____self_0 = __TS__Promise.resolve(self.p2pRequestHandler(src, reqData.action, reqData.params or ({})))
+                                ____self_0["then"](
+                                    ____self_0,
                                     function(____, result)
                                         local resPacket = self.protocol:createResponsePacket(
                                             src,
@@ -1340,21 +1361,12 @@ function ClientAPI.prototype.listen(self)
                                         self.network:sendPacket(resPacket)
                                     end
                                 ):catch(function(____, err)
-                                    local ____self_1 = self.protocol
-                                    local ____self_1_createResponsePacket_2 = ____self_1.createResponsePacket
-                                    local ____temp_0
-                                    if __TS__InstanceOf(err, Error) then
-                                        ____temp_0 = err.message
-                                    else
-                                        ____temp_0 = String(nil, err)
-                                    end
-                                    local resPacket = ____self_1_createResponsePacket_2(
-                                        ____self_1,
+                                    local resPacket = self.protocol:createResponsePacket(
                                         src,
                                         replyToNonce,
                                         false,
                                         nil,
-                                        ____temp_0,
+                                        getErrorMessage(err),
                                         sessionKey
                                     )
                                     self.network:sendPacket(resPacket)
@@ -1383,9 +1395,9 @@ function ClientAPI.prototype.request(self, action, params)
     if params == nil then
         params = {}
     end
-    local ____temp_4 = self.protocol:createRequestPacket(self.serverId, action, params, self.masterKey)
-    local packet = ____temp_4.packet
-    local nonce = ____temp_4.nonce
+    local ____temp_1 = self.protocol:createRequestPacket(self.serverId, action, params, self.masterKey)
+    local packet = ____temp_1.packet
+    local nonce = ____temp_1.nonce
     self.network:sendPacket(packet)
     return __TS__New(
         __TS__Promise,
@@ -1415,9 +1427,9 @@ function ClientAPI.prototype.requestP2P(self, peerId, action, params)
         if not sessionKey then
             sessionKey = __TS__Await(self:establishP2PSession(peerId))
         end
-        local ____temp_5 = self.protocol:createRequestPacket(peerId, action, params, sessionKey)
-        local packet = ____temp_5.packet
-        local nonce = ____temp_5.nonce
+        local ____temp_2 = self.protocol:createRequestPacket(peerId, action, params, sessionKey)
+        local packet = ____temp_2.packet
+        local nonce = ____temp_2.nonce
         self.network:sendPacket(packet)
         return ____awaiter_resolve(
             nil,
@@ -1448,13 +1460,13 @@ function ClientAPI.prototype.sendP2P(self, peerId, content)
         if not sessionKey then
             sessionKey = __TS__Await(self:establishP2PSession(peerId))
         end
-        local ____temp_6
+        local ____temp_3
         if type(content) == "string" then
-            ____temp_6 = {contentType = "text", content = content}
+            ____temp_3 = {contentType = "text", content = content}
         else
-            ____temp_6 = content
+            ____temp_3 = content
         end
-        local payload = ____temp_6
+        local payload = ____temp_3
         local packet = self.protocol:createDataPacket(peerId, payload, sessionKey)
         self.network:sendPacket(packet)
     end)
