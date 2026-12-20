@@ -367,10 +367,11 @@ return ____exports
 ["cc.src.scripts.blockchain.main"] = function(...) 
 --[[ Generated with https://github.com/TypeScriptToLua/TypeScriptToLua ]]
 -- Lua Library inline imports
-local function __TS__New(target, ...)
-    local instance = setmetatable({}, target.prototype)
-    instance:____constructor(...)
-    return instance
+local function __TS__Class(self)
+    local c = {prototype = {}}
+    c.prototype.__index = c.prototype
+    c.prototype.constructor = c
+    return c
 end
 
 local __TS__Symbol, Symbol
@@ -391,6 +392,184 @@ do
     }
 end
 
+local __TS__Iterator
+do
+    local function iteratorGeneratorStep(self)
+        local co = self.____coroutine
+        local status, value = coroutine.resume(co)
+        if not status then
+            error(value, 0)
+        end
+        if coroutine.status(co) == "dead" then
+            return
+        end
+        return true, value
+    end
+    local function iteratorIteratorStep(self)
+        local result = self:next()
+        if result.done then
+            return
+        end
+        return true, result.value
+    end
+    local function iteratorStringStep(self, index)
+        index = index + 1
+        if index > #self then
+            return
+        end
+        return index, string.sub(self, index, index)
+    end
+    function __TS__Iterator(iterable)
+        if type(iterable) == "string" then
+            return iteratorStringStep, iterable, 0
+        elseif iterable.____coroutine ~= nil then
+            return iteratorGeneratorStep, iterable
+        elseif iterable[Symbol.iterator] then
+            local iterator = iterable[Symbol.iterator](iterable)
+            return iteratorIteratorStep, iterator
+        else
+            return ipairs(iterable)
+        end
+    end
+end
+
+local Set
+do
+    Set = __TS__Class()
+    Set.name = "Set"
+    function Set.prototype.____constructor(self, values)
+        self[Symbol.toStringTag] = "Set"
+        self.size = 0
+        self.nextKey = {}
+        self.previousKey = {}
+        if values == nil then
+            return
+        end
+        local iterable = values
+        if iterable[Symbol.iterator] then
+            local iterator = iterable[Symbol.iterator](iterable)
+            while true do
+                local result = iterator:next()
+                if result.done then
+                    break
+                end
+                self:add(result.value)
+            end
+        else
+            local array = values
+            for ____, value in ipairs(array) do
+                self:add(value)
+            end
+        end
+    end
+    function Set.prototype.add(self, value)
+        local isNewValue = not self:has(value)
+        if isNewValue then
+            self.size = self.size + 1
+        end
+        if self.firstKey == nil then
+            self.firstKey = value
+            self.lastKey = value
+        elseif isNewValue then
+            self.nextKey[self.lastKey] = value
+            self.previousKey[value] = self.lastKey
+            self.lastKey = value
+        end
+        return self
+    end
+    function Set.prototype.clear(self)
+        self.nextKey = {}
+        self.previousKey = {}
+        self.firstKey = nil
+        self.lastKey = nil
+        self.size = 0
+    end
+    function Set.prototype.delete(self, value)
+        local contains = self:has(value)
+        if contains then
+            self.size = self.size - 1
+            local next = self.nextKey[value]
+            local previous = self.previousKey[value]
+            if next ~= nil and previous ~= nil then
+                self.nextKey[previous] = next
+                self.previousKey[next] = previous
+            elseif next ~= nil then
+                self.firstKey = next
+                self.previousKey[next] = nil
+            elseif previous ~= nil then
+                self.lastKey = previous
+                self.nextKey[previous] = nil
+            else
+                self.firstKey = nil
+                self.lastKey = nil
+            end
+            self.nextKey[value] = nil
+            self.previousKey[value] = nil
+        end
+        return contains
+    end
+    function Set.prototype.forEach(self, callback)
+        for ____, key in __TS__Iterator(self:keys()) do
+            callback(nil, key, key, self)
+        end
+    end
+    function Set.prototype.has(self, value)
+        return self.nextKey[value] ~= nil or self.lastKey == value
+    end
+    Set.prototype[Symbol.iterator] = function(self)
+        return self:values()
+    end
+    function Set.prototype.entries(self)
+        local nextKey = self.nextKey
+        local key = self.firstKey
+        return {
+            [Symbol.iterator] = function(self)
+                return self
+            end,
+            next = function(self)
+                local result = {done = not key, value = {key, key}}
+                key = nextKey[key]
+                return result
+            end
+        }
+    end
+    function Set.prototype.keys(self)
+        local nextKey = self.nextKey
+        local key = self.firstKey
+        return {
+            [Symbol.iterator] = function(self)
+                return self
+            end,
+            next = function(self)
+                local result = {done = not key, value = key}
+                key = nextKey[key]
+                return result
+            end
+        }
+    end
+    function Set.prototype.values(self)
+        local nextKey = self.nextKey
+        local key = self.firstKey
+        return {
+            [Symbol.iterator] = function(self)
+                return self
+            end,
+            next = function(self)
+                local result = {done = not key, value = key}
+                key = nextKey[key]
+                return result
+            end
+        }
+    end
+    Set[Symbol.species] = Set
+end
+
+local function __TS__New(target, ...)
+    local instance = setmetatable({}, target.prototype)
+    instance:____constructor(...)
+    return instance
+end
+
 local function __TS__InstanceOf(obj, classTbl)
     if type(classTbl) ~= "table" then
         error("Right-hand side of 'instanceof' is not an object", 0)
@@ -408,13 +587,6 @@ local function __TS__InstanceOf(obj, classTbl)
         end
     end
     return false
-end
-
-local function __TS__Class(self)
-    local c = {prototype = {}}
-    c.prototype.__index = c.prototype
-    c.prototype.constructor = c
-    return c
 end
 
 local __TS__Unpack = table.unpack or unpack
@@ -642,6 +814,71 @@ local function __TS__ArrayIncludes(self, searchElement, fromIndex)
     end
     return false
 end
+
+local function __TS__NumberIsFinite(value)
+    return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
+end
+
+local function __TS__StringStartsWith(self, searchString, position)
+    if position == nil or position < 0 then
+        position = 0
+    end
+    return string.sub(self, position + 1, #searchString + position) == searchString
+end
+
+local function __TS__StringSubstring(self, start, ____end)
+    if ____end ~= ____end then
+        ____end = 0
+    end
+    if ____end ~= nil and start > ____end then
+        start, ____end = ____end, start
+    end
+    if start >= 0 then
+        start = start + 1
+    else
+        start = 1
+    end
+    if ____end ~= nil and ____end < 0 then
+        ____end = 0
+    end
+    return string.sub(self, start, ____end)
+end
+
+local function __TS__ArraySlice(self, first, last)
+    local len = #self
+    first = first or 0
+    if first < 0 then
+        first = len + first
+        if first < 0 then
+            first = 0
+        end
+    else
+        if first > len then
+            first = len
+        end
+    end
+    last = last or len
+    if last < 0 then
+        last = len + last
+        if last < 0 then
+            last = 0
+        end
+    else
+        if last > len then
+            last = len
+        end
+    end
+    local out = {}
+    first = first + 1
+    last = last + 1
+    local n = 1
+    while first < last do
+        out[n] = self[first]
+        first = first + 1
+        n = n + 1
+    end
+    return out
+end
 -- End of Lua Library inline imports
 local ____exports = {}
 local ____error = require("cc.src.shared.error")
@@ -653,6 +890,21 @@ local ____motd = require("cc.src.shared.motd")
 local displayMOTD = ____motd.displayMOTD
 local ____client = require("client")
 local connect = ____client.connect
+local rawArgs = {...}
+local ____temp_0
+if #rawArgs == 1 and rawArgs[1] == "cc.src.scripts.blockchain.main" then
+    ____temp_0 = {}
+else
+    ____temp_0 = rawArgs
+end
+local cliArgs = ____temp_0
+local STRING_PARAM_KEYS = __TS__New(Set, {
+    "toClientId",
+    "fromClientId",
+    "transactionId",
+    "clientId",
+    "note"
+})
 local function waitForPromise(self, promise, timeoutSeconds)
     if timeoutSeconds == nil then
         timeoutSeconds = 10
@@ -706,9 +958,9 @@ local function runApp(self)
     local maxAutostart = 25
     local autostartLoaded = false
     local function refreshInitialData(self)
-        local ____self_0 = client:request("motd:get")
-        ____self_0["then"](
-            ____self_0,
+        local ____self_1 = client:request("motd:get")
+        ____self_1["then"](
+            ____self_1,
             function(____, res)
                 local data = res
                 motd = data.motd or nil
@@ -717,9 +969,9 @@ local function runApp(self)
         ):catch(function()
             motdLoaded = true
         end)
-        local ____self_1 = client:listAutostart()
-        ____self_1["then"](
-            ____self_1,
+        local ____self_2 = client:listAutostart()
+        ____self_2["then"](
+            ____self_2,
             function(____, res)
                 autostartIds = res.computerIds or ({})
                 maxAutostart = res.maxComputers or 25
@@ -738,49 +990,49 @@ local function runApp(self)
     end
     local function toggleAutostart(self)
         local currentlyRegistered = isCurrentComputerRegistered(nil)
-        local ____writeLine_4 = writeLine
-        local ____term_3 = term
-        local ____currentlyRegistered_2
+        local ____writeLine_5 = writeLine
+        local ____term_4 = term
+        local ____currentlyRegistered_3
         if currentlyRegistered then
-            ____currentlyRegistered_2 = ("Unregistering computer #" .. tostring(computerId)) .. " from autostart..."
+            ____currentlyRegistered_3 = ("Unregistering computer #" .. tostring(computerId)) .. " from autostart..."
         else
-            ____currentlyRegistered_2 = ("Registering computer #" .. tostring(computerId)) .. " for autostart..."
+            ____currentlyRegistered_3 = ("Registering computer #" .. tostring(computerId)) .. " for autostart..."
         end
-        ____writeLine_4(nil, ____term_3, ____currentlyRegistered_2)
-        local ____waitForPromise_6 = waitForPromise
-        local ____currentlyRegistered_5
+        ____writeLine_5(nil, ____term_4, ____currentlyRegistered_3)
+        local ____waitForPromise_7 = waitForPromise
+        local ____currentlyRegistered_6
         if currentlyRegistered then
-            ____currentlyRegistered_5 = client:unregisterAutostart(computerId)
+            ____currentlyRegistered_6 = client:unregisterAutostart(computerId)
         else
-            ____currentlyRegistered_5 = client:registerAutostart(computerId)
+            ____currentlyRegistered_6 = client:registerAutostart(computerId)
         end
-        local result = ____waitForPromise_6(nil, ____currentlyRegistered_5)
+        local result = ____waitForPromise_7(nil, ____currentlyRegistered_6)
         if result.ok and result.value.success then
             autostartIds = result.value.computerIds
             maxAutostart = result.value.maxComputers
-            local ____writeLine_9 = writeLine
-            local ____term_8 = term
-            local ____currentlyRegistered_7
+            local ____writeLine_10 = writeLine
+            local ____term_9 = term
+            local ____currentlyRegistered_8
             if currentlyRegistered then
-                ____currentlyRegistered_7 = ("Unregistered computer #" .. tostring(computerId)) .. " from autostart."
+                ____currentlyRegistered_8 = ("Unregistered computer #" .. tostring(computerId)) .. " from autostart."
             else
-                ____currentlyRegistered_7 = ("Registered computer #" .. tostring(computerId)) .. " for autostart."
+                ____currentlyRegistered_8 = ("Registered computer #" .. tostring(computerId)) .. " for autostart."
             end
-            ____writeLine_9(nil, ____term_8, ____currentlyRegistered_7)
+            ____writeLine_10(nil, ____term_9, ____currentlyRegistered_8)
         else
-            local ____temp_11
+            local ____temp_12
             if result.error ~= nil then
-                ____temp_11 = result.error
+                ____temp_12 = result.error
             else
-                local ____temp_10
+                local ____temp_11
                 if result.value.error ~= nil then
-                    ____temp_10 = result.value.error
+                    ____temp_11 = result.value.error
                 else
-                    ____temp_10 = "Request failed"
+                    ____temp_11 = "Request failed"
                 end
-                ____temp_11 = ____temp_10
+                ____temp_12 = ____temp_11
             end
-            local errorMsg = ____temp_11
+            local errorMsg = ____temp_12
             writeLine(nil, term, "Error: " .. errorMsg)
         end
         os.sleep(1.5)
@@ -831,7 +1083,234 @@ local function runApp(self)
         mainUI
     )
 end
-runApp(nil)
+local function printUsage(self)
+    writeLine(nil, term, "Usage:")
+    writeLine(nil, term, "  blockchain                    Open registration & autostart UI")
+    writeLine(nil, term, "  blockchain curl [opts] <action> [key=val ...]")
+    writeLine(nil, term, "  blockchain help               Show this help")
+end
+local function printCurlUsage(self)
+    writeLine(nil, term, "Usage: blockchain curl [options] <action> [key=val ...]")
+    writeLine(nil, term, "Options:")
+    writeLine(nil, term, "  -p, --p2p <peerId>    Send P2P RPC to peerId instead of SERVER")
+    writeLine(nil, term, "  -d, --data <json>     JSON object payload for params")
+    writeLine(nil, term, "  -w, --password <pw>   Unlock password (skips prompt)")
+    writeLine(nil, term, "  -t, --timeout <sec>   Response timeout in seconds (default: 10)")
+    writeLine(nil, term, "  -j, --json            Print compact JSON output")
+    writeLine(nil, term, "  -h, --help            Show this help")
+    writeLine(nil, term, "Params:")
+    writeLine(nil, term, "  key=val               String/number/boolean param")
+    writeLine(nil, term, "  key:=jsonVal          JSON-parsed param")
+    writeLine(nil, term, "  {...}                 Inline JSON object merged into params")
+end
+local function parseJsonObject(self, raw)
+    local parsed = textutils.unserialiseJSON(raw)
+    if type(parsed) ~= "table" or parsed == nil then
+        return nil
+    end
+    return parsed
+end
+local function mergeParams(self, target, source)
+    for key in pairs(source) do
+        target[key] = source[key]
+    end
+end
+local function parsePlainValue(self, key, val)
+    if STRING_PARAM_KEYS:has(key) then
+        return val
+    end
+    if val == "true" then
+        return true
+    end
+    if val == "false" then
+        return false
+    end
+    if val ~= "" then
+        local num = tonumber(val)
+        if num ~= nil then
+            return num
+        end
+    end
+    return val
+end
+local function parseCurlArgs(self, args)
+    local parsed = {timeoutSeconds = 10, asJson = false, params = {}}
+    local i = 0
+    while i < #args do
+        local arg = args[i + 1]
+        if arg == "-h" or arg == "--help" then
+            parsed.help = true
+            return parsed
+        elseif arg == "-j" or arg == "--json" then
+            parsed.asJson = true
+        elseif arg == "-p" or arg == "--p2p" then
+            local val = args[i + 1 + 1]
+            if val == nil then
+                printError("Missing value for " .. arg)
+                return nil
+            end
+            parsed.peerId = val
+            i = i + 1
+        elseif arg == "-d" or arg == "--data" then
+            local val = args[i + 1 + 1]
+            if val == nil then
+                printError("Missing value for " .. arg)
+                return nil
+            end
+            local obj = parseJsonObject(nil, val)
+            if not obj then
+                printError("Invalid JSON object for " .. arg)
+                return nil
+            end
+            mergeParams(nil, parsed.params, obj)
+            i = i + 1
+        elseif arg == "-w" or arg == "--password" then
+            local val = args[i + 1 + 1]
+            if val == nil then
+                printError("Missing value for " .. arg)
+                return nil
+            end
+            parsed.password = val
+            i = i + 1
+        elseif arg == "-t" or arg == "--timeout" then
+            local val = args[i + 1 + 1]
+            if val == nil then
+                printError("Missing value for " .. arg)
+                return nil
+            end
+            local num = tonumber(val)
+            if num == nil or num <= 0 or not __TS__NumberIsFinite(num) then
+                printError("Invalid timeout value: " .. val)
+                return nil
+            end
+            parsed.timeoutSeconds = num
+            i = i + 1
+        elseif __TS__StringStartsWith(arg, "-") then
+            printError("Unknown option: " .. arg)
+            return nil
+        elseif parsed.action == nil then
+            parsed.action = arg
+        elseif __TS__StringStartsWith(arg, "{") then
+            local obj = parseJsonObject(nil, arg)
+            if not obj then
+                printError("Invalid JSON object param: " .. arg)
+                return nil
+            end
+            mergeParams(nil, parsed.params, obj)
+        else
+            local jsonSepIndex = (string.find(arg, ":=", nil, true) or 0) - 1
+            local plainSepIndex = (string.find(arg, "=", nil, true) or 0) - 1
+            if jsonSepIndex > 0 and (plainSepIndex == -1 or jsonSepIndex < plainSepIndex) then
+                local key = __TS__StringSubstring(arg, 0, jsonSepIndex)
+                local jsonVal = __TS__StringSubstring(arg, jsonSepIndex + 2)
+                local value = textutils.unserialiseJSON(jsonVal)
+                if value == nil and jsonVal ~= "null" then
+                    printError((("Invalid JSON value for param \"" .. key) .. "\": ") .. jsonVal)
+                    return nil
+                end
+                parsed.params[key] = value
+            elseif plainSepIndex > 0 then
+                local key = __TS__StringSubstring(arg, 0, plainSepIndex)
+                local val = __TS__StringSubstring(arg, plainSepIndex + 1)
+                parsed.params[key] = parsePlainValue(nil, key, val)
+            else
+                printError("Unexpected argument: " .. arg)
+                return nil
+            end
+        end
+        i = i + 1
+    end
+    return parsed
+end
+local function runCurl(self, args)
+    local parsed = parseCurlArgs(nil, args)
+    if not parsed then
+        printCurlUsage(nil)
+        return
+    end
+    if parsed.help then
+        printCurlUsage(nil)
+        return
+    end
+    if not parsed.action then
+        printError("Missing action.")
+        printCurlUsage(nil)
+        return
+    end
+    local client
+    do
+        local function ____catch(err)
+            printError(getErrorMessage(err))
+            return true
+        end
+        local ____try, ____hasReturned, ____returnValue = pcall(function()
+            local ____connect_14 = connect
+            local ____temp_13
+            if parsed.password ~= nil then
+                ____temp_13 = {password = parsed.password, allowRegister = false}
+            else
+                ____temp_13 = nil
+            end
+            client = ____connect_14(____temp_13)
+        end)
+        if not ____try then
+            ____hasReturned, ____returnValue = ____catch(____hasReturned)
+        end
+        if ____hasReturned then
+            return ____returnValue
+        end
+    end
+    local action = parsed.action
+    local peerId = parsed.peerId
+    local params = parsed.params
+    local timeoutSeconds = parsed.timeoutSeconds
+    local outcome = {ok = false, error = "Request timed out"}
+    parallel.waitForAny(
+        function() return client:listen() end,
+        function()
+            local ____peerId_15
+            if peerId then
+                ____peerId_15 = client:requestP2P(peerId, action, params)
+            else
+                ____peerId_15 = client:request(action, params)
+            end
+            local promise = ____peerId_15
+            outcome = waitForPromise(nil, promise, timeoutSeconds)
+        end
+    )
+    local finalOutcome = outcome
+    if finalOutcome.error ~= nil then
+        printError("Error: " .. finalOutcome.error)
+        return
+    end
+    local ____parsed_asJson_17
+    if parsed.asJson then
+        ____parsed_asJson_17 = textutils.serialiseJSON(finalOutcome.value)
+    else
+        local ____temp_16
+        if type(finalOutcome.value) == "string" then
+            ____temp_16 = finalOutcome.value
+        else
+            ____temp_16 = textutils.serialise(finalOutcome.value)
+        end
+        ____parsed_asJson_17 = ____temp_16
+    end
+    local output = ____parsed_asJson_17
+    textutils.pagedPrint(output)
+end
+if #cliArgs == 0 then
+    runApp(nil)
+elseif cliArgs[1] == "curl" then
+    runCurl(
+        nil,
+        __TS__ArraySlice(cliArgs, 1)
+    )
+elseif cliArgs[1] == "help" or cliArgs[1] == "--help" or cliArgs[1] == "-h" then
+    printUsage(nil)
+else
+    printError("Unknown command: " .. cliArgs[1])
+    printUsage(nil)
+end
 return ____exports
  end,
 ["cc.src.shared.const"] = function(...) 
