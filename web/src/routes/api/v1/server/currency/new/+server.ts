@@ -44,10 +44,11 @@ export const POST: RequestHandler = async ({ request }) => {
 
 	// Determine whether this transaction is authorized
 	const isAuthorized = fromClientId === createdBy;
+	const transactionId = generateTransactionId();
 
 	if (isAuthorized) {
 		const result = await processCurrency({
-			transactionId: generateTransactionId(),
+			transactionId,
 			note: note ?? '',
 			fromId: fromOwner,
 			toId: toOwner,
@@ -59,7 +60,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		return json(result);
 	} else {
 		await createCurrency({
-			transactionId: generateTransactionId(),
+			transactionId,
 			note: note ?? '',
 			fromUserId: fromOwner,
 			toUserId: toOwner,
@@ -70,5 +71,5 @@ export const POST: RequestHandler = async ({ request }) => {
 		});
 	}
 
-	return json({ success: true });
+	return json({ success: true, transactionId });
 };

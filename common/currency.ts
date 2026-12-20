@@ -47,6 +47,7 @@ export interface ProcessCurrencyRequest {
 export type ProcessCurrencyResult =
 	| {
 			success: true;
+			transactionId?: string;
 	  }
 	| {
 			success: false;
@@ -55,6 +56,7 @@ export type ProcessCurrencyResult =
 
 export interface CurrencySuccessResponse {
 	success: true;
+	transactionId?: string;
 }
 
 export interface CurrencyErrorResponse {

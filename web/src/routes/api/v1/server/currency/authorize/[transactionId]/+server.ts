@@ -48,5 +48,5 @@ export const POST: RequestHandler = async ({ params, request }) => {
 	// Update currency
 	await authorizeCurrencyById(transaction.id);
 
-	return json({ success: true });
+	return json({ success: true, transactionId: transaction.transactionId });
 };

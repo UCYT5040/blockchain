@@ -116,7 +116,7 @@ export async function processCurrency(currency: Currency): Promise<ProcessCurren
 				});
 		});
 
-		return { success: true };
+		return { success: true, transactionId: currency.transactionId };
 	} catch (error) {
 		if (error instanceof CurrencyTransactionError) {
 			return { success: false, error: error.message };
