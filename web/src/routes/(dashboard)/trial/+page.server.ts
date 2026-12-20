@@ -47,6 +47,6 @@ export const actions = {
 
 		await setUserTrialStatus(user.id, false);
 
-		throw redirect(303, '/account');
+		throw redirect(303, '/home');
 	}
 } satisfies Actions;

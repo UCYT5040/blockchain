@@ -9,7 +9,7 @@ import {
 import { getHackatimeConnection } from '$lib/server/db/projects';
 import { getUserBySlackID, setUserTrialStatus, type UserData } from '$lib/server/db/users';
 import { isHackatimeConfigured } from '$lib/server/hackatime';
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 async function getAuthenticatedUser(locals: App.Locals): Promise<UserData | null> {
@@ -160,6 +160,6 @@ export const actions = {
 
 		await setUserTrialStatus(user.id, mode === 'trial');
 
-		return { playModeUpdated: true };
+		throw redirect(303, '/home');
 	}
 } satisfies Actions;
