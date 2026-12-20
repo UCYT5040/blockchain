@@ -9,6 +9,23 @@ if (fs.existsSync(envPath)) {
 
 const scriptsDir = path.join(__dirname, 'src', 'scripts');
 const distDir = path.join(__dirname, 'dist');
+const datapackRomDir = path.join(
+	__dirname,
+	'..',
+	'datapacks',
+	'blockchain',
+	'data',
+	'computercraft',
+	'lua',
+	'rom'
+);
+
+const romTargets = {
+	client: path.join(datapackRomDir, 'modules', 'main', 'client.lua'),
+	crypto: path.join(datapackRomDir, 'modules', 'main', 'crypto.lua'),
+	protocol: path.join(datapackRomDir, 'modules', 'main', 'protocol.lua'),
+	blockchain: path.join(datapackRomDir, 'programs', 'blockchain.lua')
+};
 
 if (!fs.existsSync(distDir)) {
 	fs.mkdirSync(distDir, { recursive: true });
@@ -68,7 +85,9 @@ for (const scriptName of toBuild) {
 	try {
 		let tstlScript;
 		try {
-			tstlScript = require.resolve('@jackmacwindows/typescript-to-lua/dist/tstl.js', { paths: [__dirname] });
+			tstlScript = require.resolve('@jackmacwindows/typescript-to-lua/dist/tstl.js', {
+				paths: [__dirname]
+			});
 		} catch {
 			try {
 				tstlScript = require.resolve('typescript-to-lua/dist/tstl.js', { paths: [__dirname] });
@@ -111,6 +130,12 @@ for (const scriptName of toBuild) {
 		}
 
 		console.log(`✓ Built dist/${scriptName}.lua`);
+		const romDest = romTargets[scriptName];
+		if (romDest) {
+			fs.mkdirSync(path.dirname(romDest), { recursive: true });
+			fs.copyFileSync(outFile, romDest);
+			console.log(`✓ Synced ${path.relative(path.join(__dirname, '..'), romDest)}`);
+		}
 	} catch (err) {
 		console.error(`✕ Failed to build ${scriptName}: ${err instanceof Error ? err.message : err}`);
 		process.exitCode = 1;
