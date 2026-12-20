@@ -1,3 +1,8 @@
+FROM python:3-alpine AS datapack
+WORKDIR /src
+COPY datapacks/blockchain .
+RUN mkdir -p /datapacks && python3 -m zipfile -c /datapacks/blockchain.zip pack.mcmeta data
+
 # Forge 1.20.1 requires Java 17 (:latest uses Java 21+, which breaks Forge 47.x)
 FROM itzg/minecraft-server:java17
 
@@ -10,13 +15,8 @@ FROM itzg/minecraft-server:java17
 COPY --chown=1000:1000 ["BlockChain 1.0.0.mrpack", "/modpacks/BlockChain-1.0.0.mrpack"]
 RUN chmod 755 /modpacks && chmod 644 /modpacks/BlockChain-1.0.0.mrpack
 
-COPY --chown=1000:1000 datapacks/blockchain /tmp/blockchain-datapack
-RUN mkdir -p /datapacks && \
-    jar -cMf /datapacks/blockchain.zip -C /tmp/blockchain-datapack . && \
-    rm -rf /tmp/blockchain-datapack && \
-    chown -R 1000:1000 /datapacks && \
-    chmod 755 /datapacks && \
-    chmod 644 /datapacks/blockchain.zip
+COPY --from=datapack --chown=1000:1000 /datapacks/blockchain.zip /datapacks/blockchain.zip
+RUN chmod 755 /datapacks && chmod 644 /datapacks/blockchain.zip
 
 ENV EULA=TRUE
 ENV TYPE=MODRINTH
