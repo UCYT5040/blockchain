@@ -10,7 +10,7 @@ See all [Guides](/docs/guides):
 
 - [Quickstart](/docs/guides/quickstart): Join the server, connect your computer to BCP, and set up Hackatime.
 - [Trial Player Guide](/docs/guides/trial): Get started in the CraftOS-PC simulator without Minecraft and earn 6 hours to unlock it.
-- [TypeScript Guide](/docs/guides/typescript): Write ComputerCraft programs in TypeScript using TypeScriptToLua.
+- Starter guides: [Lua](https://github.com/UCYT5040/blockchain-lua-starter), [TypeScript](https://github.com/UCYT5040/blockchain-ts-starter), [MoonScript](https://github.com/UCYT5040/blockchain-moonscript-starter)
 
 ## APIs
 

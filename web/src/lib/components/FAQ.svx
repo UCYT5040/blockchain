@@ -79,7 +79,7 @@ Lua directly runs on ComputerCraft, so it's a great option.
 
 Technically, you could use any language that can be transpiled to Lua.
 
-TypeScript is officially supported. See our [TypeScript guide](/docs/guides/typescript) to get started.
+We have starter guides for [Lua](https://github.com/UCYT5040/blockchain-lua-starter), [TypeScript](https://github.com/UCYT5040/blockchain-ts-starter), and [MoonScript](https://github.com/UCYT5040/blockchain-moonscript-starter).
 </details>
 
 <details>
