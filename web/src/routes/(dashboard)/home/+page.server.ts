@@ -1,3 +1,4 @@
+import { getMinecraftAccountsByUserId } from '$lib/server/db/minecraft';
 import { getProjectsByUserId } from '$lib/server/db/projects';
 import { getUserBySlackID } from '$lib/server/db/users';
 import {
@@ -19,9 +20,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		return error(401, 'Unauthorized');
 	}
 
-	const [allProjects, hackatime] = await Promise.all([
+	const [allProjects, hackatime, minecraftAccounts] = await Promise.all([
 		getProjectsByUserId(user.id),
-		getHackatimeStateForUser(user.id)
+		getHackatimeStateForUser(user.id),
+		getMinecraftAccountsByUserId(user.id)
 	]);
 
 	const secondsByName = buildHackatimeSecondsMap(hackatime.projects);
@@ -34,6 +36,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		projects,
 		tokens: user.tokens,
 		userIsTrial: user.isTrial,
+		hasMinecraftAccount: minecraftAccounts.length > 0,
 		hackatimeConfigured: hackatime.configured,
 		hackatimeConnected: hackatime.connected,
 		hackatimeError: hackatime.error,

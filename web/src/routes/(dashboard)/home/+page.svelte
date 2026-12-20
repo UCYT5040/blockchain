@@ -24,6 +24,21 @@
 		<p class="error">{data.oauthError}</p>
 	{/if}
 
+	{#if !data.userIsTrial && !data.hasMinecraftAccount}
+		<PixelWindow advanced class="mc-warning-banner" role="alert">
+			<div class="banner-row">
+				<div class="warning-copy">
+					<h3 class="warn-title">No Minecraft Account Connected</h3>
+					<p class="warn">
+						Connect your Minecraft username on your Account page to get whitelisted and join the
+						server.
+					</p>
+				</div>
+				<Button href={resolve('/account')} variant="gold">Add Minecraft Account</Button>
+			</div>
+		</PixelWindow>
+	{/if}
+
 	{#if data.hackatimeConfigured && !data.hackatimeConnected}
 		<PixelWindow class="hackatime-banner">
 			<div class="banner-row">
@@ -90,6 +105,17 @@
 
 	.note {
 		color: var(--color-muted);
+		margin: 0;
+	}
+
+	.warning-copy {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+	}
+
+	.warn-title {
+		color: var(--color-warning);
 		margin: 0;
 	}
 
