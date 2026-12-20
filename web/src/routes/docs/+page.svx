@@ -4,6 +4,14 @@
 
 # BlockChain Docs
 
+## Guides
+
+See all [Guides](/docs/guides):
+
+- [Quickstart](/docs/guides/quickstart): Join the server, connect your computer to BCP, and set up Hackatime.
+- [Trial Player Guide](/docs/guides/trial): Get started in the CraftOS-PC simulator without Minecraft and earn 6 hours to unlock it.
+- [TypeScript Guide](/docs/guides/typescript): Write ComputerCraft programs in TypeScript using TypeScriptToLua.
+
 ## APIs
 
 All computers on the server come pre-equipped with three APIs (plus the `blockchain` command for computer registration and UI):
