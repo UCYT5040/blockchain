@@ -2,18 +2,19 @@
 	import { resolve } from '$app/paths';
 	import PixelWindow from '$lib/components/PixelWindow.svelte';
 	import FAQ from '$lib/components/FAQ.svx';
+	import Button from '$lib/components/Button.svelte';
 </script>
 
 <img src="/flag-orpheus-top.svg" alt="Orpheus holding the Hack Club flag" class="flag" />
 
-<PixelWindow class="sponsor">
+<div class="sponsor">
 	<p class="sponsor-line">
 		Sponsored by <a href="https://hackclub.enterprise.slack.com/team/U08LEHUPSCR">Brendan</a>
 	</p>
 	<p class="sponsor-line">
 		Organized by <a href="https://hackclub.enterprise.slack.com/team/U0921E013H7">Jeremiah</a>
 	</p>
-</PixelWindow>
+</div>
 
 <header>
 	<h1 class="title">BlockChain</h1>
@@ -28,43 +29,30 @@
 			<a href="https://hackclub.enterprise.slack.com/team/U0921E013H7">Jeremiah</a></span
 		>
 	</small>
-	<nav>
-		<a href="#faq">FAQ</a>
-		<a href={resolve('/auth')}>Get started</a>
-		<a href={resolve('/docs')}>Docs</a>
-	</nav>
 </header>
 
 <main>
 	<section id="how-it-works">
-		<h2>How it works</h2>
-		<PixelWindow class="step">
-			<h3 class="step-title">
-				<img src="/images/1-blob.gif" alt="Step 1" class="step-img" />
-				Create cool programs
-			</h3>
-			<video autoplay loop muted playsinline>
-				<source
-					src="https://cdn.hackclub.com/01a23e74-7db2-7901-a95c-67f114c3ee11/computercraft_demo.mp4"
-					type="video/mp4"
-				/>
-			</video>
-		</PixelWindow>
-		<PixelWindow class="step">
-			<h3 class="step-title">
-				<img src="/images/2-blob.gif" alt="Step 2" class="step-img" />
-				Track your time
-			</h3>
-			<p>Track your time</p>
-			<p>Use your regular code editor with Hackatime.</p>
-			<p>Drag and drop your programs into Minecraft to run them!</p>
-		</PixelWindow>
-		<PixelWindow class="step">
-			<h3 class="step-title">
-				<img src="/images/3-blob.gif" alt="Step 3" class="step-img" />
-				Get prizes
-			</h3>
-		</PixelWindow>
+		<picture class="how-it-works-picture">
+			<source media="(max-width: 768px)" srcset="/images/how-it-works-mobile.webp" />
+			<img
+				src="/images/how-it-works.webp"
+				alt="How it works: 1. Join Minecraft (blockchain.hackclub.com), 2. Create programs, 3. Get prizes"
+				class="how-it-works-graphic"
+			/>
+		</picture>
+	</section>
+	<div class="cta">
+		<Button href="/docs" variant="default">Read the docs</Button>
+		<Button href="/auth" variant="gold">Get started</Button>
+	</div>
+	<section class="demo">
+		<video autoplay loop muted playsinline>
+			<source
+				src="https://cdn.hackclub.com/01a23e74-7db2-7901-a95c-67f114c3ee11/computercraft_demo.mp4"
+				type="video/mp4"
+			/>
+		</video>
 	</section>
 	<section id="faq">
 		<h2>FAQ</h2>
@@ -77,42 +65,48 @@
 		text-align: center;
 	}
 
-	nav {
+	.demo {
 		display: flex;
 		justify-content: center;
-		gap: 4em;
+		width: 100%;
+		margin: 2.5rem 0 1.5rem;
+	}
+
+	video {
+		width: min(760px, 85%);
+		max-width: 100%;
+		height: auto;
+		display: block;
 	}
 
 	#how-it-works {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 4em;
+		gap: 1.5rem;
 		width: 100%;
+		margin: 2rem 0 3rem;
 	}
 
-	:global(.step) {
-		width: 80%;
+	.how-it-works-picture {
+		display: contents;
+	}
+
+	.how-it-works-graphic {
+		width: min(1260px, 94%);
+		height: auto;
+		display: block;
+	}
+
+	.cta {
+		display: flex;
+		justify-content: center;
+		gap: 1rem;
+		margin-bottom: 4rem;
 	}
 
 	#faq {
 		margin-left: 10%;
-	}
-
-	.step-img {
-		width: 1.5em;
-		height: 1.5em;
-	}
-
-	.step-title {
-		display: flex;
-		align-items: center;
-		gap: 1em;
-		font-size: 1.8em;
-	}
-
-	video {
-		max-width: 60%;
 	}
 
 	.flag {
@@ -122,7 +116,7 @@
 		width: 8rem;
 	}
 
-	:global(.pixel-window.sponsor) {
+	.sponsor {
 		position: absolute;
 		top: 1.5rem;
 		right: 2rem;
@@ -141,7 +135,7 @@
 	}
 
 	@media (max-width: 768px) {
-		:global(.pixel-window.sponsor) {
+		.sponsor {
 			display: none;
 		}
 
@@ -159,6 +153,14 @@
 
 		.flag {
 			width: 6rem;
+		}
+
+		#how-it-works {
+			margin: 1rem 0 2rem;
+		}
+
+		.how-it-works-graphic {
+			width: min(480px, 94%);
 		}
 	}
 </style>
