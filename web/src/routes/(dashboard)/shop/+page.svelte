@@ -8,12 +8,16 @@
 	import RecipePass from '$lib/components/RecipePass.svelte';
 	import ResourcePass from '$lib/components/ResourcePass.svelte';
 	import ResourceRecycle from '$lib/components/ResourceRecycle.svelte';
+	import SpeechBubble from '$lib/components/SpeechBubble.svelte';
 	import TourSpotlight from '$lib/components/TourSpotlight.svelte';
 	import WanderingTrader from '$lib/components/WanderingTrader.svelte';
+	import type { PublicPassSegmentWithOptions } from '$lib/server/db/shop';
 
 	let { data, form } = $props();
 
-	let tokens = $derived(data?.tokens ?? 0);
+	let realTokens = $derived(data?.tokens ?? 0);
+	let fakeTokens = $state<number | null>(null);
+	let displayedTokens = $derived(fakeTokens ?? realTokens);
 	let inventory = $derived(data?.inventory ?? []);
 	let crafts = $derived(data?.crafts ?? []);
 
@@ -21,6 +25,137 @@
 	let traderHovered = $state(false);
 	let traderOpen = $state(false);
 	let craftingOpen = $state(false);
+
+	let traderClickCount = $state(0);
+	let traderAngry = $state(false);
+	let traderHurtTick = $state(0);
+	let traderMessage = $state('');
+	let bubbleVisible = $state(false);
+	let bubbleKey = $state(0);
+	let bubbleTimeout: ReturnType<typeof setTimeout> | null = null;
+	let drainRaf: number | null = null;
+	let wasTraderOpen = false;
+
+	const TRADER_CLICK_LINES = [
+		'What?',
+		'Hrmm!',
+		'Hey!',
+		'Stop it!',
+		'Ouch...',
+		'Fine... have it your way',
+		"Now you've done it."
+	];
+
+	function pickRandom(pool: string[]): string {
+		return pool[Math.floor(Math.random() * pool.length)];
+	}
+
+	function showTraderMessage(message: string) {
+		if (bubbleTimeout !== null) {
+			clearTimeout(bubbleTimeout);
+		}
+		traderMessage = message;
+		bubbleVisible = true;
+		bubbleKey += 1;
+		bubbleTimeout = setTimeout(() => {
+			bubbleVisible = false;
+			bubbleTimeout = null;
+		}, 5000);
+	}
+
+	function pickOpenMessage(): string {
+		if (traderAngry) return "Now you've done it.";
+
+		const pool = ['Howdy!', 'Hi', 'Hola', 'Hrmm', 'Got any tokens?'];
+		if (realTokens >= 1) {
+			pool.push("You've got tokens to spend!", "Tokens! I'll take those!");
+		}
+		if (realTokens === 1) {
+			pool.push('Nice, you got a token.');
+		}
+		if ((data.pass?.claims ?? []).some((c) => c.segmentId !== null && c.claimedAt === null)) {
+			pool.push("Hey, you've got unclaimed rewards!");
+		}
+		return pickRandom(pool);
+	}
+
+	function handleSegmentUnlock(segment: PublicPassSegmentWithOptions) {
+		if (traderAngry) return;
+		if (segment.options.length > 1) {
+			showTraderMessage("Take your pick. You can't have both!");
+		}
+	}
+
+	function handleSegmentClaim(info: {
+		segment: PublicPassSegmentWithOptions;
+		option: PublicPassSegmentWithOptions['options'][number] | null;
+	}) {
+		if (traderAngry) return;
+		const pool = ['Shiny!', 'Worth every token', "What're you gonna do with that?"];
+		if (info.option?.kind === 'tokens') {
+			pool.push('Ooh, a token. I want it!');
+		}
+		showTraderMessage(pickRandom(pool));
+	}
+
+	function startTokenDrain() {
+		if (drainRaf !== null) {
+			cancelAnimationFrame(drainRaf);
+			drainRaf = null;
+		}
+		const startVal = fakeTokens ?? realTokens;
+		const targetVal = -99999;
+
+		if (
+			typeof window !== 'undefined' &&
+			window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+		) {
+			fakeTokens = targetVal;
+			return;
+		}
+
+		const duration = 2200;
+		const startTime = performance.now();
+
+		function step(now: number) {
+			const progress = Math.min(1, (now - startTime) / duration);
+			const eased = Math.pow(progress, 2.4);
+			fakeTokens = Math.round(startVal + (targetVal - startVal) * eased);
+			if (progress < 1) {
+				drainRaf = requestAnimationFrame(step);
+			} else {
+				fakeTokens = targetVal;
+				drainRaf = null;
+			}
+		}
+
+		drainRaf = requestAnimationFrame(step);
+	}
+
+	function handleTraderClick() {
+		traderClickCount += 1;
+		traderHurtTick += 1;
+		const lineIndex = Math.min(traderClickCount - 1, TRADER_CLICK_LINES.length - 1);
+		if (traderClickCount === 6 && !traderAngry) {
+			traderAngry = true;
+			startTokenDrain();
+		}
+		showTraderMessage(TRADER_CLICK_LINES[lineIndex]);
+	}
+
+	$effect(() => {
+		if (traderOpen && !wasTraderOpen) {
+			showTraderMessage(pickOpenMessage());
+		}
+		wasTraderOpen = traderOpen;
+	});
+
+	$effect(() => {
+		return () => {
+			if (bubbleTimeout !== null) clearTimeout(bubbleTimeout);
+			if (drainRaf !== null) cancelAnimationFrame(drainRaf);
+		};
+	});
 
 	let tourOpen = $state(false);
 	let tourStep = $state(0);
@@ -134,7 +269,7 @@
 		<h3>Your Inventory</h3>
 		<ResourceRecycle {inventory} recycleError={form?.recycleError} />
 	</div>
-	<p>You have <TokenIcon /><strong>{tokens}</strong></p>
+	<p>You have <TokenIcon /><strong>{displayedTokens}</strong></p>
 	{#if inventory.length === 0}
 		<p class="empty-inventory">No resources yet. Unlock segments in the resource pass below.</p>
 	{:else}
@@ -170,15 +305,40 @@
 	{/if}
 </Dialog>
 
-<Dialog bind:open={traderOpen} size="lg" scrollable={true}>
-	<h3>Wandering Trader</h3>
-	<p>Progress the resource pass by spending <TokenIcon /> tokens.</p>
-	<p>Resources can be used to craft recipes (AKA prizes)!</p>
+<Dialog bind:open={traderOpen} size="lg" scrollable={true} class="trader-dialog">
+	<div class="trader-dialog-header">
+		<h3>Wandering Trader</h3>
+		<span class="token-balance" class:angry={traderAngry} aria-label="Token balance">
+			<TokenIcon />
+			<span>{displayedTokens}</span>
+		</span>
+	</div>
+	<div class="trader-hero">
+		<button
+			type="button"
+			class="trader-portrait-btn"
+			aria-label="Talk to Wandering Trader"
+			onclick={handleTraderClick}
+		>
+			{#if traderOpen}
+				<WanderingTrader angry={traderAngry} hurtTick={traderHurtTick} />
+			{/if}
+		</button>
+		<div class="trader-speech-slot">
+			<SpeechBubble text={traderMessage} visible={bubbleVisible} triggerKey={bubbleKey} />
+		</div>
+	</div>
+	<div class="trader-intro">
+		<p>Progress the resource pass by spending <TokenIcon /> tokens.</p>
+		<p>Resources can be used to craft recipes (AKA prizes)!</p>
+	</div>
 	{#if data.pass}
 		<ResourcePass
 			pass={data.pass}
 			publicResources={data.publicResources}
 			passError={form?.passError}
+			onunlock={handleSegmentUnlock}
+			onclaim={handleSegmentClaim}
 		/>
 	{/if}
 </Dialog>
@@ -209,9 +369,9 @@
 					?
 				</button>
 			</div>
-			<span class="token-balance" aria-label="Token balance">
+			<span class="token-balance" class:angry={traderAngry} aria-label="Token balance">
 				<TokenIcon />
-				<span>{tokens}</span>
+				<span>{displayedTokens}</span>
 			</span>
 		</div>
 		<div class="shop-content">
@@ -229,7 +389,7 @@
 				onclick={() => (traderOpen = true)}
 			>
 				<div class="img-wrapper">
-					<WanderingTrader hovered={traderHovered} />
+					<WanderingTrader hovered={traderHovered} angry={traderAngry} />
 				</div>
 				<span>Wandering Trader</span>
 			</button>
@@ -310,6 +470,10 @@
 		font-family: 'Mojangles', sans-serif;
 	}
 
+	.token-balance.angry {
+		color: var(--color-error);
+	}
+
 	h2 {
 		margin: 0;
 	}
@@ -363,6 +527,63 @@
 
 	.crafts-heading {
 		margin: 1.25rem 0 0.5rem;
+	}
+
+	.trader-dialog-header {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	.trader-dialog-header h3 {
+		margin: 0;
+	}
+
+	.trader-hero {
+		display: flex;
+		align-items: center;
+		gap: 1.25rem;
+		min-height: 7.5rem;
+		margin: 0.75rem 0;
+	}
+
+	.trader-portrait-btn {
+		width: 7.5rem;
+		height: 7.5rem;
+		flex-shrink: 0;
+		padding: 0;
+		border: none;
+		background: none;
+		cursor: pointer;
+		display: block;
+	}
+
+	.trader-portrait-btn:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	.trader-portrait-btn:active {
+		transform: scale(0.96);
+	}
+
+	.trader-speech-slot {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		align-items: center;
+	}
+
+	.trader-intro {
+		margin-bottom: 1rem;
+	}
+
+	.trader-intro p {
+		margin: 0.25rem 0;
+		color: var(--color-muted);
+		font-size: 0.9rem;
 	}
 
 	.crafts-list {

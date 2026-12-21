@@ -11,11 +11,18 @@
 	let {
 		pass,
 		publicResources,
-		passError = null
+		passError = null,
+		onunlock,
+		onclaim
 	}: {
 		pass: ShopPassState;
 		publicResources: PublicResourceWithGroup[];
 		passError?: string | null;
+		onunlock?: (segment: PublicPassSegmentWithOptions) => void;
+		onclaim?: (info: {
+			segment: PublicPassSegmentWithOptions;
+			option: PublicPassSegmentWithOptions['options'][number] | null;
+		}) => void;
 	} = $props();
 
 	let trackEl: HTMLDivElement | undefined = $state();
@@ -205,7 +212,19 @@
 							Claim reward
 						</Button>
 					{:else if isNext}
-						<form action="?/unlockSegment" method="POST" use:enhance class="unlock-form">
+						<form
+							action="?/unlockSegment"
+							method="POST"
+							use:enhance={() => {
+								return async ({ result, update }) => {
+									await update();
+									if (result.type === 'success') {
+										onunlock?.(segment);
+									}
+								};
+							}}
+							class="unlock-form"
+						>
 							<input type="hidden" name="segmentId" value={segment.id} />
 							<Button type="submit" variant="primary" size="sm" fullWidth disabled={!canAfford}>
 								{#if canAfford}
@@ -237,10 +256,15 @@
 			action="?/claimSegment"
 			method="POST"
 			use:enhance={() => {
+				const claimedSegment = activeSegment;
+				const claimedOption = selectedOption ?? claimedSegment?.options[0] ?? null;
 				return async ({ result, update }) => {
 					await update();
 					if (result.type === 'success') {
 						closeClaimModal();
+						if (claimedSegment) {
+							onclaim?.({ segment: claimedSegment, option: claimedOption });
+						}
 					}
 				};
 			}}

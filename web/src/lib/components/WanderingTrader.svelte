@@ -1,11 +1,19 @@
 <script lang="ts">
 	interface Props {
 		hovered?: boolean;
+		angry?: boolean;
+		hurtTick?: number;
 		class?: string;
 		label?: string;
 	}
 
-	let { hovered, class: className = '', label = 'Wandering Trader' }: Props = $props();
+	let {
+		hovered,
+		angry = false,
+		hurtTick = 0,
+		class: className = '',
+		label = 'Wandering Trader'
+	}: Props = $props();
 
 	const COLS = 5;
 	const ROWS = 4;
@@ -22,11 +30,30 @@
 	let targetYaw = 4;
 	let targetPitch = 1;
 	let tiltFrame = $state(0);
+	let hurting = $state(false);
+
+	$effect(() => {
+		if (hurtTick <= 0) return;
+		const reducedMotion =
+			typeof window !== 'undefined' &&
+			window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+		if (reducedMotion) return;
+
+		hurting = true;
+		const timeout = window.setTimeout(() => {
+			hurting = false;
+		}, 180);
+
+		return () => {
+			window.clearTimeout(timeout);
+		};
+	});
 
 	$effect(() => {
 		const handlePointerMove = (event: PointerEvent) => {
 			if (!el) return;
 			const rect = el.getBoundingClientRect();
+			if (rect.width === 0 && rect.height === 0) return;
 			const cx = rect.left + rect.width / 2;
 			const cy = rect.top + rect.height / 2;
 			const dx = event.clientX - cx;
@@ -100,7 +127,7 @@
 	bind:this={el}
 	role="img"
 	aria-label={label}
-	class={`trader-sprite${className ? ` ${className}` : ''}`}
+	class={`trader-sprite${angry ? ' angry' : ''}${hurting ? ' hurting' : ''}${className ? ` ${className}` : ''}`}
 	style:background-position={bgPos}
 	onpointerenter={() => (internalHovered = true)}
 	onpointerleave={() => (internalHovered = false)}
@@ -113,5 +140,39 @@
 		background-image: url('/icons/wandering_trader_sheet.png');
 		background-size: 500% 400%;
 		background-repeat: no-repeat;
+	}
+
+	.trader-sprite.angry {
+		filter: sepia(1) saturate(6.5) hue-rotate(-38deg) brightness(0.95)
+			drop-shadow(0 0 6px rgba(255, 70, 70, 0.45));
+	}
+
+	.trader-sprite.hurting {
+		filter: sepia(1) saturate(7) hue-rotate(-40deg) brightness(1.05);
+		animation: trader-hurt 180ms ease-out;
+	}
+
+	@keyframes trader-hurt {
+		0% {
+			transform: translateX(0);
+		}
+		25% {
+			transform: translateX(-4px) rotate(-3deg);
+		}
+		55% {
+			transform: translateX(4px) rotate(3deg);
+		}
+		80% {
+			transform: translateX(-2px) rotate(-1deg);
+		}
+		100% {
+			transform: translateX(0);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.trader-sprite.hurting {
+			animation: none;
+		}
 	}
 </style>
