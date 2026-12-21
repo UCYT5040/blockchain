@@ -79,7 +79,7 @@
 	let liveAnnouncement = $derived(
 		open && currentStep
 			? `Step ${clampedStep + 1} of ${steps.length}: ${currentStep.title}.${
-					requiresTargetClick ? ' Click the highlighted element to continue.' : ''
+					requiresTargetClick ? ' Interact to continue.' : ''
 				}`
 			: ''
 	);
@@ -333,6 +333,13 @@
 		pointerDownOnScrim = false;
 	}
 
+	function handleConfirmDialogClose() {
+		if (open) {
+			syncHostAndTopLayer(true);
+			tick().then(() => cardEl?.focus({ preventScroll: true }));
+		}
+	}
+
 	function isEditableElement(target: EventTarget | null): boolean {
 		if (!(target instanceof HTMLElement)) return false;
 		const tag = target.tagName;
@@ -506,13 +513,23 @@
 			subtree: true
 		});
 
-		const handlePointerUp = () => {
+		const handlePointerDownCapture = (event: PointerEvent) => {
+			if (!(event.target instanceof Element && event.target.closest('.scrim-panel'))) {
+				pointerDownOnScrim = false;
+			}
+		};
+
+		const handlePointerCancel = () => {
 			pointerDownOnScrim = false;
 		};
 
 		window.addEventListener('resize', scheduleUpdate, { passive: true });
 		window.addEventListener('scroll', scheduleUpdate, { capture: true, passive: true });
-		window.addEventListener('pointerup', handlePointerUp, { passive: true });
+		window.addEventListener('pointerdown', handlePointerDownCapture, {
+			capture: true,
+			passive: true
+		});
+		window.addEventListener('pointercancel', handlePointerCancel, { passive: true });
 
 		return () => {
 			if (rafId !== null) {
@@ -522,7 +539,8 @@
 			resizeObserver?.disconnect();
 			window.removeEventListener('resize', scheduleUpdate);
 			window.removeEventListener('scroll', scheduleUpdate, { capture: true });
-			window.removeEventListener('pointerup', handlePointerUp);
+			window.removeEventListener('pointerdown', handlePointerDownCapture, { capture: true });
+			window.removeEventListener('pointercancel', handlePointerCancel);
 			if (clickTargetEl) {
 				clickTargetEl.removeEventListener('click', handleTargetClick, { capture: true });
 			}
@@ -697,7 +715,7 @@
 				</span>
 				<div class="nav-right">
 					{#if requiresTargetClick}
-						<span class="tour-action-hint">Click highlighted item</span>
+						<span class="tour-action-hint">Interact with the highlighted item</span>
 					{:else}
 						<Button type="button" size="sm" variant="primary" onclick={advanceStep}>
 							{isLast ? 'Done' : 'Next \u2192'}
@@ -717,7 +735,12 @@
 	</div>
 {/if}
 
-<Dialog bind:open={confirmExitOpen} size="sm" class="tour-confirm-dialog">
+<Dialog
+	bind:open={confirmExitOpen}
+	size="sm"
+	class="tour-confirm-dialog"
+	onclose={handleConfirmDialogClose}
+>
 	<h4>Exit tour?</h4>
 	<p class="confirm-text">Are you sure you want to exit the tour?</p>
 	<div class="dialog-actions">

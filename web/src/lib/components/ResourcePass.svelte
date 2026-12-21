@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import type { PublicResourceWithGroup } from '$lib/server/db/resources';
 	import type { PublicPassSegmentWithOptions, UserPassClaimData } from '$lib/server/db/shop';
 	import type { ShopPassState } from '$lib/server/shop';
@@ -12,12 +12,14 @@
 		pass,
 		publicResources,
 		passError = null,
+		forceScrollStart = false,
 		onunlock,
 		onclaim
 	}: {
 		pass: ShopPassState;
 		publicResources: PublicResourceWithGroup[];
 		passError?: string | null;
+		forceScrollStart?: boolean;
 		onunlock?: (segment: PublicPassSegmentWithOptions) => void;
 		onclaim?: (info: {
 			segment: PublicPassSegmentWithOptions;
@@ -108,7 +110,35 @@
 	}
 
 	onMount(() => {
-		scrollToProgress('auto');
+		if (forceScrollStart) {
+			trackEl?.scrollTo({ left: 0, behavior: 'instant' });
+		} else {
+			scrollToProgress('auto');
+		}
+	});
+
+	$effect(() => {
+		if (!forceScrollStart || !trackEl) return;
+		const el = trackEl;
+		el.scrollTo({ left: 0, behavior: 'instant' });
+		let rafId: number | null = null;
+		let cancelled = false;
+		tick().then(() => {
+			if (cancelled) return;
+			el.scrollTo({ left: 0, behavior: 'instant' });
+			rafId = window.requestAnimationFrame(() => {
+				rafId = null;
+				if (!cancelled) {
+					el.scrollTo({ left: 0, behavior: 'instant' });
+				}
+			});
+		});
+		return () => {
+			cancelled = true;
+			if (rafId !== null) {
+				window.cancelAnimationFrame(rafId);
+			}
+		};
 	});
 </script>
 

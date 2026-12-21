@@ -223,7 +223,10 @@
 			title: 'Unlock segments',
 			description: 'Each segment costs 1 token, and unlocks a new resource.',
 			target: '.track .segment:nth-child(1)',
-			placement: 'bottom'
+			placement: 'left',
+			onenter: () => {
+				document.querySelector<HTMLElement>('.track')?.scrollTo({ left: 0, behavior: 'instant' });
+			}
 		},
 		{
 			title: 'Complete the resource pass',
@@ -337,6 +340,7 @@
 			pass={data.pass}
 			publicResources={data.publicResources}
 			passError={form?.passError}
+			forceScrollStart={tourOpen && traderOpen}
 			onunlock={handleSegmentUnlock}
 			onclaim={handleSegmentClaim}
 		/>
