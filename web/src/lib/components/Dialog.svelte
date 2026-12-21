@@ -22,6 +22,7 @@
 	}: Props = $props();
 
 	let dialogEl: HTMLDialogElement | undefined = $state();
+	let pointerDownOnBackdrop = false;
 
 	$effect(() => {
 		if (!dialogEl) return;
@@ -36,14 +37,29 @@
 		open = false;
 		onclose?.();
 	}
+
+	function handlePointerDown(event: PointerEvent) {
+		pointerDownOnBackdrop = event.target === dialogEl;
+	}
+
+	function handleClick(event: MouseEvent) {
+		if (pointerDownOnBackdrop && event.target === dialogEl) {
+			dialogEl?.close();
+		}
+		pointerDownOnBackdrop = false;
+	}
 </script>
 
 <dialog
 	bind:this={dialogEl}
 	onclose={handleClose}
+	onpointerdown={handlePointerDown}
+	onclick={handleClick}
 	class={`dialog dialog-${size}${scrollable ? ' dialog-scrollable' : ''}${className ? ` ${className}` : ''}`}
 >
-	{@render children()}
+	<div class="dialog-body">
+		{@render children()}
+	</div>
 </dialog>
 
 <style>
@@ -51,8 +67,13 @@
 		background: var(--surface-bg);
 		color: #fff;
 		border: 1px solid var(--surface-border-strong);
-		padding: 1.25rem;
+		padding: 0;
 		width: calc(100% - 2rem);
+		box-sizing: border-box;
+	}
+
+	.dialog-body {
+		padding: 1.25rem;
 		box-sizing: border-box;
 	}
 
@@ -68,7 +89,7 @@
 		max-width: 42rem;
 	}
 
-	.dialog-scrollable {
+	.dialog-scrollable .dialog-body {
 		max-height: 85vh;
 		overflow-y: auto;
 	}

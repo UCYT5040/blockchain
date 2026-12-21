@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Badge from '$lib/components/Badge.svelte';
+	import Dialog from '$lib/components/Dialog.svelte';
 	import TokenIcon from '$lib/components/icons/TokenIcon.svelte';
 	import PixelWindow from '$lib/components/PixelWindow.svelte';
 	import RecipeCrafting from '$lib/components/RecipeCrafting.svelte';
@@ -13,66 +14,86 @@
 	let tokens = $derived(data?.tokens ?? 0);
 	let inventory = $derived(data?.inventory ?? []);
 	let crafts = $derived(data?.crafts ?? []);
+
+	let inventoryOpen = $state(false);
+	let craftingOpen = $state(false);
 </script>
+
+<Dialog bind:open={inventoryOpen} size="lg" scrollable={true}>
+	<div class="inventory-header">
+		<h3>Your inventory</h3>
+		<ResourceRecycle {inventory} recycleError={form?.recycleError} />
+	</div>
+	<p>You have <TokenIcon /><strong>{tokens}</strong></p>
+	{#if inventory.length === 0}
+		<p class="empty-inventory">No resources yet. Unlock segments in the resource pass below.</p>
+	{:else}
+		<div class="inventory-grid">
+			{#each inventory as item (item.resourceId)}
+				<div class="inventory-item surface">
+					{#if item.resource.image}
+						<img src={item.resource.image} alt={item.resource.name} />
+					{/if}
+					<div>
+						<span>{item.quantity}x {item.resource.name}</span>
+						<small>({item.resource.group.rarity})</small>
+					</div>
+				</div>
+			{/each}
+		</div>
+	{/if}
+
+	{#if crafts.length > 0}
+		<h4 class="crafts-heading">Crafted prizes</h4>
+		<div class="crafts-list">
+			{#each crafts as craft (craft.id)}
+				<div class="craft-item surface">
+					{#if craft.image}
+						<img src={craft.image} alt={craft.item} />
+					{/if}
+					<span class="craft-name">{craft.item}</span>
+					<Badge>{craft.status}</Badge>
+					<small class="craft-date">{new Date(craft.createdAt).toLocaleDateString()}</small>
+				</div>
+			{/each}
+		</div>
+	{/if}
+</Dialog>
+
+<Dialog bind:open={craftingOpen} size="lg" scrollable={true}>
+	<h3>Crafting Table</h3>
+	<RecipeCrafting
+		unlockedRecipes={data.recipes.unlocked}
+		{inventory}
+		publicResources={data.publicResources}
+		publicResourceGroups={data.publicResourceGroups}
+		craftError={form?.craftError}
+	/>
+</Dialog>
 
 <main>
 	<h2>Shop</h2>
-	<PixelWindow>
-		<div class="inventory-header">
-			<h3>Your inventory</h3>
-			<ResourceRecycle {inventory} recycleError={form?.recycleError} />
-		</div>
-		<p>You have <TokenIcon /><strong>{tokens}</strong></p>
-		{#if inventory.length === 0}
-			<p class="empty-inventory">No resources yet. Unlock segments in the resource pass below.</p>
-		{:else}
-			<div class="inventory-grid">
-				{#each inventory as item (item.resourceId)}
-					<div class="inventory-item surface">
-						{#if item.resource.image}
-							<img src={item.resource.image} alt={item.resource.name} />
-						{/if}
-						<div>
-							<span>{item.quantity}x {item.resource.name}</span>
-							<small>({item.resource.group.rarity})</small>
-						</div>
-					</div>
-				{/each}
+	<PixelWindow class="shop-window">
+		<button class="shop-app" onclick={() => (inventoryOpen = true)}>
+			<div class="img-wrapper">
+				<img alt="Chest" class="still-img" src="/icons/chest.png" />
+				<img alt="Chest" class="hover-img" src="/icons/chest.gif" />
 			</div>
-		{/if}
-
-		{#if crafts.length > 0}
-			<h4 class="crafts-heading">Crafted prizes</h4>
-			<div class="crafts-list">
-				{#each crafts as craft (craft.id)}
-					<div class="craft-item surface">
-						{#if craft.image}
-							<img src={craft.image} alt={craft.item} />
-						{/if}
-						<span class="craft-name">{craft.item}</span>
-						<Badge>{craft.status}</Badge>
-						<small class="craft-date">{new Date(craft.createdAt).toLocaleDateString()}</small>
-					</div>
-				{/each}
+			<span>Inventory</span>
+		</button>
+		<button class="shop-app" onclick={() => (craftingOpen = true)}>
+			<div class="img-wrapper">
+				<img alt="Crafting" class="still-img" src="/icons/crafting_table.png" />
+				<img alt="Crafting" class="hover-img" src="/icons/crafting_table.gif" />
 			</div>
-		{/if}
+			<span>Crafting Table</span>
+		</button>
 	</PixelWindow>
 	<PixelWindow>
 		<h3>Bounty progress</h3>
 		<p>Complete <a href={resolve('/bounties')}>bounties</a> to unlock new recipes.</p>
 		<p>Once someone completes a bounty, the recipe unlocks for everyone!</p>
 		<RecipePass recipes={data.recipes} />
-	</PixelWindow>
-	<PixelWindow>
-		<h3>Recipes</h3>
-		<p>Place your resources in the crafting grid to craft unlocked recipes.</p>
-		<RecipeCrafting
-			unlockedRecipes={data.recipes.unlocked}
-			{inventory}
-			publicResources={data.publicResources}
-			publicResourceGroups={data.publicResourceGroups}
-			craftError={form?.craftError}
-		/>
 	</PixelWindow>
 	<PixelWindow>
 		<h3>Unlock resources</h3>
@@ -166,5 +187,64 @@
 
 	.craft-date {
 		color: var(--color-muted);
+	}
+
+	:global(.shop-window) {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		align-items: center;
+		gap: 1rem;
+	}
+
+	.shop-app {
+		text-align: center;
+		border: 1px solid var(--surface-border-strong);
+		padding: 0.5rem;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		align-items: center;
+		gap: 0.5rem;
+		width: 16rem;
+		aspect-ratio: 1 / 1;
+		cursor: pointer;
+		background: none;
+		margin: 0;
+		color: white;
+		font-size: 1.2em;
+	}
+
+	.img-wrapper {
+		width: 12rem;
+		height: 12rem;
+		position: relative;
+	}
+
+	.still-img {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		image-rendering: pixelated;
+	}
+
+	.hover-img {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		image-rendering: pixelated;
+		position: absolute;
+		top: 0;
+		left: 0;
+		opacity: 0;
+	}
+
+	.shop-app:hover .hover-img {
+		opacity: 1;
+	}
+
+	.shop-app:hover .still-img {
+		opacity: 0;
+		transition: opacity 150ms ease-out;
 	}
 </style>
