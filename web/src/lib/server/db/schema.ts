@@ -52,6 +52,7 @@ export const users = pgTable('users', {
 	tokens: integer('tokens').notNull().default(0),
 	isAdmin: boolean('is_admin').notNull().default(false),
 	completedIntro: boolean('completed_intro').notNull().default(false),
+	completedShopTutorial: boolean('completed_shop_tutorial').notNull().default(false),
 	isTrial: boolean('is_trial').notNull().default(false),
 	banned: boolean('banned').notNull().default(false),
 	banReason: text('ban_reason'),

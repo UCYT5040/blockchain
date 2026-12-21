@@ -72,6 +72,19 @@ export async function completeUserIntro(
 	return user ?? null;
 }
 
+export async function completeUserShopTutorial(userId: number): Promise<UserData | null> {
+	const [user] = await db
+		.update(users)
+		.set({
+			completedShopTutorial: true,
+			updatedAt: new Date()
+		})
+		.where(eq(users.id, userId))
+		.returning();
+
+	return user ?? null;
+}
+
 export async function setUserTrialStatus(
 	userId: number,
 	isTrial: boolean

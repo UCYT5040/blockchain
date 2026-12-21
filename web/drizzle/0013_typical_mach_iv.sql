@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "completed_shop_tutorial" boolean DEFAULT false NOT NULL;

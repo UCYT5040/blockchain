@@ -209,7 +209,7 @@
 						readonly={true}
 						size="sm"
 					/>
-					<Button type="button" size="sm" onclick={() => handleAutoCraft(recipe)}>
+					<Button type="button" size="sm" onclick={() => handleAutoCraft(recipe)} class="autocraft">
 						<img src="/icons/crafter.png" alt="" class="crafter-icon" />
 						<span>Autocraft</span>
 					</Button>

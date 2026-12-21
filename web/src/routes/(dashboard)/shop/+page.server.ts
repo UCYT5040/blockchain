@@ -1,7 +1,7 @@
 import { getRecipesWithInputs } from '$lib/server/db/recipes';
 import { getPublicResourceGroups, getPublicResources } from '$lib/server/db/resources';
 import { getUserInventoryWithTokenWorth, getUserRecipeCrafts } from '$lib/server/db/shop';
-import { getUserBySlackID } from '$lib/server/db/users';
+import { completeUserShopTutorial, getUserBySlackID } from '$lib/server/db/users';
 import {
 	claimPassSegment,
 	craftRecipe,
@@ -60,6 +60,7 @@ export const load: PageServerLoad = async (event) => {
 
 	return {
 		tokens: user.tokens,
+		completedShopTutorial: user.completedShopTutorial,
 		inventory,
 		crafts,
 		pass,
@@ -282,5 +283,18 @@ export const actions = {
 				grantedTokens: result.recycle.grantedTokens
 			}
 		};
+	},
+	completeShopTutorial: async ({ locals }) => {
+		if (!locals.user?.slackId) {
+			return fail(401, { tutorialError: 'Unauthorized' });
+		}
+
+		const user = await getUserBySlackID(locals.user.slackId);
+		if (!user) {
+			return fail(401, { tutorialError: 'Unauthorized' });
+		}
+
+		await completeUserShopTutorial(user.id);
+		return { completedShopTutorial: true };
 	}
 } satisfies Actions;
