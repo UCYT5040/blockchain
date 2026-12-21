@@ -26,4 +26,13 @@
 		padding: 2em;
 		gap: 2em;
 	}
+
+	@media (max-width: 768px) {
+		footer {
+			font-size: 0.6em;
+			gap: 0.5em;
+			flex-direction: column;
+			align-items: start;
+		}
+	}
 </style>
