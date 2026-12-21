@@ -16,7 +16,18 @@
 </PixelWindow>
 
 <header>
-	<h1>BlockChain</h1>
+	<h1 class="title">BlockChain</h1>
+	<small class="mobile-sponsor-fallback">
+		<span
+			>Sponsored by <a href="https://hackclub.enterprise.slack.com/team/U08LEHUPSCR">Brendan</a
+			></span
+		>
+		&bullet;
+		<span
+			>Organized by
+			<a href="https://hackclub.enterprise.slack.com/team/U0921E013H7">Jeremiah</a></span
+		>
+	</small>
 	<nav>
 		<a href="#faq">FAQ</a>
 		<a href={resolve('/auth')}>Get started</a>
@@ -125,12 +136,29 @@
 		margin: 0;
 	}
 
-	@media (max-width: 760px) {
+	.mobile-sponsor-fallback {
+		display: none;
+	}
+
+	@media (max-width: 768px) {
 		:global(.pixel-window.sponsor) {
-			position: static;
-			width: fit-content;
-			margin: 1rem auto 0;
-			text-align: center;
+			display: none;
+		}
+
+		.mobile-sponsor-fallback {
+			display: flex;
+			justify-content: space-evenly;
+			margin-bottom: 0.5rem;
+		}
+
+		.title {
+			text-align: right; /* Make room for the flag */
+			margin-right: 1rem;
+			margin-bottom: 0.25rem;
+		}
+
+		.flag {
+			width: 6rem;
 		}
 	}
 </style>
