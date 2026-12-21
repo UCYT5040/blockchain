@@ -362,7 +362,7 @@
 	}
 
 	.crafts-heading {
-		margin: 1rem 0 0.5rem;
+		margin: 1.25rem 0 0.5rem;
 	}
 
 	.crafts-list {

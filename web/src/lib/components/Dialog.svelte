@@ -98,7 +98,7 @@
 		background: rgba(0, 0, 0, 0.7);
 	}
 
-	.dialog :global(h4) {
+	:where(.dialog) :global(h4) {
 		margin: 0 0 0.75rem;
 	}
 
