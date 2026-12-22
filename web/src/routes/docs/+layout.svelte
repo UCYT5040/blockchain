@@ -33,7 +33,39 @@
 		color: var(--color-accent);
 	}
 
+	/* These styles help to improve readability of the docs content */
+
 	main {
-		margin: 1rem;
+		margin: 2rem auto 4rem;
+		padding: 1rem 1.5rem;
+		max-width: 68ch;
+		color: #d8d8d8;
+		background-color: #1a1a1a;
+	}
+
+	:global(h1, h2, h3) {
+		color: #fff;
+	}
+
+	:global(li) {
+		margin: 0.45rem 0;
+	}
+
+	:global(h2) {
+		margin: 2.5rem 0 0.75rem;
+		padding-bottom: 0.35rem;
+		border-bottom: 1px solid var(--surface-border);
+	}
+
+	:global(h3) {
+		margin: 1.75rem 0 0.5rem;
+		color: var(--color-gold);
+	}
+
+	:global(blockquote) {
+		border-left: 3px solid var(--color-warning);
+		background-color: var(--surface-bg-deep);
+		padding: 0.65rem 1rem;
+		margin: 1.25rem 0;
 	}
 </style>

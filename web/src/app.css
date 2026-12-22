@@ -74,8 +74,10 @@ html {
 }
 
 a {
-	color: #3366cc;
+	color: #6ec4df;
 	cursor: pointer;
+	text-underline-offset: 3px;
+	text-decoration-thickness: 1px;
 }
 
 a:hover {
@@ -84,7 +86,7 @@ a:hover {
 
 code {
 	color: var(--color-success);
-	font-family: inherit;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	font-size: 0.9em;
 	background-color: var(--background-color);
 	padding: 0.2em 0.4em;
