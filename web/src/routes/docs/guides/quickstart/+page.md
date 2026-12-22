@@ -2,7 +2,7 @@
 
 ## Join the Server
 
-Download the [BlockChain modpack](https://modrinth.com/modpack/blockchain) and join the server at `blockchain.hackclub.com`.
+Download the [BlockChain modpack](/api/v1/pack) and join the server at `blockchain.hackclub.com`.
 
 You must be added to the server whitelist. [Log in to BlockChain](https://blockchain.hackclub.com/auth) if you haven't already.
 

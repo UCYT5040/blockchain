@@ -174,7 +174,7 @@ See the [Shop](/shop).
 <details>
 <summary>How do I join?</summary>
 
-[Install the modpack](https://modrinth.com/modpack/blockchain) from Modrinth.
+[Install the modpack](/api/v1/pack).
 
 Then, you'll need to whitelist yourself.
 
