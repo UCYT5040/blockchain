@@ -39,7 +39,7 @@
 						type="text"
 						name="code"
 						inputmode="numeric"
-						pattern="[0-9]{4}"
+						pattern={'[0-9]{4}'}
 						maxlength="4"
 						bind:value={pairingCode}
 						placeholder="1234"
