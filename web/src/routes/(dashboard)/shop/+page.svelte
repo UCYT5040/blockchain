@@ -242,8 +242,7 @@
 	steps={[
 		{
 			title: 'Wandering Trader & Tokens',
-			description:
-				'Spend tokens with the Wandering Trader to unlock resources. (Try clicking him!)',
+			description: 'Spend tokens with the Wandering Trader to unlock resources.',
 			target: '.trader-tour-target',
 			onenter: () => {
 				if (isMobile) mobileTab = 'trader';
@@ -259,9 +258,16 @@
 			}
 		},
 		{
-			title: 'Inventory & Recycle',
-			description:
-				'Your resources live here. Click to pick one up and place it in the crafting grid, or click the cactus to recycle extras.',
+			title: 'Inventory',
+			description: 'Your resources live here.',
+			target: '.mc-inventory-section',
+			onenter: () => {
+				if (isMobile) mobileTab = 'craft';
+			}
+		},
+		{
+			title: 'Recycle Resources',
+			description: 'Got extra resources? Click the cactus to recycle them back into tokens.',
 			target: '.mc-inventory-section',
 			onenter: () => {
 				if (isMobile) mobileTab = 'craft';
@@ -279,7 +285,7 @@
 		},
 		{
 			title: 'Crafted Prizes',
-			description: 'Crafted prizes show up in your hotbar with their status. Happy crafting!',
+			description: 'Crafted prizes show up in your hotbar with their fulfillment status.',
 			target: '.mc-hotbar-section',
 			onenter: () => {
 				if (isMobile) mobileTab = 'craft';
