@@ -1186,6 +1186,25 @@ ____exports.SERVER_URL = "https://5a89f6b2cd-282bf7.k.hackclub.dev/api/v1"
 ____exports.SERVER_ADDRESS = "SERVER"
 return ____exports
  end,
+["cc.src.shared.error"] = function(...) 
+--[[ Generated with https://github.com/TypeScriptToLua/TypeScriptToLua ]]
+local ____exports = {}
+---
+-- @noSelfInFile
+function ____exports.getErrorMessage(err)
+    if type(err) == "string" then
+        return err
+    end
+    if err and type(err) == "table" and err.message ~= nil then
+        local msg = err.message
+        if type(msg) == "string" then
+            return msg
+        end
+    end
+    return tostring(err)
+end
+return ____exports
+ end,
 ["cc.src.shared.event"] = function(...) 
 --[[ Generated with https://github.com/TypeScriptToLua/TypeScriptToLua ]]
 -- Lua Library inline imports

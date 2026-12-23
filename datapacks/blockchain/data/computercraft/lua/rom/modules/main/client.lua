@@ -1223,12 +1223,11 @@ local ____protocol = require("protocol")
 local NetworkAdapter = ____protocol.NetworkAdapter
 local ProtocolEngine = ____protocol.ProtocolEngine
 local PacketCategory = ____protocol.PacketCategory
+local openTicket = ____protocol.openTicket
 local ____error = require("cc.src.shared.error")
 local getErrorMessage = ____error.getErrorMessage
 local ____session = require("cc.src.scripts.client.session")
 local SessionManager = ____session.SessionManager
-local ____crypto = require("crypto")
-local decryptText = ____crypto.decryptText
 do
     local ____session = require("cc.src.scripts.client.session")
     local SessionManager = ____session.SessionManager
@@ -1315,7 +1314,7 @@ function ClientAPI.prototype.listen(self)
                     if category == PacketCategory.RESPONSE then
                         local resData = self.protocol:unpackPayload(packet, self.masterKey)
                         if resData then
-                            self.protocol:handleResponse(resData)
+                            self.protocol:handleResponse(resData, src)
                         end
                     end
                 else
@@ -1324,10 +1323,13 @@ function ClientAPI.prototype.listen(self)
                             pcall(function()
                                 local handshake = textutils.unserialiseJSON(packet.payload.ciphertext)
                                 if handshake and handshake.ticket and handshake.iv then
-                                    local rawTicketJson = decryptText(handshake.ticket, self.masterKey, handshake.iv)
-                                    local p2pTicket = textutils.unserialiseJSON(rawTicketJson)
+                                    local p2pTicket = openTicket(handshake, self.masterKey)
                                     if p2pTicket and p2pTicket.sessionKey and p2pTicket.initiatorId then
-                                        self.sessionManager:setSessionKey(p2pTicket.initiatorId, p2pTicket.sessionKey, p2pTicket.ttl)
+                                        self.sessionManager:setSessionKey(
+                                            p2pTicket.initiatorId,
+                                            p2pTicket.sessionKey,
+                                            p2pTicket.timestamp + p2pTicket.ttl - os.epoch("utc")
+                                        )
                                     end
                                 end
                             end)
@@ -1337,7 +1339,7 @@ function ClientAPI.prototype.listen(self)
                         if sessionKey then
                             local resData = self.protocol:unpackPayload(packet, sessionKey)
                             if resData then
-                                self.protocol:handleResponse(resData)
+                                self.protocol:handleResponse(resData, src)
                             end
                         end
                     elseif category == PacketCategory.REQUEST then
@@ -1413,7 +1415,8 @@ function ClientAPI.prototype.request(self, action, params)
                             __TS__New(Error, res and res.error or "RPC Request failed")
                         )
                     end
-                end
+                end,
+                self.serverId
             )
         end
     )
@@ -1447,7 +1450,8 @@ function ClientAPI.prototype.requestP2P(self, peerId, action, params)
                                     __TS__New(Error, res and res.error or "P2P RPC Request failed")
                                 )
                             end
-                        end
+                        end,
+                        peerId
                     )
                 end
             )

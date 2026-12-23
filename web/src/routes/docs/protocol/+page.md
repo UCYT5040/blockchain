@@ -1,3 +1,58 @@
+## :toolbox: Functions
+
+- [isWirePacket](#gear-iswirepacket)
+- [sealTicket](#gear-sealticket)
+- [openTicket](#gear-openticket)
+
+### :gear: isWirePacket
+
+Checks whether a decoded modem message has the shape of a WirePacket.
+
+| Function | Type |
+| ---------- | ---------- |
+| `isWirePacket` | `(this: void, value: unknown) => value is WirePacket` |
+
+### :gear: sealTicket
+
+Encrypts and authenticates a P2P ticket with the target's master key.
+
+| Function | Type |
+| ---------- | ---------- |
+| `sealTicket` | `(ticket: P2PTicket, targetKeyHex: string) => P2PHandshakePayload` |
+
+### :gear: openTicket
+
+Verifies and decrypts a P2P ticket. Returns null if it was modified or has expired.
+
+| Function | Type |
+| ---------- | ---------- |
+| `openTicket` | `(handshake: P2PHandshakePayload, keyHex: string) => P2PTicket or null` |
+
+
+## :factory: NetworkAdapter
+
+### Methods
+
+- [sendPacket](#gear-sendpacket)
+- [receivePacket](#gear-receivepacket)
+
+#### :gear: sendPacket
+
+Transmit a raw wire packet across the modem channel
+
+| Method | Type |
+| ---------- | ---------- |
+| `sendPacket` | `(packet: WirePacket) => void` |
+
+#### :gear: receivePacket
+
+Listens for the next valid WirePacket on the modem event queue.
+Yields execution using os.pullEvent("modem_message").
+
+| Method | Type |
+| ---------- | ---------- |
+| `receivePacket` | `() => WirePacket or null` |
+
 ## :factory: ReplayFilter
 
 ### Methods
@@ -65,7 +120,8 @@ Packs an RPC Request into an Encrypted WirePacket envelope.
 
 #### :gear: unpackPayload
 
-Unpacks and decrypts an incoming packet's inner payload.
+Verifies and decrypts an incoming packet's inner payload.
+Returns null if the packet was not created with this key or was modified in transit.
 
 | Method | Type |
 | ---------- | ---------- |
@@ -73,19 +129,20 @@ Unpacks and decrypts an incoming packet's inner payload.
 
 #### :gear: registerPendingRequest
 
-Registers a callback listener for a specific request nonce
+Registers a callback listener for a specific request nonce.
+If `responderId` is set, responses from anyone else are ignored.
 
 | Method | Type |
 | ---------- | ---------- |
-| `registerPendingRequest` | `(nonce: string, callback: (res: RPCResponsePayload) => void) => void` |
+| `registerPendingRequest` | `(nonce: string, callback: (this: void, res: RPCResponsePayload) => void, responderId?: string or undefined) => void` |
 
 #### :gear: handleResponse
 
-Resolves a pending RPC promise when a matching response arrives
+Resolves a pending RPC promise when a matching response arrives from `src`
 
 | Method | Type |
 | ---------- | ---------- |
-| `handleResponse` | `(responsePayload: RPCResponsePayload) => void` |
+| `handleResponse` | `(responsePayload: RPCResponsePayload, src?: string or undefined) => void` |
 
 #### :gear: createResponsePacket
 
@@ -128,8 +185,27 @@ Constructs an unencrypted SIGNAL Test Response WirePacket with constant "pong" p
 | ---------- | ---------- |
 | `createTestResponsePacket` | `(requestPacket: WirePacket, seq?: number) => WirePacket` |
 
+## :nut_and_bolt: Enum
+
+- [PacketCategory](#gear-packetcategory)
+
+### :gear: PacketCategory
+
+
+
+| Property | Type | Description |
+| ---------- | ---------- | ---------- |
+| `DATA` | `0x01` |  |
+| `REQUEST` | `0x02` |  |
+| `RESPONSE` | `0x03` |  |
+| `SIGNAL` | `0x04` |  |
+
+
 ## :tropical_drink: Interfaces
 
+- [PacketHeader](#gear-packetheader)
+- [EncryptedPayload](#gear-encryptedpayload)
+- [WirePacket](#gear-wirepacket)
 - [RPCRequestPayload](#gear-rpcrequestpayload)
 - [RPCResponsePayload](#gear-rpcresponsepayload)
 - [DirectMessagePayload](#gear-directmessagepayload)
@@ -137,6 +213,43 @@ Constructs an unencrypted SIGNAL Test Response WirePacket with constant "pong" p
 - [TicketResponseBody](#gear-ticketresponsebody)
 - [P2PHandshakePayload](#gear-p2phandshakepayload)
 - [TestPacketPayload](#gear-testpacketpayload)
+
+### :gear: PacketHeader
+
+
+
+| Property | Type | Description |
+| ---------- | ---------- | ---------- |
+| `v` | `number` |  |
+| `category` | `PacketCategory` |  |
+| `src` | `string` |  |
+| `dst` | `string` |  |
+| `nonce` | `string` |  |
+| `ts` | `number` |  |
+| `ttl` | `number` |  |
+| `enc` | `boolean` |  |
+
+
+### :gear: EncryptedPayload
+
+
+
+| Property | Type | Description |
+| ---------- | ---------- | ---------- |
+| `ciphertext` | `string` |  |
+| `iv` | `string` |  |
+| `mac` | `string or undefined` |  |
+
+
+### :gear: WirePacket
+
+
+
+| Property | Type | Description |
+| ---------- | ---------- | ---------- |
+| `header` | `PacketHeader` |  |
+| `payload` | `EncryptedPayload` |  |
+
 
 ### :gear: RPCRequestPayload
 

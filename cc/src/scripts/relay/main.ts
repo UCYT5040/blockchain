@@ -5,6 +5,7 @@ import {
 	ProtocolEngine,
 	ReplayFilter,
 	PacketCategory,
+	isWirePacket,
 	WirePacket,
 	TestPacketPayload
 } from 'protocol';
@@ -130,7 +131,7 @@ while (true) {
 		writeLine(`Ignored malformed frame from ${sourceInterface}`);
 	}
 
-	if (!parseSuccess || !packet || !packet.header || packet.header.v !== 1) {
+	if (!parseSuccess || !isWirePacket(packet)) {
 		continue;
 	}
 

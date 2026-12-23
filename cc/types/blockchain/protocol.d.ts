@@ -21,6 +21,7 @@ declare module 'protocol' {
 	export interface EncryptedPayload {
 		ciphertext: string;
 		iv: string;
+		mac?: string;
 	}
 
 	export interface WirePacket {
@@ -70,6 +71,10 @@ declare module 'protocol' {
 		ts: number;
 	}
 
+	export function isWirePacket(value: unknown): value is WirePacket;
+	export function sealTicket(ticket: P2PTicket, targetKeyHex: string): P2PHandshakePayload;
+	export function openTicket(handshake: P2PHandshakePayload, keyHex: string): P2PTicket | null;
+
 	export class ReplayFilter {
 		constructor(maxAgeMs?: number);
 		public isReplayOrExpired(packet: WirePacket, now?: number): boolean;
@@ -93,8 +98,12 @@ declare module 'protocol' {
 			keyHex: string
 		): { packet: WirePacket; nonce: string };
 		public unpackPayload<T>(packet: WirePacket, keyHex: string): T | null;
-		public registerPendingRequest(nonce: string, callback: (res: RPCResponsePayload) => void): void;
-		public handleResponse(responsePayload: RPCResponsePayload): void;
+		public registerPendingRequest(
+			nonce: string,
+			callback: (res: RPCResponsePayload) => void,
+			responderId?: string
+		): void;
+		public handleResponse(responsePayload: RPCResponsePayload, src?: string): void;
 		public createResponsePacket(
 			targetId: string,
 			replyToNonce: string,

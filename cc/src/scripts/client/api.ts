@@ -3,16 +3,15 @@ import {
 	NetworkAdapter,
 	ProtocolEngine,
 	PacketCategory,
+	openTicket,
 	type RPCResponsePayload,
 	type RPCRequestPayload,
 	type DirectMessagePayload,
 	type TicketResponseBody,
-	type P2PHandshakePayload,
-	type P2PTicket
+	type P2PHandshakePayload
 } from 'protocol';
 import { getErrorMessage } from '@shared/error';
 import { SessionManager } from './session';
-import { decryptText } from 'crypto';
 import type { CurrencyListResponse, CurrencyActionResult } from '@common/currency';
 import type { AutostartListResponse, AutostartActionResult } from '@common/autostart';
 
@@ -50,7 +49,7 @@ export class ClientAPI {
 	 * @param clientId The client ID
 	 * @param masterKey The master key
 	 * @param serverId The server ID (default: 'SERVER')
-	*/
+	 */
 	constructor(clientId: string, masterKey: string, serverId = 'SERVER') {
 		this.network = new NetworkAdapter(100);
 		this.protocol = new ProtocolEngine(clientId);
@@ -65,7 +64,7 @@ export class ClientAPI {
 
 	/** Registers a handler function for incoming P2P RPC requests from peers
 	 * @param handler The handler function to register
-	*/
+	 */
 	public onP2PRequest(
 		handler: (
 			this: void,
@@ -79,7 +78,7 @@ export class ClientAPI {
 
 	/** Registers a handler function for incoming direct P2P data messages
 	 * @param handler The handler function to register
-	*/
+	 */
 	public onP2PMessage(
 		handler: (this: void, src: string, payload: DirectMessagePayload) => void
 	): void {
@@ -128,7 +127,7 @@ export class ClientAPI {
 				if (category === PacketCategory.RESPONSE) {
 					const resData = this.protocol.unpackPayload<RPCResponsePayload>(packet, this.masterKey);
 					if (resData) {
-						this.protocol.handleResponse(resData);
+						this.protocol.handleResponse(resData, src);
 					}
 				}
 			} else {
@@ -140,13 +139,12 @@ export class ClientAPI {
 							packet.payload.ciphertext
 						) as P2PHandshakePayload;
 						if (handshake && handshake.ticket && handshake.iv) {
-							const rawTicketJson = decryptText(handshake.ticket, this.masterKey, handshake.iv);
-							const p2pTicket = textutils.unserialiseJSON(rawTicketJson) as P2PTicket;
+							const p2pTicket = openTicket(handshake, this.masterKey);
 							if (p2pTicket && p2pTicket.sessionKey && p2pTicket.initiatorId) {
 								this.sessionManager.setSessionKey(
 									p2pTicket.initiatorId,
 									p2pTicket.sessionKey,
-									p2pTicket.ttl
+									p2pTicket.timestamp + p2pTicket.ttl - os.epoch('utc')
 								);
 							}
 						}
@@ -158,7 +156,7 @@ export class ClientAPI {
 					if (sessionKey) {
 						const resData = this.protocol.unpackPayload<RPCResponsePayload>(packet, sessionKey);
 						if (resData) {
-							this.protocol.handleResponse(resData);
+							this.protocol.handleResponse(resData, src);
 						}
 					}
 				} else if (category === PacketCategory.REQUEST) {
@@ -224,13 +222,17 @@ export class ClientAPI {
 
 		// Register callback for matching response and return pending promise
 		return new Promise((resolve, reject) => {
-			this.protocol.registerPendingRequest(nonce, (res: RPCResponsePayload) => {
-				if (res && res.success) {
-					resolve(res.data);
-				} else {
-					reject(new Error((res && res.error) || 'RPC Request failed'));
-				}
-			});
+			this.protocol.registerPendingRequest(
+				nonce,
+				(res: RPCResponsePayload) => {
+					if (res && res.success) {
+						resolve(res.data);
+					} else {
+						reject(new Error((res && res.error) || 'RPC Request failed'));
+					}
+				},
+				this.serverId
+			);
 		});
 	}
 
@@ -253,13 +255,17 @@ export class ClientAPI {
 		this.network.sendPacket(packet);
 
 		return new Promise((resolve, reject) => {
-			this.protocol.registerPendingRequest(nonce, (res: RPCResponsePayload) => {
-				if (res && res.success) {
-					resolve(res.data);
-				} else {
-					reject(new Error((res && res.error) || 'P2P RPC Request failed'));
-				}
-			});
+			this.protocol.registerPendingRequest(
+				nonce,
+				(res: RPCResponsePayload) => {
+					if (res && res.success) {
+						resolve(res.data);
+					} else {
+						reject(new Error((res && res.error) || 'P2P RPC Request failed'));
+					}
+				},
+				peerId
+			);
 		});
 	}
 
