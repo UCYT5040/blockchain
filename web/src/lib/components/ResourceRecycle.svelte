@@ -5,13 +5,20 @@
 	import Button from './Button.svelte';
 	import Dialog from './Dialog.svelte';
 	import TokenIcon from './icons/TokenIcon.svelte';
+	import type { McTooltipData } from './MinecraftTooltip.svelte';
 
 	let {
 		inventory,
-		recycleError = null
+		recycleError = null,
+		variant = 'default',
+		onhover,
+		onrecycle
 	}: {
 		inventory: UserResourceItemWithTokenWorth[];
 		recycleError?: string | null;
+		variant?: 'default' | 'mc-icon';
+		onhover?: (tooltip: McTooltipData | null, e?: PointerEvent) => void;
+		onrecycle?: (grantedTokens: number) => void;
 	} = $props();
 
 	let recycleDialogOpen = $state(false);
@@ -77,10 +84,30 @@
 	);
 
 	function openDialog(): void {
+		onhover?.(null);
 		quantities = {};
 		confirmedIrreversible = false;
 		successMessage = null;
 		recycleDialogOpen = true;
+	}
+
+	function handleMcHover(e: PointerEvent): void {
+		if (e.pointerType === 'touch') return;
+		onhover?.(
+			{
+				title: 'Recycle Resources',
+				lines: [
+					{
+						text:
+							inventory.length === 0
+								? 'No resources to recycle'
+								: 'Turn extra resources back into tokens',
+						tone: inventory.length === 0 ? 'warn' : 'muted'
+					}
+				]
+			},
+			e
+		);
 	}
 
 	function closeDialog(): void {
@@ -90,15 +117,32 @@
 	}
 </script>
 
-<div class="recycle-trigger">
-	{#if successMessage}
-		<span class="recycle-success">{successMessage}</span>
-	{/if}
-	<Button type="button" size="sm" disabled={inventory.length === 0} onclick={openDialog}>
-		<img src="/icons/cactus.png" alt="" class="cactus-icon" />
-		<span>Recycle</span>
-	</Button>
-</div>
+{#if variant === 'mc-icon'}
+	<button
+		type="button"
+		class="mc-recycle-btn"
+		aria-label="Recycle resources"
+		disabled={inventory.length === 0}
+		onclick={openDialog}
+		onpointerenter={handleMcHover}
+		onpointermove={handleMcHover}
+		onpointerleave={() => onhover?.(null)}
+	>
+		<img src="/icons/mc_gui/icon_button_idle.png" alt="" class="mc-btn-bg idle" />
+		<img src="/icons/mc_gui/icon_button_hover.png" alt="" class="mc-btn-bg hover" />
+		<img src="/icons/cactus.png" alt="" class="mc-cactus-icon" />
+	</button>
+{:else}
+	<div class="recycle-trigger">
+		{#if successMessage}
+			<span class="recycle-success">{successMessage}</span>
+		{/if}
+		<Button type="button" size="sm" disabled={inventory.length === 0} onclick={openDialog}>
+			<img src="/icons/cactus.png" alt="" class="cactus-icon" />
+			<span>Recycle</span>
+		</Button>
+	</div>
+{/if}
 
 <Dialog
 	bind:open={recycleDialogOpen}
@@ -121,6 +165,7 @@
 					const granted = dataObj?.recycled?.grantedTokens ?? expectedTokens;
 					closeDialog();
 					successMessage = `Recycled for +${granted} token${granted === 1 ? '' : 's'}!`;
+					onrecycle?.(granted);
 				}
 			};
 		}}
@@ -264,6 +309,61 @@
 		width: 1.2rem;
 		height: 1.2rem;
 		image-rendering: pixelated;
+	}
+
+	.mc-recycle-btn {
+		position: relative;
+		width: 40px;
+		height: 36px;
+		padding: 0;
+		margin: 0;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		background: none;
+		border: none;
+		cursor: pointer;
+	}
+
+	.mc-btn-bg {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		display: block;
+		image-rendering: pixelated;
+		pointer-events: none;
+	}
+
+	.mc-btn-bg.hover {
+		opacity: 0;
+	}
+
+	.mc-recycle-btn:hover:not(:disabled) .mc-btn-bg.hover {
+		opacity: 1;
+	}
+
+	.mc-recycle-btn:hover:not(:disabled) .mc-btn-bg.idle {
+		opacity: 0;
+	}
+
+	.mc-recycle-btn:disabled {
+		opacity: 0.55;
+		cursor: not-allowed;
+	}
+
+	.mc-recycle-btn:focus-visible {
+		outline: 2px solid #ffff55;
+		outline-offset: 2px;
+	}
+
+	.mc-cactus-icon {
+		position: relative;
+		z-index: 1;
+		width: 22px;
+		height: 22px;
+		image-rendering: pixelated;
+		pointer-events: none;
 	}
 
 	.dialog-header {

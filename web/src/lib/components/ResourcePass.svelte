@@ -5,26 +5,33 @@
 	import type { PublicPassSegmentWithOptions, UserPassClaimData } from '$lib/server/db/shop';
 	import type { ShopPassState } from '$lib/server/shop';
 	import Button from './Button.svelte';
+	import ComparatorDivider, { type ComparatorMode } from './ComparatorDivider.svelte';
 	import Dialog from './Dialog.svelte';
 	import TokenIcon from './icons/TokenIcon.svelte';
+	import MinecraftSlot from './MinecraftSlot.svelte';
+	import type { McTooltipData } from './MinecraftTooltip.svelte';
 
 	let {
 		pass,
 		publicResources,
 		passError = null,
 		forceScrollStart = false,
+		theme = 'dark',
 		onunlock,
-		onclaim
+		onclaim,
+		onhover
 	}: {
 		pass: ShopPassState;
 		publicResources: PublicResourceWithGroup[];
 		passError?: string | null;
 		forceScrollStart?: boolean;
+		theme?: 'dark' | 'mc';
 		onunlock?: (segment: PublicPassSegmentWithOptions) => void;
 		onclaim?: (info: {
 			segment: PublicPassSegmentWithOptions;
 			option: PublicPassSegmentWithOptions['options'][number] | null;
 		}) => void;
+		onhover?: (tooltip: McTooltipData | null, e?: PointerEvent) => void;
 	} = $props();
 
 	let trackEl: HTMLDivElement | undefined = $state();
@@ -51,6 +58,87 @@
 		}
 		return map;
 	});
+
+	let resourcesByGroupId = $derived.by(() => {
+		const map: Record<number, PublicResourceWithGroup[]> = {};
+		for (const resource of publicResources) {
+			if (!resource.image) continue;
+			const list = map[resource.groupId] ?? [];
+			list.push(resource);
+			map[resource.groupId] = list;
+		}
+		return map;
+	});
+
+	let cycleTick = $state(0);
+	let prefersReducedMotion = $state(false);
+	let hasCyclingGroupOption = $derived(
+		pass.segments.some((segment) =>
+			segment.options.some(
+				(opt) =>
+					opt.kind === 'resource_group' &&
+					opt.resourceGroupId !== null &&
+					(resourcesByGroupId[opt.resourceGroupId]?.length ?? 0) > 1
+			)
+		)
+	);
+
+	let hasAlternatingComparator = $derived(
+		pass.segments.some((segment) => {
+			if (segment.options.length <= 1) return false;
+			const claim = claimsBySegmentId[segment.id];
+			const isUnclaimed = claim !== undefined && claim.claimedAt === null;
+			const isNext = !claim && segment.id === pass.nextUnlockableSegmentId;
+			return isUnclaimed || isNext;
+		})
+	);
+
+	$effect(() => {
+		const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+		prefersReducedMotion = mql.matches;
+		const onChange = (e: MediaQueryListEvent) => {
+			prefersReducedMotion = e.matches;
+		};
+		mql.addEventListener('change', onChange);
+		return () => mql.removeEventListener('change', onChange);
+	});
+
+	$effect(() => {
+		if (!hasCyclingGroupOption && !(hasAlternatingComparator && !prefersReducedMotion)) return;
+		const id = window.setInterval(() => {
+			cycleTick += 1;
+		}, 1000);
+		return () => window.clearInterval(id);
+	});
+
+	function isOptionClaimed(
+		claim: UserPassClaimData | undefined,
+		opt: PublicPassSegmentWithOptions['options'][number] | undefined
+	): boolean {
+		if (!claim || claim.claimedAt === null || !opt) return false;
+		return (
+			claim.optionId === opt.id ||
+			(claim.optionId === null &&
+				((opt.kind === 'tokens' && claim.grantedTokens > 0) ||
+					(opt.kind === 'resource' && opt.resourceId === claim.grantedResourceId)))
+		);
+	}
+
+	function getComparatorMode(
+		segment: PublicPassSegmentWithOptions,
+		claim: UserPassClaimData | undefined,
+		isClaimed: boolean,
+		isNext: boolean,
+		optIndex: number
+	): ComparatorMode {
+		if (!claim && !isNext) return 'off';
+		if (isClaimed) {
+			if (isOptionClaimed(claim, segment.options[optIndex - 1])) return 'claimed-left';
+			if (isOptionClaimed(claim, segment.options[optIndex])) return 'claimed-right';
+			return 'claimed-none';
+		}
+		return 'alternate';
+	}
 
 	let activeSegment = $derived(
 		activeSegmentId !== null
@@ -95,9 +183,13 @@
 		trackEl.scrollBy({ left: direction * trackEl.clientWidth, behavior: 'smooth' });
 	}
 
-	function openClaimModal(segment: PublicPassSegmentWithOptions): void {
+	function openClaimModal(
+		segment: PublicPassSegmentWithOptions,
+		preselectedOptionId?: number
+	): void {
 		activeSegmentId = segment.id;
-		selectedOptionId = segment.options.length === 1 ? segment.options[0].id : null;
+		selectedOptionId =
+			preselectedOptionId ?? (segment.options.length === 1 ? segment.options[0].id : null);
 		selectedResourceId = null;
 		claimDialogOpen = true;
 	}
@@ -142,136 +234,213 @@
 	});
 </script>
 
-{#if passError}
-	<p class="pass-error">{passError}</p>
-{/if}
+<div class="resource-pass" class:mc-theme={theme === 'mc'}>
+	{#if passError}
+		<p class="pass-error">{passError}</p>
+	{/if}
 
-{#if pass.segments.length === 0}
-	<p>No pass segments available yet.</p>
-{:else}
-	<div class="toolbar">
-		<Button type="button" size="sm" onclick={() => scrollByPage(-1)} aria-label="Scroll left">
-			&larr;
-		</Button>
-		<Button type="button" size="sm" onclick={() => scrollToProgress('smooth')}>Current</Button>
-		<Button type="button" size="sm" onclick={() => scrollByPage(1)} aria-label="Scroll right">
-			&rarr;
-		</Button>
-	</div>
-
-	<div class="track" bind:this={trackEl}>
-		{#each pass.segments as segment, index (segment.id)}
-			{@const claim = claimsBySegmentId[segment.id]}
-			{@const isClaimed = claim !== undefined && claim.claimedAt !== null}
-			{@const isUnclaimed = claim !== undefined && claim.claimedAt === null}
-			{@const isNext = !claim && segment.id === pass.nextUnlockableSegmentId}
-			{@const canAfford = pass.tokens >= segment.tokenCost}
-			{@const claimedResource =
-				claim?.grantedResourceId != null ? resourcesById[claim.grantedResourceId] : undefined}
-
-			<div
-				class="segment surface"
-				class:claimed={isClaimed}
-				class:unclaimed={isUnclaimed}
-				class:next={isNext}
-				class:locked={!claim && !isNext}
-				data-segment-id={segment.id}
+	{#if pass.segments.length === 0}
+		<p class="empty-pass">No pass segments available yet.</p>
+	{:else}
+		<div class="toolbar">
+			<Button
+				type="button"
+				variant={theme === 'mc' ? 'mc' : 'default'}
+				size="sm"
+				onclick={() => scrollByPage(-1)}
+				aria-label="Scroll left"
 			>
-				<div class="segment-top">
-					<div class="segment-title">
-						<strong>#{index + 1}</strong>
-						{#if segment.label}
-							<span>{segment.label}</span>
+				<!-- &larr; -->
+				&lt;
+			</Button>
+			<Button
+				type="button"
+				variant={theme === 'mc' ? 'mc' : 'default'}
+				size="sm"
+				onclick={() => scrollToProgress('smooth')}
+			>
+				Current
+			</Button>
+			<Button
+				type="button"
+				variant={theme === 'mc' ? 'mc' : 'default'}
+				size="sm"
+				onclick={() => scrollByPage(1)}
+				aria-label="Scroll right"
+			>
+				<!-- &rarr; -->
+				&gt;
+			</Button>
+		</div>
+
+		<div class="track" bind:this={trackEl}>
+			{#each pass.segments as segment, index (segment.id)}
+				{@const claim = claimsBySegmentId[segment.id]}
+				{@const isClaimed = claim !== undefined && claim.claimedAt !== null}
+				{@const isUnclaimed = claim !== undefined && claim.claimedAt === null}
+				{@const isNext = !claim && segment.id === pass.nextUnlockableSegmentId}
+				{@const canAfford = pass.tokens >= segment.tokenCost}
+				{@const claimedResource =
+					claim?.grantedResourceId != null ? resourcesById[claim.grantedResourceId] : undefined}
+
+				<div
+					class="segment surface"
+					class:claimed={isClaimed}
+					class:unclaimed={isUnclaimed}
+					class:next={isNext}
+					class:locked={!claim && !isNext}
+					data-segment-id={segment.id}
+				>
+					<div class="segment-top">
+						<div class="segment-title">
+							<span>{index + 1}.{segment.label ? ` ${segment.label}` : ''}</span>
+						</div>
+						<span class="segment-cost">
+							<TokenIcon />
+							{segment.tokenCost}
+						</span>
+					</div>
+
+					<div class="segment-options">
+						{#if segment.options.length > 1}
+							<span class="choose-label">Choose one:</span>
+						{/if}
+						<div class="options-row">
+							{#each segment.options as opt, optIndex (opt.id)}
+								{@const isChosenOption = isOptionClaimed(claim, opt)}
+								{@const slotState = isChosenOption ? 'ready' : isClaimed ? 'depleted' : 'default'}
+								{#if optIndex > 0}
+									<ComparatorDivider
+										mode={getComparatorMode(segment, claim, isClaimed, isNext, optIndex)}
+										tick={prefersReducedMotion ? 0 : cycleTick}
+									/>
+								{/if}
+								{#if opt.kind === 'resource'}
+									<MinecraftSlot
+										size="md"
+										state={slotState}
+										interactive={isUnclaimed}
+										onclick={isUnclaimed ? () => openClaimModal(segment, opt.id) : undefined}
+										image={opt.resource?.image}
+										alt={opt.resource?.name ?? 'Resource'}
+										fallback={opt.resource?.name?.slice(0, 3) ?? 'Item'}
+										count={opt.quantity}
+										ariaLabel={`${opt.quantity}x ${opt.resource?.name ?? 'Resource'}${isChosenOption ? ' (claimed)' : ''}`}
+										tooltip={{
+											title: `${opt.quantity}x ${opt.resource?.name ?? 'Resource'}`,
+											rarity: opt.resource?.group.rarity
+										}}
+										{onhover}
+									/>
+								{:else if opt.kind === 'resource_group'}
+									{@const groupChildren =
+										opt.resourceGroupId !== null
+											? (resourcesByGroupId[opt.resourceGroupId] ?? [])
+											: []}
+									{@const currentChild =
+										groupChildren.length > 0
+											? groupChildren[cycleTick % groupChildren.length]
+											: null}
+									{@const displayResource =
+										isChosenOption && claimedResource ? claimedResource : null}
+									<MinecraftSlot
+										size="md"
+										state={slotState}
+										interactive={isUnclaimed}
+										onclick={isUnclaimed ? () => openClaimModal(segment, opt.id) : undefined}
+										image={displayResource?.image ?? currentChild?.image ?? null}
+										alt={displayResource?.name ?? opt.resourceGroup?.name ?? 'Group'}
+										fallback={displayResource?.name?.slice(0, 3) ??
+											opt.resourceGroup?.name?.slice(0, 3) ??
+											'Any'}
+										count={displayResource && claim ? claim.grantedQuantity : opt.quantity}
+										ariaLabel={displayResource && claim
+											? `${claim.grantedQuantity}x ${displayResource.name} (claimed)`
+											: `${opt.quantity}x Any ${opt.resourceGroup?.name ?? 'Group'}`}
+										tooltip={{
+											title:
+												displayResource && claim
+													? `${claim.grantedQuantity}x ${displayResource.name}`
+													: `${opt.quantity}x Any ${opt.resourceGroup?.name ?? 'Group'}`,
+											rarity: displayResource?.group.rarity ?? opt.resourceGroup?.rarity
+										}}
+										{onhover}
+									/>
+								{:else}
+									<MinecraftSlot
+										size="md"
+										class="token-reward-slot"
+										state={slotState}
+										interactive={isUnclaimed}
+										onclick={isUnclaimed ? () => openClaimModal(segment, opt.id) : undefined}
+										image="/icons/token.webp"
+										alt="Tokens"
+										count={opt.quantity}
+										ariaLabel={`+${opt.quantity} token${opt.quantity === 1 ? '' : 's'}${isChosenOption ? ' (claimed)' : ''}`}
+										tooltip={{
+											title: `+${opt.quantity} Token${opt.quantity === 1 ? '' : 's'}`,
+											rarity: 'rare'
+										}}
+										{onhover}
+									/>
+								{/if}
+							{/each}
+						</div>
+					</div>
+
+					<div class="segment-footer">
+						{#if isClaimed && claim}
+							<div class="claimed-footer">
+								<span>Claimed</span>
+								<img
+									src="/icons/mc_gui/checkmark.png"
+									alt=""
+									aria-hidden="true"
+									class="claimed-check"
+								/>
+							</div>
+						{:else if isUnclaimed}
+							<span class="claim-note">
+								Click {segment.options.length > 1 ? 'an item' : 'the item'} to claim
+							</span>
+						{:else if isNext}
+							<form
+								action="?/unlockSegment"
+								method="POST"
+								use:enhance={() => {
+									return async ({ result, update }) => {
+										await update();
+										if (result.type === 'success') {
+											onunlock?.(segment);
+										}
+									};
+								}}
+								class="unlock-form"
+							>
+								<input type="hidden" name="segmentId" value={segment.id} />
+								<Button
+									type="submit"
+									variant={theme === 'mc' ? 'mc' : 'default'}
+									size="sm"
+									fullWidth
+									disabled={!canAfford}
+								>
+									{#if canAfford}
+										Unlock
+									{:else}
+										Need {segment.tokenCost} token{segment.tokenCost === 1 ? '' : 's'}
+									{/if}
+								</Button>
+							</form>
+						{:else}
+							<span class="locked-note">Locked</span>
 						{/if}
 					</div>
-					<span class="segment-cost">
-						<TokenIcon />
-						{segment.tokenCost}
-					</span>
 				</div>
-
-				<div class="segment-options">
-					{#each segment.options as opt, optIndex (opt.id)}
-						{#if optIndex > 0}
-							<small class="or-divider">OR</small>
-						{/if}
-						<div class="option">
-							{#if opt.kind === 'resource'}
-								{#if opt.resource?.image}
-									<img src={opt.resource.image} alt={opt.resource.name} class="item-icon" />
-								{/if}
-								<div class="option-text">
-									<span>{opt.quantity}x {opt.resource?.name ?? 'Resource'}</span>
-									<small>({opt.resource?.group.rarity ?? 'common'})</small>
-								</div>
-							{:else if opt.kind === 'resource_group'}
-								<div class="option-text">
-									<span>{opt.quantity}x Any {opt.resourceGroup?.name ?? 'Group'}</span>
-									<small>({opt.resourceGroup?.rarity ?? 'common'})</small>
-								</div>
-							{:else}
-								<div class="option-text inline-tokens">
-									<span>+{opt.quantity}</span>
-									<TokenIcon />
-								</div>
-							{/if}
-						</div>
-					{/each}
-				</div>
-
-				<div class="segment-footer">
-					{#if isClaimed && claim}
-						<small class="claimed-note">
-							Claimed:
-							{#if claimedResource}
-								{claim.grantedQuantity}x {claimedResource.name}
-							{:else if claim.grantedTokens > 0}
-								+{claim.grantedTokens} token{claim.grantedTokens === 1 ? '' : 's'}
-							{:else}
-								Done
-							{/if}
-						</small>
-					{:else if isUnclaimed}
-						<Button
-							type="button"
-							variant="gold"
-							size="sm"
-							fullWidth
-							onclick={() => openClaimModal(segment)}
-						>
-							Claim reward
-						</Button>
-					{:else if isNext}
-						<form
-							action="?/unlockSegment"
-							method="POST"
-							use:enhance={() => {
-								return async ({ result, update }) => {
-									await update();
-									if (result.type === 'success') {
-										onunlock?.(segment);
-									}
-								};
-							}}
-							class="unlock-form"
-						>
-							<input type="hidden" name="segmentId" value={segment.id} />
-							<Button type="submit" variant="primary" size="sm" fullWidth disabled={!canAfford}>
-								{#if canAfford}
-									Unlock (<TokenIcon /> {segment.tokenCost})
-								{:else}
-									Need {segment.tokenCost} token{segment.tokenCost === 1 ? '' : 's'}
-								{/if}
-							</Button>
-						</form>
-					{:else}
-						<small>Locked</small>
-					{/if}
-				</div>
-			</div>
-		{/each}
-	</div>
-{/if}
+			{/each}
+		</div>
+	{/if}
+</div>
 
 <Dialog
 	bind:open={claimDialogOpen}
@@ -453,6 +622,9 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.15rem;
+		font-family: 'Mojangles', sans-serif;
+		font-weight: normal;
+		line-height: 1.25;
 	}
 
 	.segment-cost,
@@ -463,31 +635,36 @@
 		white-space: nowrap;
 	}
 
+	.segment-cost {
+		font-family: 'Mojangles', sans-serif;
+	}
+
 	.segment-options {
 		display: flex;
 		flex-direction: column;
+		align-items: center;
+		justify-content: center;
 		gap: 0.35rem;
+		flex: 1;
 	}
 
-	.option {
+	.options-row {
 		display: flex;
 		align-items: center;
+		justify-content: center;
 		gap: 0.45rem;
+		flex-wrap: wrap;
 	}
 
-	.option-text {
-		display: flex;
-		flex-direction: column;
-		gap: 0.1rem;
+	.options-row :global(.token-reward-slot .slot-icon) {
+		width: 62%;
+		height: 62%;
 	}
 
-	.option-text.inline-tokens {
-		flex-direction: row;
-	}
-
-	.or-divider {
+	.choose-label {
+		font-family: 'Mojangles', sans-serif;
+		font-size: 0.8rem;
 		color: var(--color-muted);
-		font-weight: 600;
 	}
 
 	.item-icon {
@@ -505,6 +682,27 @@
 
 	.unlock-form {
 		margin: 0;
+	}
+
+	.claim-note,
+	.locked-note {
+		font-family: 'Mojangles', sans-serif;
+	}
+
+	.claimed-footer {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	.claimed-check {
+		width: 21px;
+		height: 18px;
+		image-rendering: pixelated;
+		display: block;
+		flex-shrink: 0;
+		filter: brightness(1.2);
 	}
 
 	.claimed-note {
@@ -525,5 +723,71 @@
 		align-items: center;
 		gap: 0.5rem;
 		cursor: pointer;
+	}
+
+	/* Classic Minecraft gray GUI theme */
+	.mc-theme .empty-pass {
+		color: #404040;
+		margin: 0.5rem 0;
+	}
+
+	.mc-theme .pass-error {
+		color: #8f1d1d;
+		font-weight: 600;
+	}
+
+	.mc-theme .track {
+		background: #8b8b8b;
+		border: 2px solid #373737;
+		box-shadow:
+			inset 2px 2px 0 #555555,
+			inset -2px -2px 0 #d4d4d4;
+		padding: 0.5rem;
+	}
+
+	.mc-theme .segment {
+		background: #b8b8b8;
+		color: #1e1e1e;
+		border: 2px solid #373737;
+		box-shadow:
+			inset 2px 2px 0 #e6e6e6,
+			inset -2px -2px 0 #707070;
+	}
+
+	.mc-theme .segment.claimed {
+		background: #a0a0a0;
+		border-color: #373737;
+		box-shadow:
+			inset 2px 2px 0 #c8c8c8,
+			inset -2px -2px 0 #5c5c5c;
+	}
+
+	.mc-theme .segment.locked {
+		background: #8f8f8f;
+		border-color: #4a4a4a;
+		box-shadow:
+			inset 2px 2px 0 #b3b3b3,
+			inset -2px -2px 0 #666666;
+		opacity: 0.72;
+	}
+
+	.mc-theme .segment-top {
+		border-bottom: none;
+		padding-bottom: 0;
+	}
+
+	.mc-theme .segment-footer {
+		border-top: none;
+		padding-top: 0;
+	}
+
+	.mc-theme .choose-label,
+	.mc-theme .locked-note {
+		color: #3a3a3a;
+	}
+
+	.mc-theme .claimed-note {
+		color: #14532d;
+		font-weight: 600;
 	}
 </style>

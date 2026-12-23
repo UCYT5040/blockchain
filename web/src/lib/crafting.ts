@@ -1,11 +1,30 @@
-import type { RecipeGrid, RecipeWithInputs } from '$lib/server/db/recipes';
+import type { RecipeGrid, RecipeGridSlot, RecipeWithInputs } from '$lib/server/db/recipes';
 import type { UserResourceItem } from '$lib/server/db/shop';
+
+export type { RecipeGridSlot };
 
 export interface MissingIngredient {
 	label: string;
 	needed: number;
 	have: number;
 }
+
+export interface GhostGridCell {
+	slot: NonNullable<RecipeGridSlot>;
+	satisfied: boolean;
+}
+
+export type GhostGrid = [
+	GhostGridCell | null,
+	GhostGridCell | null,
+	GhostGridCell | null,
+	GhostGridCell | null,
+	GhostGridCell | null,
+	GhostGridCell | null,
+	GhostGridCell | null,
+	GhostGridCell | null,
+	GhostGridCell | null
+];
 
 export type AutoCraftPlan =
 	{ ok: true; filledGrid: RecipeGrid } | { ok: false; missing: MissingIngredient[] };
@@ -164,6 +183,60 @@ export function computeAutoCraftPlan(
 	}
 
 	return { ok: true, filledGrid };
+}
+
+export function computeGhostGridState(
+	recipeGrid: RecipeGrid,
+	inventory: ReadonlyArray<UserResourceItem>
+): GhostGrid {
+	const remaining = new Map<number, number>();
+	for (const item of inventory) {
+		remaining.set(item.resourceId, (remaining.get(item.resourceId) ?? 0) + item.quantity);
+	}
+
+	const ghost: GhostGrid = [null, null, null, null, null, null, null, null, null];
+
+	// Pass 1: reserve exact resource slots first
+	for (let i = 0; i < 9; i++) {
+		const slot = recipeGrid[i];
+		if (!slot || !('resourceId' in slot)) continue;
+		const have = remaining.get(slot.resourceId) ?? 0;
+		if (have > 0) {
+			remaining.set(slot.resourceId, have - 1);
+			ghost[i] = { slot, satisfied: true };
+		} else {
+			ghost[i] = { slot, satisfied: false };
+		}
+	}
+
+	// Pass 2: match group slots against remaining inventory (highest-quantity-first)
+	for (let i = 0; i < 9; i++) {
+		const slot = recipeGrid[i];
+		if (!slot || !('resourceGroupId' in slot)) continue;
+
+		let bestCandidate: { resourceId: number; qty: number } | null = null;
+		for (const item of inventory) {
+			if (item.resource.groupId !== slot.resourceGroupId) continue;
+			const qty = remaining.get(item.resourceId) ?? 0;
+			if (qty <= 0) continue;
+			if (
+				!bestCandidate ||
+				qty > bestCandidate.qty ||
+				(qty === bestCandidate.qty && item.resourceId < bestCandidate.resourceId)
+			) {
+				bestCandidate = { resourceId: item.resourceId, qty };
+			}
+		}
+
+		if (bestCandidate) {
+			remaining.set(bestCandidate.resourceId, bestCandidate.qty - 1);
+			ghost[i] = { slot, satisfied: true };
+		} else {
+			ghost[i] = { slot, satisfied: false };
+		}
+	}
+
+	return ghost;
 }
 
 export function extractGroupChoicesFromGrid(

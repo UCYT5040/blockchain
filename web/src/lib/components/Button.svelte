@@ -2,8 +2,9 @@
 	import type { Snippet } from 'svelte';
 	import type { SvelteHTMLElements } from 'svelte/elements';
 
-	type Variant = 'default' | 'primary' | 'accent' | 'gold' | 'danger';
-	type Size = 'sm' | 'md';
+	type Variant =
+		'default' | 'primary' | 'accent' | 'gold' | 'danger' | 'mc' | 'mc-primary' | 'mc-danger';
+	type Size = 'xs' | 'sm' | 'md';
 
 	interface BaseProps {
 		variant?: Variant;
@@ -72,6 +73,11 @@
 	.btn-sm {
 		padding: 0.3rem 0.65rem;
 		font-size: 0.85rem;
+	}
+
+	.btn-xs {
+		padding: 0.2rem 0.5rem;
+		font-size: 0.78rem;
 	}
 
 	.btn-full {
@@ -145,6 +151,53 @@
 	.btn-danger:hover:not(:disabled) {
 		background: #361b1b;
 		border-color: var(--color-error);
+		color: #fff;
+	}
+
+	.btn-mc {
+		background: #c6c6c6;
+		color: #1e1e1e;
+		border: 2px solid #000;
+		box-shadow:
+			inset 2px 2px 0 #ffffff,
+			inset -2px -2px 0 #555555;
+	}
+
+	.btn-mc:hover:not(:disabled) {
+		background: #d8d8d8;
+		border-color: #000;
+		color: #1e1e1e;
+	}
+
+	.btn-mc-primary {
+		background: #75a843;
+		color: #fff;
+		border: 2px solid #000;
+		text-shadow: 1px 1px 0 #2e4a14;
+		box-shadow:
+			inset 2px 2px 0 #a3d66b,
+			inset -2px -2px 0 #456e20;
+	}
+
+	.btn-mc-primary:hover:not(:disabled) {
+		background: #84b851;
+		border-color: #000;
+		color: #fff;
+	}
+
+	.btn-mc-danger {
+		background: #c95858;
+		color: #fff;
+		border: 2px solid #000;
+		text-shadow: 1px 1px 0 #591c1c;
+		box-shadow:
+			inset 2px 2px 0 #eb8c8c,
+			inset -2px -2px 0 #822b2b;
+	}
+
+	.btn-mc-danger:hover:not(:disabled) {
+		background: #d96868;
+		border-color: #000;
 		color: #fff;
 	}
 </style>
