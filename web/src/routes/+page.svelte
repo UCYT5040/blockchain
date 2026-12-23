@@ -3,6 +3,13 @@
 	import PixelWindow from '$lib/components/PixelWindow.svelte';
 	import FAQ from '$lib/components/FAQ.svx';
 	import Button from '$lib/components/Button.svelte';
+
+	// Prize sprites reuse the item art from web/static/recipes. Add new entries
+	// here as more prizes are confirmed.
+	const prizes = [
+		{ src: '/recipes/rpi.gif', alt: 'Raspberry Pi', label: 'Raspberry Pi' },
+		{ src: '/recipes/hosting_credits.gif', alt: 'Hosting credits', label: 'Hosting credits' }
+	];
 </script>
 
 <img src="/flag-orpheus-top.svg" alt="Orpheus holding the Hack Club flag" class="flag" />
@@ -42,10 +49,33 @@
 			/>
 		</picture>
 	</section>
+
+	<section id="about">
+		<h2>What is BlockChain?</h2>
+		<p>
+			Despite the name, BlockChain is unrelated to cryptocurrency. <strong
+				>This is a free program from
+				<a href="https://hackclub.com/">Hack Club</a>
+				for teens 13&ndash;18.</strong
+			> Write programs that run on computers inside Minecraft, track your coding time, and ship your projects
+			to earn real prizes.
+		</p>
+	</section>
+
 	<div class="cta">
 		<Button href="/docs" variant="default">Read the docs</Button>
 		<Button href="/auth" variant="gold">Get started</Button>
 	</div>
+
+	<PixelWindow advanced class="trial-callout">
+		<h2>No Minecraft?</h2>
+		<p>
+			Begin as a trial player: no Minecraft required. After 6 hours of tracked work, you'll get a
+			free Minecraft license.
+		</p>
+		<p><a href={resolve('/docs/guides/trial')}>See the trial guide &rarr;</a></p>
+	</PixelWindow>
+
 	<section class="demo">
 		<video autoplay loop muted playsinline>
 			<source
@@ -53,6 +83,22 @@
 				type="video/mp4"
 			/>
 		</video>
+	</section>
+	<section id="prizes">
+		<h2>Prizes</h2>
+		<p>Spend the tokens you earn in the shop on real rewards.</p>
+		<ul class="prize-strip">
+			{#each prizes as prize (prize.src)}
+				<li class="prize">
+					<img src={prize.src} alt={prize.alt} width="48" height="48" />
+					<span>{prize.label}</span>
+				</li>
+			{/each}
+			<li class="prize">
+				<span class="prize-plus" aria-hidden="true">?</span>
+				<span>More soon</span>
+			</li>
+		</ul>
 	</section>
 	<section id="faq">
 		<h2>FAQ</h2>
@@ -103,6 +149,86 @@
 		justify-content: center;
 		gap: 1rem;
 		margin-bottom: 4rem;
+	}
+
+	#about {
+		max-width: 46rem;
+		margin: 0 auto 1.5rem;
+		padding: 0 1rem;
+		text-align: center;
+	}
+
+	#about p {
+		color: var(--color-muted);
+		margin: 0.5rem 0 0;
+	}
+
+	:global(.trial-callout) {
+		max-width: 46rem;
+		margin: 0 auto 1.5rem;
+		text-align: center;
+	}
+
+	:global(.trial-callout) h2 {
+		margin: 0;
+	}
+
+	:global(.trial-callout) p {
+		color: var(--color-muted);
+		margin: 0.5rem 0 0;
+	}
+
+	#prizes {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.25rem;
+		margin: 0 auto 3rem;
+		padding: 0 1rem;
+		text-align: center;
+	}
+
+	#prizes h2 {
+		margin: 0;
+	}
+
+	#prizes > p {
+		color: var(--color-muted);
+		margin: 0;
+	}
+
+	.prize-strip {
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 1.5rem;
+		padding: 0;
+		margin: 0.75rem 0 0;
+	}
+
+	.prize {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.35rem;
+		font-size: 0.85rem;
+	}
+
+	.prize img {
+		image-rendering: pixelated;
+	}
+
+	.prize-plus {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 48px;
+		height: 48px;
+		font-family: 'Mojangles', sans-serif;
+		font-size: 1.5rem;
+		color: var(--surface-border-strong);
+		border: 1px dashed var(--surface-border-strong);
 	}
 
 	#faq {
