@@ -377,7 +377,9 @@
 					aria-label="Talk to Wandering Trader"
 					onclick={handleTraderClick}
 				>
-					<WanderingTrader angry={traderAngry} hurtTick={traderHurtTick} />
+					<span class="trader-portrait-crop">
+						<WanderingTrader angry={traderAngry} hurtTick={traderHurtTick} />
+					</span>
 				</button>
 				<div class="trader-speech-anchor">
 					<SpeechBubble text={traderMessage} visible={bubbleVisible} triggerKey={bubbleKey} />
@@ -564,13 +566,36 @@
 	}
 
 	.trader-portrait-btn {
-		width: 6.5rem;
-		height: 6.5rem;
-		padding: 0;
+		width: 6.75rem;
+		height: 6.75rem;
+		padding: 2px;
+		box-sizing: border-box;
 		border: none;
-		background: none;
+		background: #8b8b8b;
+		box-shadow:
+			inset 2px 2px 0 #373737,
+			inset -2px -2px 0 #ffffff;
 		cursor: pointer;
-		display: block;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		overflow: hidden;
+	}
+
+	.trader-portrait-crop {
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		display: flex;
+		align-items: flex-start;
+		justify-content: center;
+	}
+
+	.trader-portrait-crop :global(.trader-sprite) {
+		width: 138%;
+		height: 138%;
+		flex-shrink: 0;
+		margin-top: -13%;
 	}
 
 	.trader-portrait-btn:focus-visible {
@@ -578,7 +603,7 @@
 		outline-offset: 2px;
 	}
 
-	.trader-portrait-btn:active {
+	.trader-portrait-btn:active :global(.trader-sprite) {
 		transform: scale(0.95);
 	}
 

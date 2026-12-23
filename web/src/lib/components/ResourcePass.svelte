@@ -327,7 +327,7 @@
 										count={opt.quantity}
 										ariaLabel={`${opt.quantity}x ${opt.resource?.name ?? 'Resource'}${isChosenOption ? ' (claimed)' : ''}`}
 										tooltip={{
-											title: `${opt.quantity}x ${opt.resource?.name ?? 'Resource'}`,
+											title: opt.resource?.name ?? 'Resource',
 											rarity: opt.resource?.group.rarity
 										}}
 										{onhover}

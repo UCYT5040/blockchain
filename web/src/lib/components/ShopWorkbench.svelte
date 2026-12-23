@@ -967,16 +967,12 @@
 	.mc-hotbar-section {
 		margin-top: 0.25rem;
 		padding-top: 0.65rem;
-		border-top: 2px solid #9c9c9c;
 	}
 
 	.mc-hotbar-grid {
 		display: grid;
 		grid-template-columns: repeat(9, 1fr);
 		gap: 2px;
-		padding: 3px;
-		background: #707070;
-		border: 2px solid #373737;
 	}
 
 	.status-pip {

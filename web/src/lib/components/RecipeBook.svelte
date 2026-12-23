@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { computeAutoCraftPlan, type MissingIngredient } from '$lib/crafting';
 	import type { RecipeWithInputs } from '$lib/server/db/recipes';
 	import type { PublicResourceGroup, PublicResourceWithGroup } from '$lib/server/db/resources';
 	import type { UserResourceItem } from '$lib/server/db/shop';
+	import Button from './Button.svelte';
+	import Dialog from './Dialog.svelte';
 	import type { McTooltipData } from './MinecraftTooltip.svelte';
 
 	interface Props {
@@ -27,6 +30,7 @@
 
 	let searchQuery = $state('');
 	let craftableOnly = $state(false);
+	let unlockMoreOpen = $state(false);
 
 	let resourcesById = $derived.by(() => {
 		const map: Record<number, PublicResourceWithGroup> = {};
@@ -73,10 +77,7 @@
 
 	function buildTooltip(entry: (typeof recipeEntries)[number]): McTooltipData {
 		const lines: NonNullable<McTooltipData['lines']> = [];
-		if (entry.craftable) {
-			lines.push({ text: 'Click to fill crafting grid', tone: 'success' });
-		} else {
-			lines.push({ text: 'Click to preview missing items', tone: 'warn' });
+		if (!entry.craftable) {
 			for (const miss of entry.missing.slice(0, 4)) {
 				lines.push({
 					text: `Need ${miss.needed}x ${miss.label} (have ${miss.have})`,
@@ -90,7 +91,7 @@
 		return {
 			title: entry.recipe.item,
 			subtitle: entry.recipe.description,
-			lines
+			lines: lines.length > 0 ? lines : undefined
 		};
 	}
 
@@ -188,7 +189,20 @@
 			</div>
 		{/if}
 	</div>
+
+	<Button type="button" variant="mc" size="sm" fullWidth onclick={() => (unlockMoreOpen = true)}>
+		Unlock more
+	</Button>
 </section>
+
+<Dialog bind:open={unlockMoreOpen} size="sm">
+	<h4>Unlock More Recipes</h4>
+	<p class="unlock-more-copy">Completing bounties unlocks new shop recipes for everyone.</p>
+	<div class="dialog-actions">
+		<Button type="button" size="sm" onclick={() => (unlockMoreOpen = false)}>Close</Button>
+		<Button href={resolve('/bounties')} variant="primary" size="sm">View Bounties</Button>
+	</div>
+</Dialog>
 
 <style>
 	.recipe-book {
@@ -282,34 +296,39 @@
 
 	.book-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
-		gap: 3px;
-		justify-items: center;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 6px;
 	}
 
 	.recipe-tile {
-		width: 48px;
-		height: 48px;
+		width: 100%;
+		aspect-ratio: 1;
 		padding: 0;
 		margin: 0;
-		border: none;
-		background-color: transparent;
-		background-size: 100% 100%;
-		background-repeat: no-repeat;
+		box-sizing: border-box;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		cursor: pointer;
-		image-rendering: pixelated;
 		position: relative;
 	}
 
 	.recipe-tile.craftable {
-		background-image: url('/icons/mc_gui/slot_craftable.png');
+		background: #8b8b8b;
+		border: 2px solid #cccccc;
+		box-shadow:
+			inset 2px 2px 0 #373737,
+			inset -2px -2px 0 #ffffff,
+			1px 1px 0 #373737;
 	}
 
 	.recipe-tile.uncraftable {
-		background-image: url('/icons/mc_gui/slot_uncraftable.png');
+		background: #6a6a6a;
+		border: 2px solid #8a2222;
+		box-shadow:
+			inset 2px 2px 0 #501b1b,
+			inset -2px -2px 0 #c24f4f,
+			1px 1px 0 #373737;
 	}
 
 	.recipe-tile:hover {
@@ -327,8 +346,8 @@
 	}
 
 	.recipe-tile-icon {
-		width: 30px;
-		height: 30px;
+		width: 84%;
+		height: 84%;
 		object-fit: contain;
 		image-rendering: pixelated;
 		pointer-events: none;
@@ -336,7 +355,7 @@
 
 	.recipe-fallback {
 		font-family: 'Mojangles', sans-serif;
-		font-size: 0.7rem;
+		font-size: 0.95rem;
 		color: #fff;
 		text-shadow: 1px 1px 0 #222;
 	}
@@ -346,5 +365,10 @@
 		color: #242424;
 		font-size: 0.85rem;
 		text-align: center;
+	}
+
+	.unlock-more-copy {
+		margin: 0;
+		line-height: 1.45;
 	}
 </style>
