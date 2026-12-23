@@ -1,9 +1,13 @@
-import { json } from '@sveltejs/kit';
+import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { messagesOfTheDay } from '$lib/motd';
 
 export const GET: RequestHandler = ({ params, url }) => {
-	const motdData = messagesOfTheDay[(params.message ?? "small") as keyof typeof messagesOfTheDay];
+	const message = params.message ?? 'small';
+	if (!Object.hasOwn(messagesOfTheDay, message)) {
+		error(404, 'Message not found');
+	}
+	const motdData = messagesOfTheDay[message as keyof typeof messagesOfTheDay];
 
 	const isCC = url.searchParams.get('format') === 'cc';
 

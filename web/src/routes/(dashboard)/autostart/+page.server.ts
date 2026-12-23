@@ -1,3 +1,4 @@
+import { toPublicErrorMessage } from '$lib/server/db/errors';
 import {
 	addUserStartupComputerId,
 	getUserBySlackID,
@@ -69,7 +70,7 @@ export const actions = {
 			await addUserStartupComputerId(user.id, computerId);
 		} catch (err) {
 			return fail(400, {
-				error: err instanceof Error ? err.message : 'Failed to register computer'
+				error: toPublicErrorMessage(err, 'Failed to register computer')
 			});
 		}
 

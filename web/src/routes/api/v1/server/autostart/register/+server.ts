@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { env } from '$env/dynamic/private';
 import { getComputerByClientID } from '$lib/server/db/computers';
+import { toPublicErrorMessage } from '$lib/server/db/errors';
 import {
 	addUserStartupComputerId,
 	getUserById,
@@ -68,7 +69,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	} catch (err) {
 		return json({
 			success: false,
-			error: err instanceof Error ? err.message : 'Failed to register startup computer'
+			error: toPublicErrorMessage(err, 'Failed to register startup computer')
 		} satisfies AutostartActionResult);
 	}
 };

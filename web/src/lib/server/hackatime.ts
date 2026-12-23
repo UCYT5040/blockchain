@@ -4,6 +4,9 @@ import { env } from '$env/dynamic/private';
 export const HACKATIME_BASE_URL = 'https://hackatime.hackclub.com';
 export const HACKATIME_SCOPES = 'profile read';
 
+/** Placeholder origin for parsing relative paths */
+const LOCAL_BASE_URL = 'http://local.test';
+
 export interface HackatimeMe {
 	id: number;
 	emails: string[];
@@ -32,14 +35,26 @@ export function sanitizeReturnTo(raw: string | null | undefined, fallback: strin
 		return fallback;
 	}
 	const trimmed = raw.trim();
-	if (!trimmed.startsWith('/') || trimmed.startsWith('//')) {
+	if (!trimmed.startsWith('/')) {
 		return fallback;
 	}
-	return trimmed;
+
+	// Parse the path like a browser would, so that inputs such as `/\host` or `/x/..//host` can't turn
+	// into a redirect to another site.
+	let url: URL;
+	try {
+		url = new URL(trimmed, LOCAL_BASE_URL);
+	} catch {
+		return fallback;
+	}
+	if (url.origin !== LOCAL_BASE_URL || url.pathname.startsWith('//')) {
+		return fallback;
+	}
+	return `${url.pathname}${url.search}${url.hash}`;
 }
 
 export function appendQueryParam(pathWithQuery: string, key: string, value: string): string {
-	const url = new URL(pathWithQuery, 'http://local.test');
+	const url = new URL(pathWithQuery, LOCAL_BASE_URL);
 	url.searchParams.set(key, value);
 	return `${url.pathname}${url.search}${url.hash}`;
 }

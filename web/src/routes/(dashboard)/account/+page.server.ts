@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '$lib/server/db/errors';
 import {
 	addMinecraftAccount,
 	getMinecraftAccountByUsername,
@@ -100,11 +101,7 @@ export const actions = {
 		try {
 			await addMinecraftAccount(user.id, username);
 		} catch (err) {
-			const code =
-				typeof err === 'object' && err !== null && 'code' in err
-					? (err as { code?: string }).code
-					: undefined;
-			if (code === '23505') {
+			if (isUniqueViolation(err)) {
 				return fail(400, {
 					minecraftError: 'That Minecraft username is already linked to an account'
 				});

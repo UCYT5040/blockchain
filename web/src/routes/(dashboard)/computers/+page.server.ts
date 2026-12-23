@@ -4,8 +4,9 @@ import {
 	getComputerByClientID,
 	getComputersByOwnerSlackID
 } from '$lib/server/db/computers';
-import { approvePairingSessionByCode } from '$lib/server/db/pairing';
+import { approvePairingSessionByCode, PAIRING_TTL_SECONDS } from '$lib/server/db/pairing';
 import { getUserBySlackID } from '$lib/server/db/users';
+import { RateLimiter } from '$lib/server/rateLimit';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { randomBytes } from 'crypto';
@@ -14,6 +15,9 @@ import { customAlphabet } from 'nanoid';
 const alphabet = '0123456789abcdefghijklmnopqrstuvwxyz';
 
 const generateClientId = customAlphabet(alphabet, 10);
+
+// Pairing codes only have 4 digits, so without a limit they could be guessed before they expire
+const pairingAttempts = new RateLimiter(10, PAIRING_TTL_SECONDS * 1000);
 
 function generateMasterKey() {
 	return randomBytes(16).toString('hex');
@@ -80,6 +84,14 @@ export const actions = {
 				success: false,
 				action: 'pairComputer',
 				pairError: 'Enter a valid 4-digit pairing code'
+			});
+		}
+
+		if (!pairingAttempts.tryConsume(String(user.id))) {
+			return fail(429, {
+				success: false,
+				action: 'pairComputer',
+				pairError: 'Too many pairing attempts. Please wait a few minutes and try again.'
 			});
 		}
 
