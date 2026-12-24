@@ -4,7 +4,9 @@ import {
 	PacketHeader,
 	WirePacket,
 	EncryptedPayload,
-	NetworkAdapter
+	NetworkAdapter,
+	MAX_TTL,
+	isWirePacket
 } from './network';
 import { encryptText, decryptText, blake2s, generateRandomHex, constantTimeCompare } from 'crypto';
 
@@ -37,6 +39,8 @@ export interface TicketResponseBody {
 	sessionKey: string;
 	ticketForTarget: string;
 	ticketIv: string;
+	timestamp: number;
+	ttl: number;
 }
 
 export interface P2PHandshakePayload {
@@ -50,56 +54,196 @@ export interface TestPacketPayload {
 	ts: number;
 }
 
+/** How often expired nonces are purged */
+const CLEANUP_INTERVAL_MS = 1000;
+
 export class ReplayFilter {
 	private seenNonces = new Map<string, number>();
 	private maxAgeMs: number;
+	private startedAt = os.epoch('utc');
+	private nextCleanup = 0;
 
 	constructor(maxAgeMs = 60000) {
 		this.maxAgeMs = maxAgeMs;
 	}
 
 	/**
+	 * Checks if a packet is new and recent, without recording it.
+	 * Packets from before this filter was created are rejected, because it can't know whether they
+	 * were already processed before a restart.
+	 */
+	public isAcceptable(packet: WirePacket, now: number = os.epoch('utc')): boolean {
+		if (!packet || !packet.header) return false;
+
+		const { ts } = packet.header;
+		if (ts < this.startedAt || Math.abs(now - ts) > this.maxAgeMs) {
+			return false;
+		}
+
+		return !this.seenNonces.has(this.getKey(packet));
+	}
+
+	/**
+	 * Records a packet so that it is rejected from now on. Only call this once the packet has been
+	 * authenticated. Otherwise, forged packets could be used to block genuine ones.
+	 */
+	public remember(packet: WirePacket, now: number = os.epoch('utc')): void {
+		this.cleanup(now);
+
+		// Remember the nonce until the packet's timestamp is too old to be accepted
+		this.seenNonces.set(this.getKey(packet), packet.header.ts + this.maxAgeMs);
+	}
+
+	/**
 	 * Checks if a packet is a replay or has an expired timestamp.
 	 * Returns true if packet is invalid (replay or expired).
 	 * If valid, records the nonce and returns false.
+	 * This doesn't authenticate the packet. Use `ProtocolEngine.receivePayload` for encrypted packets.
 	 */
 	public isReplayOrExpired(packet: WirePacket, now: number = os.epoch('utc')): boolean {
-		if (!packet || !packet.header) return true;
+		if (!this.isAcceptable(packet, now)) return true;
 
-		// Validate timestamp freshness
-		const age = Math.abs(now - packet.header.ts);
-		if (age > this.maxAgeMs) {
-			return true;
-		}
-
-		// Perform cleanup of expired nonces
-		this.cleanup(now);
-
-		// Check nonce uniqueness
-		if (this.seenNonces.has(packet.header.nonce)) {
-			return true;
-		}
-
-		// Record nonce with expiry time
-		this.seenNonces.set(packet.header.nonce, now + this.maxAgeMs);
+		this.remember(packet, now);
 		return false;
 	}
 
 	/** Purges nonces whose expiration timestamp has passed */
 	public cleanup(now: number = os.epoch('utc')): void {
+		if (now < this.nextCleanup) return;
+		this.nextCleanup = now + CLEANUP_INTERVAL_MS;
+
 		this.seenNonces.forEach((expiresAt, nonce) => {
 			if (now > expiresAt) {
 				this.seenNonces.delete(nonce);
 			}
 		});
 	}
+
+	/** Nonces are stored per sender, so that one sender can't use up the nonces of another */
+	private getKey(packet: WirePacket): string {
+		const { src, nonce } = packet.header;
+		return `${src.length}:${src}${nonce}`;
+	}
 }
 
-export { NetworkAdapter, PacketCategory, PacketHeader, WirePacket, EncryptedPayload };
+export {
+	NetworkAdapter,
+	PacketCategory,
+	PacketHeader,
+	WirePacket,
+	EncryptedPayload,
+	MAX_TTL,
+	isWirePacket
+};
+
+/** Length of a hex-encoded BLAKE2s-256 MAC */
+const MAC_HEX_LENGTH = 64;
+
+/** Length of a hex-encoded 128-bit SPECK key */
+const SESSION_KEY_HEX_LENGTH = 32;
+
+/**
+ * Computes a MAC over a list of fields. Fields are length-prefixed so that moving characters between
+ * them changes the result. `purpose` keeps MACs from being reused in a different context.
+ */
+function computeMac(
+	purpose: string,
+	fields: (string | number | boolean)[],
+	keyHex: string
+): string {
+	let input = '';
+	for (const field of [purpose, ...fields]) {
+		const text = `${field}`;
+		input += `${text.length}:${text}`;
+	}
+	return blake2s(input, keyHex);
+}
+
+/** Computes the MAC of a packet. The TTL is the only field left out, because relays change it. */
+function computePacketMac(header: PacketHeader, payload: EncryptedPayload, keyHex: string): string {
+	return computeMac(
+		'packet',
+		[
+			header.v,
+			header.category,
+			header.src,
+			header.dst,
+			header.nonce,
+			header.ts,
+			header.enc,
+			payload.iv,
+			payload.ciphertext
+		],
+		keyHex
+	);
+}
+
+/**
+ * Derives the key of a P2P session from the target's master key. Session keys must not come from
+ * `generateRandomHex`, because its output is predictable and also used for public nonces and IVs.
+ * `timestamp` has to be different for every session.
+ */
+export function deriveSessionKey(
+	targetKeyHex: string,
+	initiatorId: string,
+	targetId: string,
+	timestamp: number
+): string {
+	const mac = computeMac('session-key', [initiatorId, targetId, timestamp], targetKeyHex);
+	return mac.substring(0, SESSION_KEY_HEX_LENGTH);
+}
+
+/** Encrypts and authenticates a P2P ticket with the target's master key. */
+export function sealTicket(ticket: P2PTicket, targetKeyHex: string): P2PHandshakePayload {
+	const iv = generateRandomHex(8);
+	const ciphertext = encryptText(textutils.serialiseJSON(ticket), targetKeyHex, iv);
+	return { ticket: ciphertext + computeMac('ticket', [iv, ciphertext], targetKeyHex), iv };
+}
+
+/** Verifies and decrypts a P2P ticket. Returns null if it was modified or has expired. */
+export function openTicket(handshake: P2PHandshakePayload, keyHex: string): P2PTicket | null {
+	const { ticket: sealed, iv } = handshake;
+	if (typeof sealed !== 'string' || typeof iv !== 'string' || sealed.length <= MAC_HEX_LENGTH) {
+		return null;
+	}
+
+	const ciphertext = sealed.substring(0, sealed.length - MAC_HEX_LENGTH);
+	const mac = sealed.substring(sealed.length - MAC_HEX_LENGTH);
+	if (!constantTimeCompare(mac, computeMac('ticket', [iv, ciphertext], keyHex))) {
+		return null;
+	}
+
+	const ticket = textutils.unserialiseJSON(decryptText(ciphertext, keyHex, iv)) as P2PTicket;
+	if (!ticket || ticket.timestamp + ticket.ttl <= os.epoch('utc')) {
+		return null;
+	}
+	return ticket;
+}
+
+/** Checks whether a decrypted payload is a usable RPC request */
+export function isRPCRequestPayload(value: unknown): value is RPCRequestPayload {
+	if (!value || typeof value !== 'object') return false;
+
+	const { action, params } = value as RPCRequestPayload;
+	return typeof action === 'string' && (params === undefined || typeof params === 'object');
+}
+
+/** Checks whether a decrypted payload is a usable direct message */
+export function isDirectMessagePayload(value: unknown): value is DirectMessagePayload {
+	if (!value || typeof value !== 'object') return false;
+
+	const { contentType, content } = value as DirectMessagePayload;
+	return typeof contentType === 'string' && typeof content === 'string';
+}
+
+interface PendingRequest {
+	callback: (this: void, response: RPCResponsePayload) => void;
+	responderId?: string;
+}
 
 export class ProtocolEngine {
 	private myId: string;
-	private pendingRequests = new Map<string, (response: RPCResponsePayload) => void>();
+	private pendingRequests = new Map<string, PendingRequest>();
 	private replayFilter: ReplayFilter;
 
 	constructor(myId: string, maxAgeMs = 60000) {
@@ -117,6 +261,34 @@ export class ProtocolEngine {
 		return this.replayFilter;
 	}
 
+	/** Builds a WirePacket with an encrypted and authenticated JSON payload */
+	private createEncryptedPacket(
+		category: PacketCategory,
+		targetId: string,
+		content: unknown,
+		keyHex: string
+	): WirePacket {
+		const header: PacketHeader = {
+			v: 1,
+			category,
+			src: this.myId,
+			dst: targetId,
+			nonce: generateRandomHex(8),
+			ts: os.epoch('utc'),
+			ttl: MAX_TTL,
+			enc: true
+		};
+
+		const iv = generateRandomHex(8);
+		const payload: EncryptedPayload = {
+			ciphertext: encryptText(textutils.serialiseJSON(content), keyHex, iv),
+			iv
+		};
+		payload.mac = computePacketMac(header, payload, keyHex);
+
+		return { header, payload };
+	}
+
 	/**
 	 * Packs an RPC Request into an Encrypted WirePacket envelope.
 	 */
@@ -128,59 +300,82 @@ export class ProtocolEngine {
 	): { packet: WirePacket; nonce: string } {
 		if (!keyHex) throw new Error('Encryption key required for packet creation.');
 
-		const nonce = generateRandomHex(8);
-		const header: PacketHeader = {
-			v: 1,
-			category: PacketCategory.REQUEST,
-			src: this.myId,
-			dst: targetId,
-			nonce: nonce,
-			ts: os.epoch('utc'),
-			ttl: 5,
-			enc: true
-		};
-
 		const innerPayload: RPCRequestPayload = { action, params };
-		const rawJson = textutils.serialiseJSON(innerPayload);
+		const packet = this.createEncryptedPacket(
+			PacketCategory.REQUEST,
+			targetId,
+			innerPayload,
+			keyHex
+		);
 
-		const iv = generateRandomHex(8);
-		const ciphertext = encryptText(rawJson, keyHex, iv);
-		const payloadEnvelope: EncryptedPayload = { ciphertext, iv };
+		return { packet, nonce: packet.header.nonce };
+	}
 
-		return {
-			packet: { header, payload: payloadEnvelope },
-			nonce
-		};
+	/** Checks if a packet is new and recent, without recording it */
+	public isAcceptable(packet: WirePacket): boolean {
+		return this.replayFilter.isAcceptable(packet);
 	}
 
 	/**
-	 * Unpacks and decrypts an incoming packet's inner payload.
+	 * Verifies and decrypts an incoming packet, and makes sure that it is only accepted once.
+	 * Returns null if the packet is a replay, has expired or can't be verified.
+	 */
+	public receivePayload<T>(packet: WirePacket, keyHex: string): T | null {
+		if (!this.replayFilter.isAcceptable(packet)) return null;
+
+		const payload = this.unpackPayload<T>(packet, keyHex);
+		if (payload !== null) {
+			this.replayFilter.remember(packet);
+		}
+		return payload;
+	}
+
+	/**
+	 * Verifies and decrypts an incoming packet's inner payload.
+	 * Returns null if the packet was not created with this key, was modified in transit (except for
+	 * its TTL) or doesn't contain an object. This doesn't detect replays, see `receivePayload`.
 	 */
 	public unpackPayload<T>(packet: WirePacket, keyHex: string): T | null {
 		try {
 			if (!keyHex) return null;
 			const encPayload = packet.payload;
 			if (!encPayload || !encPayload.ciphertext || !encPayload.iv) return null;
+			if (typeof encPayload.mac !== 'string') return null;
+
+			const expectedMac = computePacketMac(packet.header, encPayload, keyHex);
+			if (!constantTimeCompare(encPayload.mac, expectedMac)) return null;
 
 			const rawJson = decryptText(encPayload.ciphertext, keyHex, encPayload.iv);
-			return textutils.unserialiseJSON(rawJson) as T;
+			const content = textutils.unserialiseJSON(rawJson) as unknown;
+			return content && typeof content === 'object' ? (content as T) : null;
 		} catch {
 			return null;
 		}
 	}
 
-	/** Registers a callback listener for a specific request nonce */
-	public registerPendingRequest(nonce: string, callback: (res: RPCResponsePayload) => void): void {
-		this.pendingRequests.set(nonce, callback);
+	/**
+	 * Registers a callback listener for a specific request nonce.
+	 * If `responderId` is set, responses from anyone else are ignored.
+	 */
+	public registerPendingRequest(
+		nonce: string,
+		callback: (this: void, res: RPCResponsePayload) => void,
+		responderId?: string
+	): void {
+		this.pendingRequests.set(nonce, { callback, responderId });
 	}
 
-	/** Resolves a pending RPC promise when a matching response arrives */
-	public handleResponse(responsePayload: RPCResponsePayload): void {
-		const callback = this.pendingRequests.get(responsePayload.replyToNonce);
-		if (callback) {
-			callback(responsePayload);
-			this.pendingRequests.delete(responsePayload.replyToNonce);
-		}
+	/** Resolves a pending RPC promise when a matching response arrives from `src` */
+	public handleResponse(responsePayload: RPCResponsePayload, src?: string): void {
+		if (!responsePayload || typeof responsePayload.replyToNonce !== 'string') return;
+
+		const pending = this.pendingRequests.get(responsePayload.replyToNonce);
+		if (!pending) return;
+		if (pending.responderId !== undefined && pending.responderId !== src) return;
+
+		const { callback } = pending;
+		this.pendingRequests.delete(responsePayload.replyToNonce);
+		callback(responsePayload);
 	}
 
 	/**
@@ -202,26 +397,7 @@ export class ProtocolEngine {
 			data,
 			error
 		};
-		const rawJson = textutils.serialiseJSON(responsePayload);
-		const iv = generateRandomHex(8);
-		const payloadEnvelope: EncryptedPayload = {
-			ciphertext: encryptText(rawJson, keyHex, iv),
-			iv
-		};
-
-		return {
-			header: {
-				v: 1,
-				category: PacketCategory.RESPONSE,
-				src: this.myId,
-				dst: targetId,
-				nonce: generateRandomHex(8),
-				ts: os.epoch('utc'),
-				ttl: 5,
-				enc: true
-			},
-			payload: payloadEnvelope
-		};
+		return this.createEncryptedPacket(PacketCategory.RESPONSE, targetId, responsePayload, keyHex);
 	}
 
 	/**
@@ -234,26 +410,7 @@ export class ProtocolEngine {
 	): WirePacket {
 		if (!keyHex) throw new Error('Encryption key required for data packet creation.');
 
-		const rawJson = textutils.serialiseJSON(payload);
-		const iv = generateRandomHex(8);
-		const payloadEnvelope: EncryptedPayload = {
-			ciphertext: encryptText(rawJson, keyHex, iv),
-			iv
-		};
-
-		return {
-			header: {
-				v: 1,
-				category: PacketCategory.DATA,
-				src: this.myId,
-				dst: targetId,
-				nonce: generateRandomHex(8),
-				ts: os.epoch('utc'),
-				ttl: 5,
-				enc: true
-			},
-			payload: payloadEnvelope
-		};
+		return this.createEncryptedPacket(PacketCategory.DATA, targetId, payload, keyHex);
 	}
 
 	/**
@@ -279,7 +436,7 @@ export class ProtocolEngine {
 				dst: targetId,
 				nonce: generateRandomHex(8),
 				ts: os.epoch('utc'),
-				ttl: 5,
+				ttl: MAX_TTL,
 				enc: false
 			},
 			payload: payloadEnvelope
@@ -304,7 +461,7 @@ export class ProtocolEngine {
 				dst: targetId,
 				nonce: generateRandomHex(8),
 				ts: os.epoch('utc'),
-				ttl: 5,
+				ttl: MAX_TTL,
 				enc: false
 			},
 			payload: {
@@ -332,7 +489,7 @@ export class ProtocolEngine {
 				dst: requestPacket.header.src,
 				nonce: generateRandomHex(8),
 				ts: os.epoch('utc'),
-				ttl: 5,
+				ttl: MAX_TTL,
 				enc: false
 			},
 			payload: {

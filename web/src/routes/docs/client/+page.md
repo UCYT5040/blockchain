@@ -50,8 +50,8 @@ Returns `null` if `/config.json` does not exist or the user cancels with a blank
 
 ### :gear: registerConfig
 
-Guides the user through registering this computer and saving an encrypted `/config.json`.
-Returns `null` if the user cancels with a blank Client ID or Master Key.
+Guides the user through registering this computer (4-digit pairing code or manual entry)
+and saving an encrypted `/config.json`. Returns `null` if the user quits.
 
 | Function | Type |
 | ---------- | ---------- |
@@ -84,6 +84,7 @@ unless `options.password` is provided.
 ### Methods
 
 - [setSessionKey](#gear-setsessionkey)
+- [setSessionFromTicket](#gear-setsessionfromticket)
 - [getSessionKey](#gear-getsessionkey)
 - [hasSession](#gear-hassession)
 - [isExpired](#gear-isexpired)
@@ -94,6 +95,16 @@ unless `options.password` is provided.
 | Method | Type |
 | ---------- | ---------- |
 | `setSessionKey` | `(peerId: string, sessionKey: string, ttlMs?: number or undefined) => void` |
+
+#### :gear: setSessionFromTicket
+
+Stores a session key that was issued by the server.
+Returns false if a ticket for this peer that is at least as new has already been used. This stops
+captured tickets from bringing back an older session.
+
+| Method | Type |
+| ---------- | ---------- |
+| `setSessionFromTicket` | `(peerId: string, sessionKey: string, issuedAt: number, ttlMs: number) => boolean` |
 
 #### :gear: getSessionKey
 

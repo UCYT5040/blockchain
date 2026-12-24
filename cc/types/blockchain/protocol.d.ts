@@ -21,6 +21,7 @@ declare module 'protocol' {
 	export interface EncryptedPayload {
 		ciphertext: string;
 		iv: string;
+		mac?: string;
 	}
 
 	export interface WirePacket {
@@ -57,6 +58,8 @@ declare module 'protocol' {
 		sessionKey: string;
 		ticketForTarget: string;
 		ticketIv: string;
+		timestamp: number;
+		ttl: number;
 	}
 
 	export interface P2PHandshakePayload {
@@ -70,8 +73,24 @@ declare module 'protocol' {
 		ts: number;
 	}
 
+	export const MAX_TTL: number;
+
+	export function isWirePacket(value: unknown): value is WirePacket;
+	export function isRPCRequestPayload(value: unknown): value is RPCRequestPayload;
+	export function isDirectMessagePayload(value: unknown): value is DirectMessagePayload;
+	export function deriveSessionKey(
+		targetKeyHex: string,
+		initiatorId: string,
+		targetId: string,
+		timestamp: number
+	): string;
+	export function sealTicket(ticket: P2PTicket, targetKeyHex: string): P2PHandshakePayload;
+	export function openTicket(handshake: P2PHandshakePayload, keyHex: string): P2PTicket | null;
+
 	export class ReplayFilter {
 		constructor(maxAgeMs?: number);
+		public isAcceptable(packet: WirePacket, now?: number): boolean;
+		public remember(packet: WirePacket, now?: number): void;
 		public isReplayOrExpired(packet: WirePacket, now?: number): boolean;
 		public cleanup(now?: number): void;
 	}
@@ -84,6 +103,7 @@ declare module 'protocol' {
 
 	export class ProtocolEngine {
 		constructor(myId: string, maxAgeMs?: number);
+		public isAcceptable(packet: WirePacket): boolean;
 		public isReplayOrExpired(packet: WirePacket): boolean;
 		public getReplayFilter(): ReplayFilter;
 		public createRequestPacket(
@@ -92,9 +112,14 @@ declare module 'protocol' {
 			params: Record<string, unknown>,
 			keyHex: string
 		): { packet: WirePacket; nonce: string };
+		public receivePayload<T>(packet: WirePacket, keyHex: string): T | null;
 		public unpackPayload<T>(packet: WirePacket, keyHex: string): T | null;
-		public registerPendingRequest(nonce: string, callback: (res: RPCResponsePayload) => void): void;
-		public handleResponse(responsePayload: RPCResponsePayload): void;
+		public registerPendingRequest(
+			nonce: string,
+			callback: (res: RPCResponsePayload) => void,
+			responderId?: string
+		): void;
+		public handleResponse(responsePayload: RPCResponsePayload, src?: string): void;
 		public createResponsePacket(
 			targetId: string,
 			replyToNonce: string,

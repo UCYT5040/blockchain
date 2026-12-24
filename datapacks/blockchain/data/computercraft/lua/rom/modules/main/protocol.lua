@@ -161,6 +161,21 @@ ____exports.PacketCategory.RESPONSE = 3
 ____exports.PacketCategory[____exports.PacketCategory.RESPONSE] = "RESPONSE"
 ____exports.PacketCategory.SIGNAL = 4
 ____exports.PacketCategory[____exports.PacketCategory.SIGNAL] = "SIGNAL"
+--- Number of hops a packet can travel. Relays also lower larger values to this limit.
+____exports.MAX_TTL = 5
+--- Checks whether a decoded modem message has the shape of a WirePacket.
+function ____exports.isWirePacket(value)
+    if not value or type(value) ~= "table" then
+        return false
+    end
+    local ____value_0 = value
+    local header = ____value_0.header
+    local payload = ____value_0.payload
+    if not header or type(header) ~= "table" or not payload or type(payload) ~= "table" then
+        return false
+    end
+    return header.v == 1 and type(header.category) == "number" and type(header.src) == "string" and type(header.dst) == "string" and type(header.nonce) == "string" and type(header.ts) == "number" and type(header.ttl) == "number" and type(payload.ciphertext) == "string" and type(payload.iv) == "string"
+end
 ____exports.NetworkAdapter = __TS__Class()
 local NetworkAdapter = ____exports.NetworkAdapter
 NetworkAdapter.name = "NetworkAdapter"
@@ -191,7 +206,7 @@ function NetworkAdapter.prototype.receivePacket(self)
     do
         local ____try, ____hasReturned, ____returnValue = pcall(function()
             local packet = textutils.unserialiseJSON(message, {parse_null = true})
-            if packet and packet.header and packet.header.v == 1 then
+            if ____exports.isWirePacket(packet) then
                 return true, packet
             end
         end)
@@ -419,6 +434,24 @@ local function __TS__New(target, ...)
     return instance
 end
 
+local function __TS__StringSubstring(self, start, ____end)
+    if ____end ~= ____end then
+        ____end = 0
+    end
+    if ____end ~= nil and start > ____end then
+        start, ____end = ____end, start
+    end
+    if start >= 0 then
+        start = start + 1
+    else
+        start = 1
+    end
+    if ____end ~= nil and ____end < 0 then
+        ____end = 0
+    end
+    return string.sub(self, start, ____end)
+end
+
 local function __TS__StringIncludes(self, searchString, position)
     if not position then
         position = 1
@@ -538,10 +571,16 @@ local ____exports = {}
 local ____network = require("cc.src.scripts.protocol.network")
 local PacketCategory = ____network.PacketCategory
 local NetworkAdapter = ____network.NetworkAdapter
+local MAX_TTL = ____network.MAX_TTL
+local isWirePacket = ____network.isWirePacket
 local ____crypto = require("crypto")
 local encryptText = ____crypto.encryptText
 local decryptText = ____crypto.decryptText
+local blake2s = ____crypto.blake2s
 local generateRandomHex = ____crypto.generateRandomHex
+local constantTimeCompare = ____crypto.constantTimeCompare
+--- How often expired nonces are purged
+local CLEANUP_INTERVAL_MS = 1000
 ____exports.ReplayFilter = __TS__Class()
 local ReplayFilter = ____exports.ReplayFilter
 ReplayFilter.name = "ReplayFilter"
@@ -550,38 +589,161 @@ function ReplayFilter.prototype.____constructor(self, maxAgeMs)
         maxAgeMs = 60000
     end
     self.seenNonces = __TS__New(Map)
+    self.startedAt = os.epoch("utc")
+    self.nextCleanup = 0
     self.maxAgeMs = maxAgeMs
+end
+function ReplayFilter.prototype.isAcceptable(self, packet, now)
+    if now == nil then
+        now = os.epoch("utc")
+    end
+    if not packet or not packet.header then
+        return false
+    end
+    local ____packet_header_0 = packet.header
+    local ts = ____packet_header_0.ts
+    if ts < self.startedAt or math.abs(now - ts) > self.maxAgeMs then
+        return false
+    end
+    return not self.seenNonces:has(self:getKey(packet))
+end
+function ReplayFilter.prototype.remember(self, packet, now)
+    if now == nil then
+        now = os.epoch("utc")
+    end
+    self:cleanup(now)
+    self.seenNonces:set(
+        self:getKey(packet),
+        packet.header.ts + self.maxAgeMs
+    )
 end
 function ReplayFilter.prototype.isReplayOrExpired(self, packet, now)
     if now == nil then
         now = os.epoch("utc")
     end
-    if not packet or not packet.header then
+    if not self:isAcceptable(packet, now) then
         return true
     end
-    local age = math.abs(now - packet.header.ts)
-    if age > self.maxAgeMs then
-        return true
-    end
-    self:cleanup(now)
-    if self.seenNonces:has(packet.header.nonce) then
-        return true
-    end
-    self.seenNonces:set(packet.header.nonce, now + self.maxAgeMs)
+    self:remember(packet, now)
     return false
 end
 function ReplayFilter.prototype.cleanup(self, now)
     if now == nil then
         now = os.epoch("utc")
     end
+    if now < self.nextCleanup then
+        return
+    end
+    self.nextCleanup = now + CLEANUP_INTERVAL_MS
     self.seenNonces:forEach(function(____, expiresAt, nonce)
         if now > expiresAt then
             self.seenNonces:delete(nonce)
         end
     end)
 end
+function ReplayFilter.prototype.getKey(self, packet)
+    local ____packet_header_1 = packet.header
+    local src = ____packet_header_1.src
+    local nonce = ____packet_header_1.nonce
+    return ((tostring(#src) .. ":") .. src) .. nonce
+end
 ____exports.NetworkAdapter = NetworkAdapter
 ____exports.PacketCategory = PacketCategory
+____exports.MAX_TTL = MAX_TTL
+____exports.isWirePacket = isWirePacket
+--- Length of a hex-encoded BLAKE2s-256 MAC
+local MAC_HEX_LENGTH = 64
+--- Length of a hex-encoded 128-bit SPECK key
+local SESSION_KEY_HEX_LENGTH = 32
+--- Computes a MAC over a list of fields. Fields are length-prefixed so that moving characters between
+-- them changes the result. `purpose` keeps MACs from being reused in a different context.
+local function computeMac(purpose, fields, keyHex)
+    local input = ""
+    for ____, field in ipairs({
+        purpose,
+        table.unpack(fields)
+    }) do
+        local text = tostring(field)
+        input = input .. (tostring(#text) .. ":") .. text
+    end
+    return blake2s(input, keyHex)
+end
+--- Computes the MAC of a packet. The TTL is the only field left out, because relays change it.
+local function computePacketMac(header, payload, keyHex)
+    return computeMac("packet", {
+        header.v,
+        header.category,
+        header.src,
+        header.dst,
+        header.nonce,
+        header.ts,
+        header.enc,
+        payload.iv,
+        payload.ciphertext
+    }, keyHex)
+end
+--- Derives the key of a P2P session from the target's master key. Session keys must not come from
+-- `generateRandomHex`, because its output is predictable and also used for public nonces and IVs.
+-- `timestamp` has to be different for every session.
+function ____exports.deriveSessionKey(targetKeyHex, initiatorId, targetId, timestamp)
+    local mac = computeMac("session-key", {initiatorId, targetId, timestamp}, targetKeyHex)
+    return __TS__StringSubstring(mac, 0, SESSION_KEY_HEX_LENGTH)
+end
+--- Encrypts and authenticates a P2P ticket with the target's master key.
+function ____exports.sealTicket(ticket, targetKeyHex)
+    local iv = generateRandomHex(8)
+    local ciphertext = encryptText(
+        textutils.serialiseJSON(ticket),
+        targetKeyHex,
+        iv
+    )
+    return {
+        ticket = ciphertext .. computeMac("ticket", {iv, ciphertext}, targetKeyHex),
+        iv = iv
+    }
+end
+--- Verifies and decrypts a P2P ticket. Returns null if it was modified or has expired.
+function ____exports.openTicket(handshake, keyHex)
+    local ____handshake_2 = handshake
+    local sealed = ____handshake_2.ticket
+    local iv = ____handshake_2.iv
+    if type(sealed) ~= "string" or type(iv) ~= "string" or #sealed <= MAC_HEX_LENGTH then
+        return nil
+    end
+    local ciphertext = __TS__StringSubstring(sealed, 0, #sealed - MAC_HEX_LENGTH)
+    local mac = __TS__StringSubstring(sealed, #sealed - MAC_HEX_LENGTH)
+    if not constantTimeCompare(
+        mac,
+        computeMac("ticket", {iv, ciphertext}, keyHex)
+    ) then
+        return nil
+    end
+    local ticket = textutils.unserialiseJSON(decryptText(ciphertext, keyHex, iv))
+    if not ticket or ticket.timestamp + ticket.ttl <= os.epoch("utc") then
+        return nil
+    end
+    return ticket
+end
+--- Checks whether a decrypted payload is a usable RPC request
+function ____exports.isRPCRequestPayload(value)
+    if not value or type(value) ~= "table" then
+        return false
+    end
+    local ____value_3 = value
+    local action = ____value_3.action
+    local params = ____value_3.params
+    return type(action) == "string" and (params == nil or type(params) == "table")
+end
+--- Checks whether a decrypted payload is a usable direct message
+function ____exports.isDirectMessagePayload(value)
+    if not value or type(value) ~= "table" then
+        return false
+    end
+    local ____value_4 = value
+    local contentType = ____value_4.contentType
+    local content = ____value_4.content
+    return type(contentType) == "string" and type(content) == "string"
+end
 ____exports.ProtocolEngine = __TS__Class()
 local ProtocolEngine = ____exports.ProtocolEngine
 ProtocolEngine.name = "ProtocolEngine"
@@ -599,6 +761,29 @@ end
 function ProtocolEngine.prototype.getReplayFilter(self)
     return self.replayFilter
 end
+function ProtocolEngine.prototype.createEncryptedPacket(self, category, targetId, content, keyHex)
+    local header = {
+        v = 1,
+        category = category,
+        src = self.myId,
+        dst = targetId,
+        nonce = generateRandomHex(8),
+        ts = os.epoch("utc"),
+        ttl = MAX_TTL,
+        enc = true
+    }
+    local iv = generateRandomHex(8)
+    local payload = {
+        ciphertext = encryptText(
+            textutils.serialiseJSON(content),
+            keyHex,
+            iv
+        ),
+        iv = iv
+    }
+    payload.mac = computePacketMac(header, payload, keyHex)
+    return {header = header, payload = payload}
+end
 function ProtocolEngine.prototype.createRequestPacket(self, targetId, action, params, keyHex)
     if not keyHex then
         error(
@@ -606,23 +791,22 @@ function ProtocolEngine.prototype.createRequestPacket(self, targetId, action, pa
             0
         )
     end
-    local nonce = generateRandomHex(8)
-    local header = {
-        v = 1,
-        category = PacketCategory.REQUEST,
-        src = self.myId,
-        dst = targetId,
-        nonce = nonce,
-        ts = os.epoch("utc"),
-        ttl = 5,
-        enc = true
-    }
     local innerPayload = {action = action, params = params}
-    local rawJson = textutils.serialiseJSON(innerPayload)
-    local iv = generateRandomHex(8)
-    local ciphertext = encryptText(rawJson, keyHex, iv)
-    local payloadEnvelope = {ciphertext = ciphertext, iv = iv}
-    return {packet = {header = header, payload = payloadEnvelope}, nonce = nonce}
+    local packet = self:createEncryptedPacket(PacketCategory.REQUEST, targetId, innerPayload, keyHex)
+    return {packet = packet, nonce = packet.header.nonce}
+end
+function ProtocolEngine.prototype.isAcceptable(self, packet)
+    return self.replayFilter:isAcceptable(packet)
+end
+function ProtocolEngine.prototype.receivePayload(self, packet, keyHex)
+    if not self.replayFilter:isAcceptable(packet) then
+        return nil
+    end
+    local payload = self:unpackPayload(packet, keyHex)
+    if payload ~= nil then
+        self.replayFilter:remember(packet)
+    end
+    return payload
 end
 function ProtocolEngine.prototype.unpackPayload(self, packet, keyHex)
     do
@@ -637,8 +821,22 @@ function ProtocolEngine.prototype.unpackPayload(self, packet, keyHex)
             if not encPayload or not encPayload.ciphertext or not encPayload.iv then
                 return true, nil
             end
+            if type(encPayload.mac) ~= "string" then
+                return true, nil
+            end
+            local expectedMac = computePacketMac(packet.header, encPayload, keyHex)
+            if not constantTimeCompare(encPayload.mac, expectedMac) then
+                return true, nil
+            end
             local rawJson = decryptText(encPayload.ciphertext, keyHex, encPayload.iv)
-            return true, textutils.unserialiseJSON(rawJson)
+            local content = textutils.unserialiseJSON(rawJson)
+            local ____temp_5
+            if content and type(content) == "table" then
+                ____temp_5 = content
+            else
+                ____temp_5 = nil
+            end
+            return true, ____temp_5
         end)
         if not ____try then
             ____hasReturned, ____returnValue = ____catch()
@@ -648,15 +846,23 @@ function ProtocolEngine.prototype.unpackPayload(self, packet, keyHex)
         end
     end
 end
-function ProtocolEngine.prototype.registerPendingRequest(self, nonce, callback)
-    self.pendingRequests:set(nonce, callback)
+function ProtocolEngine.prototype.registerPendingRequest(self, nonce, callback, responderId)
+    self.pendingRequests:set(nonce, {callback = callback, responderId = responderId})
 end
-function ProtocolEngine.prototype.handleResponse(self, responsePayload)
-    local callback = self.pendingRequests:get(responsePayload.replyToNonce)
-    if callback then
-        callback(responsePayload)
-        self.pendingRequests:delete(responsePayload.replyToNonce)
+function ProtocolEngine.prototype.handleResponse(self, responsePayload, src)
+    if not responsePayload or type(responsePayload.replyToNonce) ~= "string" then
+        return
     end
+    local pending = self.pendingRequests:get(responsePayload.replyToNonce)
+    if not pending then
+        return
+    end
+    if pending.responderId ~= nil and pending.responderId ~= src then
+        return
+    end
+    local callback = pending.callback
+    self.pendingRequests:delete(responsePayload.replyToNonce)
+    callback(responsePayload)
 end
 function ProtocolEngine.prototype.createResponsePacket(self, targetId, replyToNonce, success, data, ____error, keyHex)
     if not keyHex then
@@ -666,25 +872,7 @@ function ProtocolEngine.prototype.createResponsePacket(self, targetId, replyToNo
         )
     end
     local responsePayload = {replyToNonce = replyToNonce, success = success, data = data, error = ____error}
-    local rawJson = textutils.serialiseJSON(responsePayload)
-    local iv = generateRandomHex(8)
-    local payloadEnvelope = {
-        ciphertext = encryptText(rawJson, keyHex, iv),
-        iv = iv
-    }
-    return {
-        header = {
-            v = 1,
-            category = PacketCategory.RESPONSE,
-            src = self.myId,
-            dst = targetId,
-            nonce = generateRandomHex(8),
-            ts = os.epoch("utc"),
-            ttl = 5,
-            enc = true
-        },
-        payload = payloadEnvelope
-    }
+    return self:createEncryptedPacket(PacketCategory.RESPONSE, targetId, responsePayload, keyHex)
 end
 function ProtocolEngine.prototype.createDataPacket(self, targetId, payload, keyHex)
     if not keyHex then
@@ -693,25 +881,7 @@ function ProtocolEngine.prototype.createDataPacket(self, targetId, payload, keyH
             0
         )
     end
-    local rawJson = textutils.serialiseJSON(payload)
-    local iv = generateRandomHex(8)
-    local payloadEnvelope = {
-        ciphertext = encryptText(rawJson, keyHex, iv),
-        iv = iv
-    }
-    return {
-        header = {
-            v = 1,
-            category = PacketCategory.DATA,
-            src = self.myId,
-            dst = targetId,
-            nonce = generateRandomHex(8),
-            ts = os.epoch("utc"),
-            ttl = 5,
-            enc = true
-        },
-        payload = payloadEnvelope
-    }
+    return self:createEncryptedPacket(PacketCategory.DATA, targetId, payload, keyHex)
 end
 function ProtocolEngine.prototype.createHandshakePacket(self, targetId, ticket, ticketIv)
     local handshakePayload = {ticket = ticket, iv = ticketIv}
@@ -725,7 +895,7 @@ function ProtocolEngine.prototype.createHandshakePacket(self, targetId, ticket, 
             dst = targetId,
             nonce = generateRandomHex(8),
             ts = os.epoch("utc"),
-            ttl = 5,
+            ttl = MAX_TTL,
             enc = false
         },
         payload = payloadEnvelope
@@ -752,7 +922,7 @@ function ProtocolEngine.prototype.createTestPacket(self, targetId, seq, data)
             dst = targetId,
             nonce = generateRandomHex(8),
             ts = os.epoch("utc"),
-            ttl = 5,
+            ttl = MAX_TTL,
             enc = false
         },
         payload = {ciphertext = rawJson, iv = ""}
@@ -776,7 +946,7 @@ function ProtocolEngine.prototype.createTestResponsePacket(self, requestPacket, 
             dst = requestPacket.header.src,
             nonce = generateRandomHex(8),
             ts = os.epoch("utc"),
-            ttl = 5,
+            ttl = MAX_TTL,
             enc = false
         },
         payload = {ciphertext = rawJson, iv = ""}
@@ -789,6 +959,25 @@ return ____exports
 local ____exports = {}
 ____exports.SERVER_URL = "https://5a89f6b2cd-282bf7.k.hackclub.dev/api/v1"
 ____exports.SERVER_ADDRESS = "SERVER"
+return ____exports
+ end,
+["cc.src.shared.error"] = function(...) 
+--[[ Generated with https://github.com/TypeScriptToLua/TypeScriptToLua ]]
+local ____exports = {}
+---
+-- @noSelfInFile
+function ____exports.getErrorMessage(err)
+    if type(err) == "string" then
+        return err
+    end
+    if err and type(err) == "table" and err.message ~= nil then
+        local msg = err.message
+        if type(msg) == "string" then
+            return msg
+        end
+    end
+    return tostring(err)
+end
 return ____exports
  end,
 ["cc.src.shared.event"] = function(...) 

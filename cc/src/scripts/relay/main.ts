@@ -3,11 +3,13 @@ import { writeLine } from '@shared/term';
 import {
 	NetworkAdapter,
 	ProtocolEngine,
-	ReplayFilter,
 	PacketCategory,
+	isWirePacket,
+	MAX_TTL,
 	WirePacket,
 	TestPacketPayload
 } from 'protocol';
+import { ForwardedPackets } from './forwarded';
 
 // Setup display monitor if available, fallback to computer terminal
 const monitors = peripheral.find('monitor') as unknown as MonitorPeripheral[];
@@ -60,8 +62,8 @@ if (radioTowers && radioTowers.length > 0) {
 	writeLine(`No radio tower detected (Operating in Modem-only mode)`);
 }
 
-// 3. Initialize Replay Filter & Protocol Engine
-const replayFilter = new ReplayFilter(60000);
+// 3. Initialize Loop Prevention & Protocol Engine
+const forwardedPackets = new ForwardedPackets();
 const protocol = new ProtocolEngine(RELAY_ID);
 
 writeLine(`Initialization complete. Listening for network traffic...\n`);
@@ -130,23 +132,27 @@ while (true) {
 		writeLine(`Ignored malformed frame from ${sourceInterface}`);
 	}
 
-	if (!parseSuccess || !packet || !packet.header || packet.header.v !== 1) {
+	if (!parseSuccess || !isWirePacket(packet)) {
 		continue;
 	}
 
 	const header = packet.header;
 
-	// Replay / Loop Prevention
-	if (replayFilter.isReplayOrExpired(packet)) {
-		// Silently drop duplicate packet to avoid broadcast storm
-		continue;
-	}
+	// The TTL isn't authenticated, so don't trust large values
+	header.ttl = Math.min(header.ttl, MAX_TTL);
 
-	// Hop Limit / TTL Verification
+	// Hop Limit / TTL Verification. This has to happen before the packet is recorded, so that a copy
+	// with a low TTL can't stop the original from being forwarded.
 	if (header.ttl <= 1) {
 		writeLine(
 			`[${sourceInterface}${distanceInfo}] Dropped packet (TTL expired): ${header.src} -> ${header.dst} [nonce: ${header.nonce}]`
 		);
+		continue;
+	}
+
+	// Loop Prevention
+	if (!forwardedPackets.shouldForward(packet)) {
+		// Silently drop duplicate packet to avoid broadcast storm
 		continue;
 	}
 

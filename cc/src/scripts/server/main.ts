@@ -9,13 +9,14 @@ import {
 	ProtocolEngine,
 	PacketCategory,
 	RPCRequestPayload,
-	RPCResponsePayload,
 	WirePacket,
-	P2PTicket,
-	TicketResponseBody
+	TicketResponseBody,
+	deriveSessionKey,
+	isRPCRequestPayload,
+	sealTicket
 } from 'protocol';
 import { MOTDCache, ServerKeyCache } from './cache';
-import { encryptText, blake2s, generateRandomHex } from 'crypto';
+import { getErrorMessage } from '@shared/error';
 import { listCurrency, newCurrency, authorizeCurrency, processCurrency } from './currency';
 import { listAutostart, registerAutostart, unregisterAutostart } from './autostart';
 import { sync, runSyncLoop } from './sync';
@@ -34,6 +35,9 @@ const protocol = new ProtocolEngine(SERVER_ID);
 const keyCache = new ServerKeyCache();
 const motdCache = new MOTDCache();
 
+const TICKET_TTL_MS = 1000 * 60 * 60; // 1 hour
+let lastTicketTimestamp = 0;
+
 const initialSynced = sync(true);
 
 print(`[Server] Active and listening on channel 100...`);
@@ -43,7 +47,8 @@ function runNetworkLoop() {
 		const packet = network.receivePacket();
 		if (!packet || packet.header.dst !== SERVER_ID) continue;
 
-		if (protocol.isReplayOrExpired(packet)) {
+		// The nonce is only recorded once the packet has been verified
+		if (!protocol.isAcceptable(packet)) {
 			print(
 				`[Server] Dropped duplicate/expired packet from ${packet.header.src} (nonce: ${packet.header.nonce})`
 			);
@@ -52,7 +57,12 @@ function runNetworkLoop() {
 
 		// Process incoming Requests
 		if (packet.header.category === PacketCategory.REQUEST) {
-			handleIncomingRequest(packet);
+			// A single bad request must not take down the server
+			try {
+				handleIncomingRequest(packet);
+			} catch (err) {
+				print(`[Server] Failed to handle request: ${getErrorMessage(err)}`);
+			}
 		}
 	}
 }
@@ -72,24 +82,49 @@ if (chatBox) {
 	parallel.waitForAll(runNetworkLoop, () => runSyncLoop(initialSynced));
 }
 
+/** Client and transaction IDs are used in API paths, so they must not contain special characters */
+function isValidId(value: unknown): value is string {
+	return (
+		typeof value === 'string' &&
+		value.length <= 64 &&
+		string.match(value, '^[%w_-]+$')[0] !== undefined
+	);
+}
+
+/** Returns the current time, or a slightly later one if it was already used for another ticket */
+function nextTicketTimestamp(): number {
+	lastTicketTimestamp = Math.max(os.epoch('utc'), lastTicketTimestamp + 1);
+	return lastTicketTimestamp;
+}
+
 function handleIncomingRequest(packet: WirePacket) {
 	const clientId = packet.header.src;
+	if (!isValidId(clientId)) {
+		print('[Server] Rejecting request with an invalid client ID');
+		return;
+	}
 
 	// Fetch client master Key from cache or IRL API
 	const masterKey = keyCache.getMasterKey(clientId);
 	if (!masterKey) {
 		print(`[Server] Rejecting request from unknown client: ${clientId}`);
-		sendErrorResponse(packet, 'Unknown client ID or master key not found on server');
 		return;
 	}
 
 	// Unpack and verify incoming request payload
-	const req = protocol.unpackPayload<RPCRequestPayload>(packet, masterKey);
+	const req = protocol.receivePayload<RPCRequestPayload>(packet, masterKey);
 	if (!req) {
+		// Don't respond, because the client would take it as the response to its genuine request if
+		// this packet is a forged copy of it
 		print(`[Server] Failed to verify request payload from ${clientId}`);
-		sendErrorResponse(packet, 'Failed to verify payload signature', masterKey);
 		return;
 	}
+
+	if (!isRPCRequestPayload(req)) {
+		sendErrorResponse(packet, 'Malformed request', masterKey);
+		return;
+	}
+	const params = req.params ?? {};
 
 	print(`[Server] Processing request from ${clientId}`);
 
@@ -100,8 +135,8 @@ function handleIncomingRequest(packet: WirePacket) {
 
 	switch (req.action) {
 		case 'ticket:get':
-			const targetId = req.params.targetId as string;
-			if (!targetId) {
+			const targetId = params.targetId;
+			if (!isValidId(targetId)) {
 				success = false;
 				errorMsg = 'No targetId provided';
 				break;
@@ -114,27 +149,25 @@ function handleIncomingRequest(packet: WirePacket) {
 				break;
 			}
 
-			const sessionKey = generateRandomHex(16);
-			const ticketIv = generateRandomHex(8);
-
-			const ticketObj: P2PTicket = {
-				sessionKey,
-				initiatorId: clientId,
-				timestamp: os.epoch('utc'),
-				ttl: 1000 * 60 * 60 * 1 // 1 hour
-			};
-
-			const ticketCiphertext = encryptText(
-				textutils.serialiseJSON(ticketObj),
-				targetMasterKey,
-				ticketIv
+			const timestamp = nextTicketTimestamp();
+			const sessionKey = deriveSessionKey(targetMasterKey, clientId, targetId, timestamp);
+			const { ticket, iv: ticketIv } = sealTicket(
+				{
+					sessionKey,
+					initiatorId: clientId,
+					timestamp,
+					ttl: TICKET_TTL_MS
+				},
+				targetMasterKey
 			);
 
 			const resBody: TicketResponseBody = {
 				targetId,
 				sessionKey,
-				ticketForTarget: ticketCiphertext,
-				ticketIv
+				ticketForTarget: ticket,
+				ticketIv,
+				timestamp,
+				ttl: TICKET_TTL_MS
 			};
 
 			responseData = resBody;
@@ -158,10 +191,10 @@ function handleIncomingRequest(packet: WirePacket) {
 			}
 			break;
 		case 'currency:new':
-			const toClientId = req.params.toClientId as string;
-			const amount = Number(req.params.amount);
-			const note = (req.params.note as string) || '';
-			const fromClientId = (req.params.fromClientId as string) || clientId;
+			const toClientId = params.toClientId as string;
+			const amount = Number(params.amount);
+			const note = (params.note as string) || '';
+			const fromClientId = (params.fromClientId as string) || clientId;
 
 			if (!toClientId) {
 				success = false;
@@ -186,8 +219,8 @@ function handleIncomingRequest(packet: WirePacket) {
 			}
 			break;
 		case 'currency:authorize':
-			const authTxId = req.params.transactionId as string;
-			if (!authTxId) {
+			const authTxId = params.transactionId;
+			if (!isValidId(authTxId)) {
 				success = false;
 				errorMsg = 'Missing transaction ID (transactionId)';
 				break;
@@ -205,8 +238,8 @@ function handleIncomingRequest(packet: WirePacket) {
 			}
 			break;
 		case 'currency:process':
-			const procTxId = req.params.transactionId as string;
-			if (!procTxId) {
+			const procTxId = params.transactionId;
+			if (!isValidId(procTxId)) {
 				success = false;
 				errorMsg = 'Missing transaction ID (transactionId)';
 				break;
@@ -233,7 +266,7 @@ function handleIncomingRequest(packet: WirePacket) {
 			}
 			break;
 		case 'autostart:register': {
-			const computerId = Number(req.params.computerId);
+			const computerId = Number(params.computerId);
 			if (isNaN(computerId) || computerId < 0 || Math.floor(computerId) !== computerId) {
 				success = false;
 				errorMsg = 'Invalid computer ID (computerId)';
@@ -253,7 +286,7 @@ function handleIncomingRequest(packet: WirePacket) {
 			break;
 		}
 		case 'autostart:unregister': {
-			const computerId = Number(req.params.computerId);
+			const computerId = Number(params.computerId);
 			if (isNaN(computerId) || computerId < 0 || Math.floor(computerId) !== computerId) {
 				success = false;
 				errorMsg = 'Invalid computer ID (computerId)';
@@ -278,30 +311,14 @@ function handleIncomingRequest(packet: WirePacket) {
 	}
 
 	// Construct encrypted response envelope
-	const responsePayload: RPCResponsePayload = {
-		replyToNonce: packet.header.nonce,
+	const responsePacket = protocol.createResponsePacket(
+		clientId,
+		packet.header.nonce,
 		success,
-		data: responseData,
-		error: errorMsg
-	};
-
-	const rawJson = textutils.serialiseJSON(responsePayload);
-	const iv = generateRandomHex(8);
-	const payloadEnvelope = { ciphertext: encryptText(rawJson, masterKey, iv), iv };
-
-	const responsePacket: WirePacket = {
-		header: {
-			v: 1,
-			category: PacketCategory.RESPONSE,
-			src: SERVER_ID,
-			dst: clientId,
-			nonce: generateRandomHex(8),
-			ts: os.epoch('utc'),
-			ttl: 5,
-			enc: true
-		},
-		payload: payloadEnvelope
-	};
+		responseData,
+		errorMsg,
+		masterKey
+	);
 
 	// Send response back to wire
 	print(`[Server] Sending encrypted response to ${clientId}`);
@@ -310,26 +327,14 @@ function handleIncomingRequest(packet: WirePacket) {
 
 function sendErrorResponse(requestPacket: WirePacket, errorMsg: string, masterKey?: string) {
 	if (!masterKey) return;
-	const responsePayload: RPCResponsePayload = {
-		replyToNonce: requestPacket.header.nonce,
-		success: false,
-		error: errorMsg
-	};
-	const rawJson = textutils.serialiseJSON(responsePayload);
-	const iv = generateRandomHex(8);
-	const responsePacket: WirePacket = {
-		header: {
-			v: 1,
-			category: PacketCategory.RESPONSE,
-			src: SERVER_ID,
-			dst: requestPacket.header.src,
-			nonce: generateRandomHex(8),
-			ts: os.epoch('utc'),
-			ttl: 5,
-			enc: true
-		},
-		payload: { ciphertext: encryptText(rawJson, masterKey, iv), iv }
-	};
+	const responsePacket = protocol.createResponsePacket(
+		requestPacket.header.src,
+		requestPacket.header.nonce,
+		false,
+		undefined,
+		errorMsg,
+		masterKey
+	);
 	print(`[Server] Sending encrypted error response to ${requestPacket.header.src}`);
 	network.sendPacket(responsePacket);
 }

@@ -19,13 +19,39 @@ export interface PacketHeader {
 }
 
 export interface EncryptedPayload {
-	ciphertext: string; // AEAD Ciphertext (Base64/Hex)
+	ciphertext: string; // Ciphertext (Hex)
 	iv: string; // Cipher Initialization Vector
+	mac?: string; // Authenticates the header and ciphertext (required if the payload is encrypted)
 }
 
 export interface WirePacket {
 	header: PacketHeader;
 	payload: EncryptedPayload;
+}
+
+/** Number of hops a packet can travel. Relays also lower larger values to this limit. */
+export const MAX_TTL = 5;
+
+/** Checks whether a decoded modem message has the shape of a WirePacket. */
+export function isWirePacket(this: void, value: unknown): value is WirePacket {
+	if (!value || typeof value !== 'object') return false;
+
+	const { header, payload } = value as WirePacket;
+	if (!header || typeof header !== 'object' || !payload || typeof payload !== 'object') {
+		return false;
+	}
+
+	return (
+		header.v === 1 &&
+		typeof header.category === 'number' &&
+		typeof header.src === 'string' &&
+		typeof header.dst === 'string' &&
+		typeof header.nonce === 'string' &&
+		typeof header.ts === 'number' &&
+		typeof header.ttl === 'number' &&
+		typeof payload.ciphertext === 'string' &&
+		typeof payload.iv === 'string'
+	);
 }
 
 export class NetworkAdapter {
@@ -62,8 +88,8 @@ export class NetworkAdapter {
 		if (senderChannel !== this.channel) return null;
 
 		try {
-			const packet = textutils.unserialiseJSON(message, { parse_null: true }) as WirePacket;
-			if (packet && packet.header && packet.header.v === 1) {
+			const packet = textutils.unserialiseJSON(message, { parse_null: true }) as unknown;
+			if (isWirePacket(packet)) {
 				return packet;
 			}
 		} catch {

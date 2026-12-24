@@ -637,7 +637,8 @@ function ____exports.constantTimeCompare(a, b)
     end
     return result == 0
 end
---- Generates pseudo-random hex string of specified byte length
+--- Generates pseudo-random hex string of specified byte length.
+-- The output is predictable. Use it for nonces, IVs and salts, but never for keys.
 function ____exports.generateRandomHex(byteCount)
     local bytes = {}
     do
@@ -649,7 +650,8 @@ function ____exports.generateRandomHex(byteCount)
     end
     return ____exports.bytesToHex(bytes)
 end
---- Generates a 128-bit (16-byte) random hex key suitable for SPECK-64/128
+--- Generates a 128-bit (16-byte) hex key in the format used by SPECK-64/128.
+-- This key is not secure, because it comes from a predictable generator.
 function ____exports.generateKey()
     return ____exports.generateRandomHex(____exports.SPECK_KEY_BYTES)
 end
@@ -1184,6 +1186,25 @@ return ____exports
 local ____exports = {}
 ____exports.SERVER_URL = "https://5a89f6b2cd-282bf7.k.hackclub.dev/api/v1"
 ____exports.SERVER_ADDRESS = "SERVER"
+return ____exports
+ end,
+["cc.src.shared.error"] = function(...) 
+--[[ Generated with https://github.com/TypeScriptToLua/TypeScriptToLua ]]
+local ____exports = {}
+---
+-- @noSelfInFile
+function ____exports.getErrorMessage(err)
+    if type(err) == "string" then
+        return err
+    end
+    if err and type(err) == "table" and err.message ~= nil then
+        local msg = err.message
+        if type(msg) == "string" then
+            return msg
+        end
+    end
+    return tostring(err)
+end
 return ____exports
  end,
 ["cc.src.shared.event"] = function(...) 
