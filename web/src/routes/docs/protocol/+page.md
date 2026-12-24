@@ -1,8 +1,11 @@
 ## :toolbox: Functions
 
 - [isWirePacket](#gear-iswirepacket)
+- [deriveSessionKey](#gear-derivesessionkey)
 - [sealTicket](#gear-sealticket)
 - [openTicket](#gear-openticket)
+- [isRPCRequestPayload](#gear-isrpcrequestpayload)
+- [isDirectMessagePayload](#gear-isdirectmessagepayload)
 
 ### :gear: isWirePacket
 
@@ -11,6 +14,16 @@ Checks whether a decoded modem message has the shape of a WirePacket.
 | Function | Type |
 | ---------- | ---------- |
 | `isWirePacket` | `(this: void, value: unknown) => value is WirePacket` |
+
+### :gear: deriveSessionKey
+
+Derives the key of a P2P session from the target's master key. Session keys must not come from
+`generateRandomHex`, because its output is predictable and also used for public nonces and IVs.
+`timestamp` has to be different for every session.
+
+| Function | Type |
+| ---------- | ---------- |
+| `deriveSessionKey` | `(targetKeyHex: string, initiatorId: string, targetId: string, timestamp: number) => string` |
 
 ### :gear: sealTicket
 
@@ -27,6 +40,35 @@ Verifies and decrypts a P2P ticket. Returns null if it was modified or has expir
 | Function | Type |
 | ---------- | ---------- |
 | `openTicket` | `(handshake: P2PHandshakePayload, keyHex: string) => P2PTicket or null` |
+
+### :gear: isRPCRequestPayload
+
+Checks whether a decrypted payload is a usable RPC request
+
+| Function | Type |
+| ---------- | ---------- |
+| `isRPCRequestPayload` | `(value: unknown) => value is RPCRequestPayload` |
+
+### :gear: isDirectMessagePayload
+
+Checks whether a decrypted payload is a usable direct message
+
+| Function | Type |
+| ---------- | ---------- |
+| `isDirectMessagePayload` | `(value: unknown) => value is DirectMessagePayload` |
+
+
+## :wrench: Constants
+
+- [MAX_TTL](#gear-max_ttl)
+
+### :gear: MAX_TTL
+
+Number of hops a packet can travel. Relays also lower larger values to this limit.
+
+| Constant | Type |
+| ---------- | ---------- |
+| `MAX_TTL` | `5` |
 
 
 ## :factory: NetworkAdapter
@@ -57,14 +99,36 @@ Yields execution using os.pullEvent("modem_message").
 
 ### Methods
 
+- [isAcceptable](#gear-isacceptable)
+- [remember](#gear-remember)
 - [isReplayOrExpired](#gear-isreplayorexpired)
 - [cleanup](#gear-cleanup)
+
+#### :gear: isAcceptable
+
+Checks if a packet is new and recent, without recording it.
+Packets from before this filter was created are rejected, because it can't know whether they
+were already processed before a restart.
+
+| Method | Type |
+| ---------- | ---------- |
+| `isAcceptable` | `(packet: WirePacket, now?: number) => boolean` |
+
+#### :gear: remember
+
+Records a packet so that it is rejected from now on. Only call this once the packet has been
+authenticated. Otherwise, forged packets could be used to block genuine ones.
+
+| Method | Type |
+| ---------- | ---------- |
+| `remember` | `(packet: WirePacket, now?: number) => void` |
 
 #### :gear: isReplayOrExpired
 
 Checks if a packet is a replay or has an expired timestamp.
 Returns true if packet is invalid (replay or expired).
 If valid, records the nonce and returns false.
+This doesn't authenticate the packet. Use `ProtocolEngine.receivePayload` for encrypted packets.
 
 | Method | Type |
 | ---------- | ---------- |
@@ -85,6 +149,8 @@ Purges nonces whose expiration timestamp has passed
 - [isReplayOrExpired](#gear-isreplayorexpired)
 - [getReplayFilter](#gear-getreplayfilter)
 - [createRequestPacket](#gear-createrequestpacket)
+- [isAcceptable](#gear-isacceptable)
+- [receivePayload](#gear-receivepayload)
 - [unpackPayload](#gear-unpackpayload)
 - [registerPendingRequest](#gear-registerpendingrequest)
 - [handleResponse](#gear-handleresponse)
@@ -118,10 +184,28 @@ Packs an RPC Request into an Encrypted WirePacket envelope.
 | ---------- | ---------- |
 | `createRequestPacket` | `(targetId: string, action: string, params: Record<string, unknown>, keyHex: string) => { packet: WirePacket; nonce: string; }` |
 
+#### :gear: isAcceptable
+
+Checks if a packet is new and recent, without recording it
+
+| Method | Type |
+| ---------- | ---------- |
+| `isAcceptable` | `(packet: WirePacket) => boolean` |
+
+#### :gear: receivePayload
+
+Verifies and decrypts an incoming packet, and makes sure that it is only accepted once.
+Returns null if the packet is a replay, has expired or can't be verified.
+
+| Method | Type |
+| ---------- | ---------- |
+| `receivePayload` | `<T>(packet: WirePacket, keyHex: string) => T or null` |
+
 #### :gear: unpackPayload
 
 Verifies and decrypts an incoming packet's inner payload.
-Returns null if the packet was not created with this key or was modified in transit.
+Returns null if the packet was not created with this key, was modified in transit (except for
+its TTL) or doesn't contain an object. This doesn't detect replays, see `receivePayload`.
 
 | Method | Type |
 | ---------- | ---------- |
@@ -305,6 +389,8 @@ Constructs an unencrypted SIGNAL Test Response WirePacket with constant "pong" p
 | `sessionKey` | `string` |  |
 | `ticketForTarget` | `string` |  |
 | `ticketIv` | `string` |  |
+| `timestamp` | `number` |  |
+| `ttl` | `number` |  |
 
 
 ### :gear: P2PHandshakePayload

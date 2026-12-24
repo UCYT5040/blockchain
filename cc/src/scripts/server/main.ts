@@ -11,10 +11,11 @@ import {
 	RPCRequestPayload,
 	WirePacket,
 	TicketResponseBody,
+	deriveSessionKey,
+	isRPCRequestPayload,
 	sealTicket
 } from 'protocol';
 import { MOTDCache, ServerKeyCache } from './cache';
-import { generateRandomHex } from 'crypto';
 import { getErrorMessage } from '@shared/error';
 import { listCurrency, newCurrency, authorizeCurrency, processCurrency } from './currency';
 import { listAutostart, registerAutostart, unregisterAutostart } from './autostart';
@@ -34,6 +35,9 @@ const protocol = new ProtocolEngine(SERVER_ID);
 const keyCache = new ServerKeyCache();
 const motdCache = new MOTDCache();
 
+const TICKET_TTL_MS = 1000 * 60 * 60; // 1 hour
+let lastTicketTimestamp = 0;
+
 const initialSynced = sync(true);
 
 print(`[Server] Active and listening on channel 100...`);
@@ -43,7 +47,8 @@ function runNetworkLoop() {
 		const packet = network.receivePacket();
 		if (!packet || packet.header.dst !== SERVER_ID) continue;
 
-		if (protocol.isReplayOrExpired(packet)) {
+		// The nonce is only recorded once the packet has been verified
+		if (!protocol.isAcceptable(packet)) {
 			print(
 				`[Server] Dropped duplicate/expired packet from ${packet.header.src} (nonce: ${packet.header.nonce})`
 			);
@@ -77,9 +82,19 @@ if (chatBox) {
 	parallel.waitForAll(runNetworkLoop, () => runSyncLoop(initialSynced));
 }
 
-/** Client and transaction IDs are alphanumeric. Other values must not be used in API paths. */
+/** Client and transaction IDs are used in API paths, so they must not contain special characters */
 function isValidId(value: unknown): value is string {
-	return typeof value === 'string' && string.match(value, '^%w+$')[0] !== undefined;
+	return (
+		typeof value === 'string' &&
+		value.length <= 64 &&
+		string.match(value, '^[%w_-]+$')[0] !== undefined
+	);
+}
+
+/** Returns the current time, or a slightly later one if it was already used for another ticket */
+function nextTicketTimestamp(): number {
+	lastTicketTimestamp = Math.max(os.epoch('utc'), lastTicketTimestamp + 1);
+	return lastTicketTimestamp;
 }
 
 function handleIncomingRequest(packet: WirePacket) {
@@ -97,18 +112,19 @@ function handleIncomingRequest(packet: WirePacket) {
 	}
 
 	// Unpack and verify incoming request payload
-	const req = protocol.unpackPayload<RPCRequestPayload>(packet, masterKey);
+	const req = protocol.receivePayload<RPCRequestPayload>(packet, masterKey);
 	if (!req) {
+		// Don't respond, because the client would take it as the response to its genuine request if
+		// this packet is a forged copy of it
 		print(`[Server] Failed to verify request payload from ${clientId}`);
-		sendErrorResponse(packet, 'Failed to verify payload signature', masterKey);
 		return;
 	}
 
-	const params = req.params ?? {};
-	if (typeof req.action !== 'string' || typeof params !== 'object') {
+	if (!isRPCRequestPayload(req)) {
 		sendErrorResponse(packet, 'Malformed request', masterKey);
 		return;
 	}
+	const params = req.params ?? {};
 
 	print(`[Server] Processing request from ${clientId}`);
 
@@ -133,13 +149,14 @@ function handleIncomingRequest(packet: WirePacket) {
 				break;
 			}
 
-			const sessionKey = generateRandomHex(16);
+			const timestamp = nextTicketTimestamp();
+			const sessionKey = deriveSessionKey(targetMasterKey, clientId, targetId, timestamp);
 			const { ticket, iv: ticketIv } = sealTicket(
 				{
 					sessionKey,
 					initiatorId: clientId,
-					timestamp: os.epoch('utc'),
-					ttl: 1000 * 60 * 60 * 1 // 1 hour
+					timestamp,
+					ttl: TICKET_TTL_MS
 				},
 				targetMasterKey
 			);
@@ -148,7 +165,9 @@ function handleIncomingRequest(packet: WirePacket) {
 				targetId,
 				sessionKey,
 				ticketForTarget: ticket,
-				ticketIv
+				ticketIv,
+				timestamp,
+				ttl: TICKET_TTL_MS
 			};
 
 			responseData = resBody;

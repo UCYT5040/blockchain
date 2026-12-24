@@ -29,6 +29,9 @@ export interface WirePacket {
 	payload: EncryptedPayload;
 }
 
+/** Number of hops a packet can travel. Relays also lower larger values to this limit. */
+export const MAX_TTL = 5;
+
 /** Checks whether a decoded modem message has the shape of a WirePacket. */
 export function isWirePacket(this: void, value: unknown): value is WirePacket {
 	if (!value || typeof value !== 'object') return false;

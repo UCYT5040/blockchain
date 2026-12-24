@@ -4,6 +4,8 @@ import {
 	ProtocolEngine,
 	PacketCategory,
 	openTicket,
+	isRPCRequestPayload,
+	isDirectMessagePayload,
 	type RPCResponsePayload,
 	type RPCRequestPayload,
 	type DirectMessagePayload,
@@ -94,8 +96,20 @@ export class ClientAPI {
 			throw new Error(`Failed to retrieve P2P ticket for peer '${peerId}'`);
 		}
 
-		// Store session key locally (1 hour default TTL)
-		this.sessionManager.setSessionKey(peerId, res.sessionKey, 1000 * 60 * 60);
+		const isNewest = this.sessionManager.setSessionFromTicket(
+			peerId,
+			res.sessionKey,
+			res.timestamp,
+			res.ttl
+		);
+		if (!isNewest) {
+			// The peer started a newer session while this ticket was being requested
+			const currentKey = this.sessionManager.getSessionKey(peerId);
+			if (!currentKey) {
+				throw new Error(`Received an outdated P2P ticket for peer '${peerId}'`);
+			}
+			return currentKey;
+		}
 
 		// Deliver ticket handshake packet to target peer
 		const handshakePacket = this.protocol.createHandshakePacket(
@@ -118,14 +132,12 @@ export class ClientAPI {
 			if (!packet) continue;
 			if (packet.header.dst !== this.clientId && packet.header.dst !== 'BROADCAST') continue;
 
-			if (this.protocol.isReplayOrExpired(packet)) continue;
-
 			const src = packet.header.src;
 			const category = packet.header.category;
 
 			if (src === this.serverId) {
 				if (category === PacketCategory.RESPONSE) {
-					const resData = this.protocol.unpackPayload<RPCResponsePayload>(packet, this.masterKey);
+					const resData = this.protocol.receivePayload<RPCResponsePayload>(packet, this.masterKey);
 					if (resData) {
 						this.protocol.handleResponse(resData, src);
 					}
@@ -141,10 +153,11 @@ export class ClientAPI {
 						if (handshake && handshake.ticket && handshake.iv) {
 							const p2pTicket = openTicket(handshake, this.masterKey);
 							if (p2pTicket && p2pTicket.sessionKey && p2pTicket.initiatorId) {
-								this.sessionManager.setSessionKey(
+								this.sessionManager.setSessionFromTicket(
 									p2pTicket.initiatorId,
 									p2pTicket.sessionKey,
-									p2pTicket.timestamp + p2pTicket.ttl - os.epoch('utc')
+									p2pTicket.timestamp,
+									p2pTicket.ttl
 								);
 							}
 						}
@@ -154,7 +167,7 @@ export class ClientAPI {
 				} else if (category === PacketCategory.RESPONSE) {
 					const sessionKey = this.sessionManager.getSessionKey(src);
 					if (sessionKey) {
-						const resData = this.protocol.unpackPayload<RPCResponsePayload>(packet, sessionKey);
+						const resData = this.protocol.receivePayload<RPCResponsePayload>(packet, sessionKey);
 						if (resData) {
 							this.protocol.handleResponse(resData, src);
 						}
@@ -162,10 +175,12 @@ export class ClientAPI {
 				} else if (category === PacketCategory.REQUEST) {
 					const sessionKey = this.sessionManager.getSessionKey(src);
 					if (sessionKey) {
-						const reqData = this.protocol.unpackPayload<RPCRequestPayload>(packet, sessionKey);
-						if (reqData && this.p2pRequestHandler) {
+						const reqData = this.protocol.receivePayload<RPCRequestPayload>(packet, sessionKey);
+						if (isRPCRequestPayload(reqData) && this.p2pRequestHandler) {
+							const handler = this.p2pRequestHandler;
 							const replyToNonce = packet.header.nonce;
-							Promise.resolve(this.p2pRequestHandler(src, reqData.action, reqData.params || {}))
+							// The handler runs inside the promise so that its errors are sent to the peer
+							new Promise((resolve) => resolve(handler(src, reqData.action, reqData.params || {})))
 								.then((result) => {
 									const resPacket = this.protocol.createResponsePacket(
 										src,
@@ -193,11 +208,11 @@ export class ClientAPI {
 				} else if (category === PacketCategory.DATA) {
 					const sessionKey = this.sessionManager.getSessionKey(src);
 					if (sessionKey) {
-						const messageData = this.protocol.unpackPayload<DirectMessagePayload>(
+						const messageData = this.protocol.receivePayload<DirectMessagePayload>(
 							packet,
 							sessionKey
 						);
-						if (messageData && this.p2pMessageHandler) {
+						if (isDirectMessagePayload(messageData) && this.p2pMessageHandler) {
 							this.p2pMessageHandler(src, messageData);
 						}
 					}

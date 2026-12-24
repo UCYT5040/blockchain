@@ -82,7 +82,10 @@ export function constantTimeCompare(a: string, b: string): boolean {
 	return result === 0;
 }
 
-/** Generates pseudo-random hex string of specified byte length */
+/**
+ * Generates pseudo-random hex string of specified byte length.
+ * The output is predictable. Use it for nonces, IVs and salts, but never for keys.
+ */
 export function generateRandomHex(byteCount: number): string {
 	const bytes: number[] = [];
 	for (let i = 0; i < byteCount; i++) {
@@ -92,7 +95,10 @@ export function generateRandomHex(byteCount: number): string {
 	return bytesToHex(bytes);
 }
 
-/** Generates a 128-bit (16-byte) random hex key suitable for SPECK-64/128 */
+/**
+ * Generates a 128-bit (16-byte) hex key in the format used by SPECK-64/128.
+ * This key is not secure, because it comes from a predictable generator.
+ */
 export function generateKey(): string {
 	return generateRandomHex(SPECK_KEY_BYTES);
 }

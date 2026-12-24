@@ -11,6 +11,12 @@ declare module 'client' {
 
 	export class SessionManager {
 		public setSessionKey(peerId: string, sessionKey: string, ttlMs?: number): void;
+		public setSessionFromTicket(
+			peerId: string,
+			sessionKey: string,
+			issuedAt: number,
+			ttlMs: number
+		): boolean;
 		public getSessionKey(peerId: string): string | null;
 		public hasSession(peerId: string): boolean;
 		public isExpired(peerId: string): boolean;

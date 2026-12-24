@@ -261,6 +261,7 @@ local SessionManager = ____exports.SessionManager
 SessionManager.name = "SessionManager"
 function SessionManager.prototype.____constructor(self)
     self.sessions = __TS__New(Map)
+    self.latestTickets = __TS__New(Map)
 end
 function SessionManager.prototype.setSessionKey(self, peerId, sessionKey, ttlMs)
     local ____ttlMs_0
@@ -271,6 +272,22 @@ function SessionManager.prototype.setSessionKey(self, peerId, sessionKey, ttlMs)
     end
     local expiresAt = ____ttlMs_0
     self.sessions:set(peerId, {sessionKey = sessionKey, expiresAt = expiresAt})
+end
+function SessionManager.prototype.setSessionFromTicket(self, peerId, sessionKey, issuedAt, ttlMs)
+    local now = os.epoch("utc")
+    self.latestTickets:forEach(function(____, ticket, id)
+        if now >= ticket.expiresAt then
+            self.latestTickets:delete(id)
+        end
+    end)
+    local expiresAt = issuedAt + ttlMs
+    local latest = self.latestTickets:get(peerId)
+    if now >= expiresAt or latest and issuedAt <= latest.issuedAt then
+        return false
+    end
+    self.latestTickets:set(peerId, {issuedAt = issuedAt, expiresAt = expiresAt})
+    self.sessions:set(peerId, {sessionKey = sessionKey, expiresAt = expiresAt})
+    return true
 end
 function SessionManager.prototype.getSessionKey(self, peerId)
     local entry = self.sessions:get(peerId)
@@ -1224,6 +1241,8 @@ local NetworkAdapter = ____protocol.NetworkAdapter
 local ProtocolEngine = ____protocol.ProtocolEngine
 local PacketCategory = ____protocol.PacketCategory
 local openTicket = ____protocol.openTicket
+local isRPCRequestPayload = ____protocol.isRPCRequestPayload
+local isDirectMessagePayload = ____protocol.isDirectMessagePayload
 local ____error = require("cc.src.shared.error")
 local getErrorMessage = ____error.getErrorMessage
 local ____session = require("cc.src.scripts.client.session")
@@ -1284,7 +1303,17 @@ function ClientAPI.prototype.establishP2PSession(self, peerId)
                 0
             )
         end
-        self.sessionManager:setSessionKey(peerId, res.sessionKey, 1000 * 60 * 60)
+        local isNewest = self.sessionManager:setSessionFromTicket(peerId, res.sessionKey, res.timestamp, res.ttl)
+        if not isNewest then
+            local currentKey = self.sessionManager:getSessionKey(peerId)
+            if not currentKey then
+                error(
+                    __TS__New(Error, ("Received an outdated P2P ticket for peer '" .. peerId) .. "'"),
+                    0
+                )
+            end
+            return ____awaiter_resolve(nil, currentKey)
+        end
         local handshakePacket = self.protocol:createHandshakePacket(peerId, res.ticketForTarget, res.ticketIv)
         self.network:sendPacket(handshakePacket)
         return ____awaiter_resolve(nil, res.sessionKey)
@@ -1293,26 +1322,22 @@ end
 function ClientAPI.prototype.listen(self)
     while true do
         do
-            local __continue11
+            local __continue13
             repeat
                 local packet = self.network:receivePacket()
                 if not packet then
-                    __continue11 = true
+                    __continue13 = true
                     break
                 end
                 if packet.header.dst ~= self.clientId and packet.header.dst ~= "BROADCAST" then
-                    __continue11 = true
-                    break
-                end
-                if self.protocol:isReplayOrExpired(packet) then
-                    __continue11 = true
+                    __continue13 = true
                     break
                 end
                 local src = packet.header.src
                 local category = packet.header.category
                 if src == self.serverId then
                     if category == PacketCategory.RESPONSE then
-                        local resData = self.protocol:unpackPayload(packet, self.masterKey)
+                        local resData = self.protocol:receivePayload(packet, self.masterKey)
                         if resData then
                             self.protocol:handleResponse(resData, src)
                         end
@@ -1325,11 +1350,7 @@ function ClientAPI.prototype.listen(self)
                                 if handshake and handshake.ticket and handshake.iv then
                                     local p2pTicket = openTicket(handshake, self.masterKey)
                                     if p2pTicket and p2pTicket.sessionKey and p2pTicket.initiatorId then
-                                        self.sessionManager:setSessionKey(
-                                            p2pTicket.initiatorId,
-                                            p2pTicket.sessionKey,
-                                            p2pTicket.timestamp + p2pTicket.ttl - os.epoch("utc")
-                                        )
+                                        self.sessionManager:setSessionFromTicket(p2pTicket.initiatorId, p2pTicket.sessionKey, p2pTicket.timestamp, p2pTicket.ttl)
                                     end
                                 end
                             end)
@@ -1337,7 +1358,7 @@ function ClientAPI.prototype.listen(self)
                     elseif category == PacketCategory.RESPONSE then
                         local sessionKey = self.sessionManager:getSessionKey(src)
                         if sessionKey then
-                            local resData = self.protocol:unpackPayload(packet, sessionKey)
+                            local resData = self.protocol:receivePayload(packet, sessionKey)
                             if resData then
                                 self.protocol:handleResponse(resData, src)
                             end
@@ -1345,10 +1366,17 @@ function ClientAPI.prototype.listen(self)
                     elseif category == PacketCategory.REQUEST then
                         local sessionKey = self.sessionManager:getSessionKey(src)
                         if sessionKey then
-                            local reqData = self.protocol:unpackPayload(packet, sessionKey)
-                            if reqData and self.p2pRequestHandler then
+                            local reqData = self.protocol:receivePayload(packet, sessionKey)
+                            if isRPCRequestPayload(reqData) and self.p2pRequestHandler then
+                                local handler = self.p2pRequestHandler
                                 local replyToNonce = packet.header.nonce
-                                local ____self_0 = __TS__Promise.resolve(self.p2pRequestHandler(src, reqData.action, reqData.params or ({})))
+                                local ____self_0 = __TS__New(
+                                    __TS__Promise,
+                                    function(____, resolve) return resolve(
+                                        nil,
+                                        handler(src, reqData.action, reqData.params or ({}))
+                                    ) end
+                                )
                                 ____self_0["then"](
                                     ____self_0,
                                     function(____, result)
@@ -1378,16 +1406,16 @@ function ClientAPI.prototype.listen(self)
                     elseif category == PacketCategory.DATA then
                         local sessionKey = self.sessionManager:getSessionKey(src)
                         if sessionKey then
-                            local messageData = self.protocol:unpackPayload(packet, sessionKey)
-                            if messageData and self.p2pMessageHandler then
+                            local messageData = self.protocol:receivePayload(packet, sessionKey)
+                            if isDirectMessagePayload(messageData) and self.p2pMessageHandler then
                                 self.p2pMessageHandler(src, messageData)
                             end
                         end
                     end
                 end
-                __continue11 = true
+                __continue13 = true
             until true
-            if not __continue11 then
+            if not __continue13 then
                 break
             end
         end

@@ -637,7 +637,8 @@ function ____exports.constantTimeCompare(a, b)
     end
     return result == 0
 end
---- Generates pseudo-random hex string of specified byte length
+--- Generates pseudo-random hex string of specified byte length.
+-- The output is predictable. Use it for nonces, IVs and salts, but never for keys.
 function ____exports.generateRandomHex(byteCount)
     local bytes = {}
     do
@@ -649,7 +650,8 @@ function ____exports.generateRandomHex(byteCount)
     end
     return ____exports.bytesToHex(bytes)
 end
---- Generates a 128-bit (16-byte) random hex key suitable for SPECK-64/128
+--- Generates a 128-bit (16-byte) hex key in the format used by SPECK-64/128.
+-- This key is not secure, because it comes from a predictable generator.
 function ____exports.generateKey()
     return ____exports.generateRandomHex(____exports.SPECK_KEY_BYTES)
 end

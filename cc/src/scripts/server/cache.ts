@@ -7,8 +7,19 @@ interface CachedKey {
 	expiresAt: number; // Timestamp (ms)
 }
 
+/** How long to wait before looking up a client ID again after it failed */
+const FAILED_LOOKUP_TTL_MS = 30 * 1000;
+
+/** Maximum number of failed lookups of new client IDs per window */
+const MAX_FAILED_LOOKUPS = 30;
+const FAILED_LOOKUP_WINDOW_MS = 60 * 1000;
+
 export class ServerKeyCache {
+	// Expired entries are kept, because lookups of known clients don't count towards the limit
 	private cache = new Map<string, CachedKey>();
+	private retryAt = new Map<string, number>();
+	private failedLookups = 0;
+	private windowEndsAt = 0;
 	private readonly ttlMs: number;
 
 	constructor(ttlMinutes?: number) {
@@ -16,21 +27,53 @@ export class ServerKeyCache {
 	}
 
 	/**
-	 * Gets a client's master key from the web server
+	 * Gets a client's master key from the web server.
+	 * Client IDs can't be authenticated without the key, so failed lookups are limited to stop forged
+	 * packets from flooding the web server.
 	 * @returns The client's master key
 	 */
 	public getMasterKey(clientId: string): string | null {
 		const now = os.epoch('utc');
 
-		if (this.cache.has(clientId)) {
-			const entry = this.cache.get(clientId);
-			if (entry && entry.expiresAt > now) {
-				return entry.masterKey;
-			} else {
-				this.cache.delete(clientId);
-			}
+		const entry = this.cache.get(clientId);
+		if (entry && entry.expiresAt > now) {
+			return entry.masterKey;
 		}
 
+		if (!this.canLookUp(clientId, now)) {
+			return null;
+		}
+
+		const masterKey = this.fetchMasterKey(clientId);
+		if (!masterKey) {
+			this.retryAt.set(clientId, now + FAILED_LOOKUP_TTL_MS);
+			if (!entry) {
+				this.failedLookups++;
+			}
+			return null;
+		}
+
+		this.cache.set(clientId, { masterKey, expiresAt: now + this.ttlMs });
+		return masterKey;
+	}
+
+	private canLookUp(clientId: string, now: number): boolean {
+		if (now >= this.windowEndsAt) {
+			this.windowEndsAt = now + FAILED_LOOKUP_WINDOW_MS;
+			this.failedLookups = 0;
+		}
+
+		this.retryAt.forEach((retryAt, id) => {
+			if (now >= retryAt) {
+				this.retryAt.delete(id);
+			}
+		});
+
+		if (this.retryAt.has(clientId)) return false;
+		return this.cache.has(clientId) || this.failedLookups < MAX_FAILED_LOOKUPS;
+	}
+
+	private fetchMasterKey(clientId: string): string | null {
 		const raw = get(`server/key/${clientId}`);
 		if (!raw) {
 			print('[ServerKeyCache] Failed to get key');
@@ -49,11 +92,6 @@ export class ServerKeyCache {
 			print(`[ServerKeyCache] No masterKey returned for ${clientId}: ${raw}`);
 			return null;
 		}
-
-		this.cache.set(clientId, {
-			masterKey: keyData.masterKey,
-			expiresAt: now + this.ttlMs
-		});
 
 		return keyData.masterKey;
 	}
