@@ -158,7 +158,7 @@
 	.body {
 		display: flex;
 		flex-direction: column;
-		height: 100%;
+		flex-grow: 1;
 	}
 
 	main {
@@ -177,6 +177,7 @@
 		display: flex;
 		gap: 1em;
 		justify-content: center;
+		align-items: stretch;
 		flex-grow: 1;
 	}
 
@@ -217,7 +218,6 @@
 
 	:global(.play-option) {
 		flex-grow: 1;
-		height: 100%;
 	}
 
 	:global(.nav-button) {
