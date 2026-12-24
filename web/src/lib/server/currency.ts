@@ -37,6 +37,12 @@ export async function processCurrency(currency: Currency): Promise<ProcessCurren
 
 	try {
 		await db.transaction(async (tx) => {
+			// Serialize attempts for this ID even when no transaction row exists yet. The lock is held
+			// until commit or rollback, so a concurrent caller sees the final processed state.
+			await tx.execute(
+				sql`select pg_advisory_xact_lock(hashtextextended(${currency.transactionId}, 0))`
+			);
+
 			// Lock existing transaction row if present to prevent concurrent double-processing
 			const [existing] = await tx
 				.select()
@@ -54,25 +60,34 @@ export async function processCurrency(currency: Currency): Promise<ProcessCurren
 				}
 			}
 
-			// Atomically debit sender only if sufficient balance exists
+			// Atomically debit sender only if they aren't banned and sufficient balance exists
 			const debited = await tx
 				.update(users)
 				.set({
 					currency: sql`${users.currency} - ${currency.amount}`,
 					updatedAt: new Date()
 				})
-				.where(and(eq(users.id, currency.fromId), gte(users.currency, currency.amount)))
+				.where(
+					and(
+						eq(users.id, currency.fromId),
+						eq(users.banned, false),
+						gte(users.currency, currency.amount)
+					)
+				)
 				.returning({ id: users.id });
 
 			if (debited.length === 0) {
 				const [fromUser] = await tx
-					.select({ id: users.id })
+					.select({ id: users.id, banned: users.banned })
 					.from(users)
 					.where(eq(users.id, currency.fromId))
 					.limit(1);
 
 				if (!fromUser) {
 					throw new CurrencyTransactionError('From user not found');
+				}
+				if (fromUser.banned) {
+					throw new CurrencyTransactionError('Banned accounts cannot send currency');
 				}
 				throw new CurrencyTransactionError('From user does not have enough currency');
 			}
