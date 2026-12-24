@@ -1,5 +1,6 @@
 import { and, desc, eq, ne } from 'drizzle-orm';
 import { db } from './client';
+import { isUniqueViolation } from './errors';
 import { bounties, hackatimeConnections, projectHackatimeProjects, projects } from './schema';
 import { MAX_HACKATIME_PROJECTS_PER_PROJECT } from '../../projects';
 
@@ -47,11 +48,7 @@ function normalizeHackatimeNames(names: string[]): string[] {
 }
 
 function mapUniqueLinkError(err: unknown): never {
-	const code =
-		typeof err === 'object' && err !== null && 'code' in err
-			? (err as { code?: string }).code
-			: undefined;
-	if (code === '23505') {
+	if (isUniqueViolation(err)) {
 		throw new Error('One of those Hackatime projects is already linked to another project');
 	}
 	throw err;

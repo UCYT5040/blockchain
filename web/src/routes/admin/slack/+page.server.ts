@@ -1,3 +1,4 @@
+import { requireAdminActor } from '$lib/server/admin';
 import {
 	getChannelMembers,
 	getChannelMergeDryRun,
@@ -45,7 +46,8 @@ function decodeHTML(html: string): string {
 }
 
 export const actions = {
-	rsvp: async ({ request }) => {
+	rsvp: async ({ locals, request }) => {
+		await requireAdminActor(locals);
 		const formData = await request.formData();
 
 		const rawCookie = (formData.get('cookie') as string | null)?.trim();
@@ -80,7 +82,8 @@ export const actions = {
 
 		return { rsvpNames };
 	},
-	sendDMs: async ({ request }) => {
+	sendDMs: async ({ locals, request }) => {
+		await requireAdminActor(locals);
 		const formData = await request.formData();
 		const sendDMs = formData.getAll('sendDMs') as string[];
 
@@ -88,7 +91,8 @@ export const actions = {
 			await sendRSVPReminderDM(slackId);
 		}
 	},
-	mergeDryRun: async () => {
+	mergeDryRun: async ({ locals }) => {
+		await requireAdminActor(locals);
 		try {
 			const mergeDryRun = await getChannelMergeDryRun();
 			return { mergeDryRun };
@@ -98,7 +102,8 @@ export const actions = {
 			});
 		}
 	},
-	mergeChannels: async ({ request }) => {
+	mergeChannels: async ({ locals, request }) => {
+		await requireAdminActor(locals);
 		const formData = await request.formData();
 		const toAddToBulletin = formData
 			.getAll('toAddToBulletin')

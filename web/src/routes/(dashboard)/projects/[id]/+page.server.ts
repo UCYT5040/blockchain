@@ -1,3 +1,4 @@
+import { toPublicErrorMessage } from '$lib/server/db/errors';
 import {
 	deleteDraftProject,
 	getProjectByIdForUser,
@@ -123,7 +124,7 @@ export const actions = {
 			}
 		} catch (err) {
 			return fail(400, {
-				saveError: err instanceof Error ? err.message : 'Failed to save draft'
+				saveError: toPublicErrorMessage(err, 'Failed to save draft')
 			});
 		}
 

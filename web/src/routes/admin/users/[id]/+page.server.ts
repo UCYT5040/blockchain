@@ -1,6 +1,7 @@
 import { requireAdminActor } from '$lib/server/admin';
 import { getAdminAuditLogs, logAdminAction } from '$lib/server/db/audit';
 import { db } from '$lib/server/db/client';
+import { isUniqueViolation } from '$lib/server/db/errors';
 import {
 	addMinecraftAccount,
 	getMinecraftAccountByUsername,
@@ -293,11 +294,7 @@ export const actions = {
 			});
 			return { minecraftSuccess: `Linked ${added.username}.` };
 		} catch (err) {
-			const code =
-				typeof err === 'object' && err !== null && 'code' in err
-					? (err as { code?: string }).code
-					: undefined;
-			if (code === '23505') {
+			if (isUniqueViolation(err)) {
 				return fail(400, { minecraftError: 'That Minecraft username is already linked.' });
 			}
 			throw err;

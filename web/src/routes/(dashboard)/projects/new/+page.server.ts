@@ -1,3 +1,4 @@
+import { toPublicErrorMessage } from '$lib/server/db/errors';
 import { createProject, getUsedHackatimeProjectNames } from '$lib/server/db/projects';
 import { getUserBySlackID } from '$lib/server/db/users';
 import {
@@ -66,7 +67,7 @@ export const actions = {
 			createdId = created.id;
 		} catch (err) {
 			return fail(400, {
-				error: err instanceof Error ? err.message : 'Failed to create project'
+				error: toPublicErrorMessage(err, 'Failed to create project')
 			});
 		}
 
