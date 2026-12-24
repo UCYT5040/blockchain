@@ -8,6 +8,10 @@ import { upsertUser } from './db/users';
 
 export const auth = betterAuth({
 	baseURL: env.BETTER_AUTH_URL,
+	// This endpoint lets users change their own additionalFields. Authorization is based on slackId, so
+	// it must only ever come from Hack Club Auth. (`input: false` isn't an option here because it also
+	// drops the values returned by mapProfileToUser.)
+	disabledPaths: ['/update-user'],
 	user: {
 		additionalFields: {
 			slackId: {
@@ -28,13 +32,16 @@ export const auth = betterAuth({
 		after: createAuthMiddleware(async (ctx) => {
 			if (ctx.path.startsWith('/oauth2/callback/')) {
 				const user = ctx.context.newSession?.user;
+				if (!user?.slackId) {
+					return;
+				}
 
 				await upsertUser({
-					slackId: user!.slackId as string,
-					email: user!.email as string,
-					name: user!.name as string,
-					verificationStatus: user!.verificationStatus as string,
-					yswsEligible: user!.yswsEligible as boolean
+					slackId: user.slackId as string,
+					email: user.email as string,
+					name: user.name as string,
+					verificationStatus: user.verificationStatus as string,
+					yswsEligible: user.yswsEligible as boolean
 				});
 			}
 		})
