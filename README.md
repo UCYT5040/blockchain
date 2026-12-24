@@ -56,6 +56,20 @@ This server handles all the client communications, such as getting the MOTD or i
 
 A modpack file was included which you can import into Modrinth. It has all the addon mods along with a few QOL mods.
 
+## Datapack
+
+A datapack is included which adds autostart functionality along with adding the client scripts to everyone's computer. You may need to modify the server computer ID.
+
+`Dockerfile.minecraft` supports auto-importing the datapack into your Minecraft server.
+
+## Minecraft Deployment
+
+The easiest way to deploy BlockChain is to use the included `Dockerfile.minecraft` file.
+
+You'll need to create a persistent volume (`/data`).
+
+BlockChain uses [Orchard](https://github.com/hackclub/orchard) to run this.
+
 ## Run Instructions
 
 See `package.json` within `web/` and `cc/` for the respective dev/build scripts.
