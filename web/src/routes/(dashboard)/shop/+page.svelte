@@ -308,7 +308,7 @@
 		{
 			title: 'Recycle Resources',
 			description: 'Got extra resources? Click the cactus to recycle them back into tokens.',
-			target: '.mc-inventory-section',
+			target: '.mc-recycle-btn',
 			onenter: () => {
 				if (isMobile) mobileTab = 'craft';
 			}
