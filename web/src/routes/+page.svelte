@@ -99,6 +99,10 @@
 				<span>More soon</span>
 			</li>
 		</ul>
+		<p class="prizes-bounties-link">
+			See current bounties and upcoming recipes on the
+			<a href={resolve('/bounties')}>Bounties page &rarr;</a>
+		</p>
 	</section>
 	<section id="faq">
 		<h2>FAQ</h2>

@@ -11,14 +11,18 @@
 		inventory,
 		recycleError = null,
 		variant = 'default',
+		previewMode = false,
 		onhover,
-		onrecycle
+		onrecycle,
+		onpreview
 	}: {
 		inventory: UserResourceItemWithTokenWorth[];
 		recycleError?: string | null;
 		variant?: 'default' | 'mc-icon';
+		previewMode?: boolean;
 		onhover?: (tooltip: McTooltipData | null, e?: PointerEvent) => void;
 		onrecycle?: (grantedTokens: number) => void;
+		onpreview?: () => void;
 	} = $props();
 
 	let recycleDialogOpen = $state(false);
@@ -93,21 +97,28 @@
 
 	function handleMcHover(e: PointerEvent): void {
 		if (e.pointerType === 'touch') return;
+		const canRecycle = previewMode || inventory.length > 0;
 		onhover?.(
 			{
 				title: 'Recycle Resources',
 				lines: [
 					{
-						text:
-							inventory.length === 0
-								? 'No resources to recycle'
-								: 'Turn extra resources back into tokens',
-						tone: inventory.length === 0 ? 'warn' : 'muted'
+						text: canRecycle ? 'Turn extra resources back into tokens' : 'No resources to recycle',
+						tone: canRecycle ? 'muted' : 'warn'
 					}
 				]
 			},
 			e
 		);
+	}
+
+	function handleTriggerClick(): void {
+		onhover?.(null);
+		if (previewMode) {
+			onpreview?.();
+			return;
+		}
+		openDialog();
 	}
 
 	function closeDialog(): void {
@@ -122,8 +133,8 @@
 		type="button"
 		class="mc-recycle-btn"
 		aria-label="Recycle resources"
-		disabled={inventory.length === 0}
-		onclick={openDialog}
+		disabled={!previewMode && inventory.length === 0}
+		onclick={handleTriggerClick}
 		onpointerenter={handleMcHover}
 		onpointermove={handleMcHover}
 		onpointerleave={() => onhover?.(null)}
@@ -137,7 +148,12 @@
 		{#if successMessage}
 			<span class="recycle-success">{successMessage}</span>
 		{/if}
-		<Button type="button" size="sm" disabled={inventory.length === 0} onclick={openDialog}>
+		<Button
+			type="button"
+			size="sm"
+			disabled={!previewMode && inventory.length === 0}
+			onclick={handleTriggerClick}
+		>
 			<img src="/icons/cactus.png" alt="" class="cactus-icon" />
 			<span>Recycle</span>
 		</Button>

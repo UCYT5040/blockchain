@@ -78,7 +78,19 @@
 		{/if}
 	</PixelWindow>
 
-	<PixelWindow class="trial-section">
+	<PixelWindow class="trial-section shop-preview-callout">
+		<div class="shop-preview-row">
+			<div>
+				<h3>See what you're working toward</h3>
+				<p class="note">
+					Preview the Wandering Trader, Resource Pass, and crafting recipes in the Shop.
+				</p>
+			</div>
+			<Button href={resolve('/shop')} size="sm">Preview Shop</Button>
+		</div>
+	</PixelWindow>
+
+	<PixelWindow class="trial-section" id="already-have-minecraft">
 		<h3>Already have Minecraft?</h3>
 		<p class="note">
 			Switch to a full Minecraft player account right away so you can link your Minecraft username
@@ -144,6 +156,18 @@
 		gap: 0.75rem;
 		padding-top: 0.5rem;
 		border-top: 1px solid var(--surface-border);
+	}
+
+	.shop-preview-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+
+	.shop-preview-row .note {
+		margin-bottom: 0;
 	}
 
 	.warn {

@@ -21,6 +21,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 		const isWelcomePage = url.pathname === '/welcome' || url.pathname === '/welcome/';
 		const isTrialPage = url.pathname === '/trial' || url.pathname === '/trial/';
 		const isProjectsRoute = url.pathname === '/projects' || url.pathname.startsWith('/projects/');
+		const isShopRoute = url.pathname === '/shop' || url.pathname === '/shop/';
 
 		if (!user.completedIntro && !isWelcomePage) {
 			throw redirect(302, '/welcome');
@@ -30,7 +31,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 			throw redirect(302, user.isTrial ? '/trial' : '/home');
 		}
 
-		if (user.completedIntro && user.isTrial && !isTrialPage && !isProjectsRoute) {
+		if (user.completedIntro && user.isTrial && !isTrialPage && !isProjectsRoute && !isShopRoute) {
 			throw redirect(302, '/trial');
 		}
 

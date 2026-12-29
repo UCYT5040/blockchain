@@ -1,5 +1,8 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
+	import Button from '$lib/components/Button.svelte';
+	import CraftingGrid from '$lib/components/CraftingGrid.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import TokenIcon from '$lib/components/icons/TokenIcon.svelte';
 	import MinecraftTooltip, { type McTooltipData } from '$lib/components/MinecraftTooltip.svelte';
@@ -13,6 +16,36 @@
 	import type { PublicPassSegmentWithOptions } from '$lib/server/db/shop';
 
 	let { data, form } = $props();
+
+	let isTrial = $derived(Boolean(data.isTrial));
+	let trialProgress = $derived(data.trialProgress ?? null);
+
+	type TrialPrompt =
+		| { kind: 'recipe'; recipe: RecipeWithInputs }
+		| { kind: 'segment'; segment: PublicPassSegmentWithOptions; index: number }
+		| { kind: 'recycle' };
+	let trialPrompt = $state<TrialPrompt | null>(null);
+	let trialPromptOpen = $state(false);
+
+	function openRecipeTrialPrompt(recipe: RecipeWithInputs) {
+		trialPrompt = { kind: 'recipe', recipe };
+		trialPromptOpen = true;
+	}
+
+	function openSegmentTrialPrompt(segment: PublicPassSegmentWithOptions, index: number) {
+		trialPrompt = { kind: 'segment', segment, index };
+		trialPromptOpen = true;
+	}
+
+	function openRecycleTrialPrompt() {
+		trialPrompt = { kind: 'recycle' };
+		trialPromptOpen = true;
+	}
+
+	function resourcesInGroup(groupId: number | null) {
+		if (groupId === null) return [];
+		return data.publicResources.filter((resource) => resource.groupId === groupId);
+	}
 
 	let realTokens = $derived(data?.tokens ?? 0);
 	let fakeTokens = $state<number | null>(null);
@@ -53,6 +86,13 @@
 	}
 
 	function handleRecipeSelect(recipe: RecipeWithInputs) {
+		if (isTrial) {
+			if (isTablet) {
+				tabletRecipeDialogOpen = false;
+			}
+			openRecipeTrialPrompt(recipe);
+			return;
+		}
 		activeRecipeId = recipe.id;
 		recipeTriggerSeq += 1;
 		selectedRecipeTrigger = { recipe, seq: recipeTriggerSeq };
@@ -209,14 +249,14 @@
 	$effect(() => {
 		if (data?.completedShopTutorial) {
 			shopTutorialSaved = true;
-		} else if (!autoOpenedTour && !shopTutorialSaved) {
+		} else if (!isTrial && !autoOpenedTour && !shopTutorialSaved) {
 			autoOpenedTour = true;
 			tourOpen = true;
 		}
 	});
 
 	function markShopTutorialCompleted() {
-		if (shopTutorialSaved) return;
+		if (isTrial || shopTutorialSaved) return;
 		shopTutorialSaved = true;
 		fetch('?/completeShopTutorial', {
 			method: 'POST',
@@ -299,6 +339,147 @@
 />
 
 <MinecraftTooltip tooltip={hoverTooltip} x={tooltipPos.x} y={tooltipPos.y} />
+
+<Dialog
+	bind:open={trialPromptOpen}
+	size="sm"
+	scrollable
+	onclose={() => {
+		trialPrompt = null;
+	}}
+>
+	{#if trialPrompt}
+		{#if trialPrompt.kind === 'recipe'}
+			<div class="trial-prompt-header">
+				{#if trialPrompt.recipe.image}
+					<img
+						src={trialPrompt.recipe.image}
+						alt={trialPrompt.recipe.item}
+						class="trial-prompt-icon"
+					/>
+				{/if}
+				<div>
+					<h4>{trialPrompt.recipe.item}</h4>
+					{#if trialPrompt.recipe.description}
+						<p class="trial-prompt-muted">{trialPrompt.recipe.description}</p>
+					{/if}
+				</div>
+			</div>
+
+			<div class="trial-recipe-preview">
+				<CraftingGrid
+					readonly
+					size="sm"
+					slots={trialPrompt.recipe.grid}
+					resources={data.publicResources}
+					resourceGroups={data.publicResourceGroups}
+				/>
+			</div>
+
+			<p class="trial-prompt-copy">
+				Craft this with resources from the Resource Pass after your trial.
+				{#if trialProgress}
+					<span class="trial-hours"
+						>({trialProgress.totalHours} / {trialProgress.targetHours} hrs)</span
+					>
+				{/if}
+			</p>
+		{:else if trialPrompt.kind === 'segment'}
+			<div class="trial-prompt-header segment-header">
+				<h4>
+					Segment {trialPrompt.index + 1}{trialPrompt.segment.label
+						? ` — ${trialPrompt.segment.label}`
+						: ''}
+				</h4>
+				<span class="trial-segment-cost">
+					<TokenIcon />
+					{trialPrompt.segment.tokenCost}
+				</span>
+			</div>
+
+			{#if trialPrompt.segment.options.length > 1}
+				<p class="trial-prompt-muted">Choose one:</p>
+			{/if}
+			<ul class="trial-reward-list">
+				{#each trialPrompt.segment.options as opt (opt.id)}
+					<li class="trial-reward-item">
+						{#if opt.kind === 'resource'}
+							<div class="trial-reward-main">
+								{#if opt.resource?.image}
+									<img src={opt.resource.image} alt={opt.resource.name} class="trial-inline-icon" />
+								{/if}
+								<span>
+									{opt.quantity}x {opt.resource?.name ?? 'Resource'}
+									<small class="trial-prompt-muted">
+										({opt.resource?.group.rarity ?? 'common'})
+									</small>
+								</span>
+							</div>
+						{:else if opt.kind === 'resource_group'}
+							{@const groupItems = resourcesInGroup(opt.resourceGroupId)}
+							<div class="trial-reward-group">
+								<span>
+									{opt.quantity}x Any {opt.resourceGroup?.name ?? 'Group'}
+									<small class="trial-prompt-muted">
+										({opt.resourceGroup?.rarity ?? 'common'})
+									</small>
+								</span>
+								{#if groupItems.length > 0}
+									<div class="trial-group-items">
+										{#each groupItems as item (item.id)}
+											<span class="trial-group-chip">
+												{#if item.image}
+													<img src={item.image} alt={item.name} class="trial-chip-icon" />
+												{/if}
+												{item.name}
+											</span>
+										{/each}
+									</div>
+								{/if}
+							</div>
+						{:else}
+							<div class="trial-reward-main">
+								<TokenIcon />
+								<span>+{opt.quantity} token{opt.quantity === 1 ? '' : 's'}</span>
+							</div>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+
+			<p class="trial-prompt-copy">
+				Unlock with tokens after your trial.
+				{#if trialProgress}
+					<span class="trial-hours"
+						>({trialProgress.totalHours} / {trialProgress.targetHours} hrs)</span
+					>
+				{/if}
+			</p>
+		{:else}
+			<div class="trial-prompt-header">
+				<img src="/icons/cactus.png" alt="Recycle" class="trial-prompt-icon" />
+				<h4>Recycle Resources</h4>
+			</div>
+			<p class="trial-prompt-copy">
+				Turn extra Resource Pass items back into tokens after your trial.
+				{#if trialProgress}
+					<span class="trial-hours"
+						>({trialProgress.totalHours} / {trialProgress.targetHours} hrs)</span
+					>
+				{/if}
+			</p>
+		{/if}
+
+		<div class="dialog-actions trial-prompt-actions">
+			<a class="trial-switch-link" href={resolve('/trial#already-have-minecraft' as '/trial')}>
+				Already have Minecraft?
+			</a>
+			<Button type="button" variant="primary" size="sm" onclick={() => (trialPromptOpen = false)}>
+				Close
+			</Button>
+		</div>
+	{/if}
+</Dialog>
 
 <Dialog bind:open={tabletRecipeDialogOpen} size="md" scrollable class="tablet-recipe-dialog">
 	<div class="tablet-recipe-wrap">
@@ -401,8 +582,10 @@
 						passError={form?.passError}
 						forceScrollStart={tourOpen}
 						theme="mc"
+						previewMode={isTrial}
 						onunlock={handleSegmentUnlock}
 						onclaim={handleSegmentClaim}
+						onpreview={openSegmentTrialPrompt}
 						onhover={handleHover}
 					/>
 				{/if}
@@ -436,7 +619,9 @@
 				recycleError={form?.recycleError}
 				recipeBookOpen={isDesktop ? recipeBookOpen : tabletRecipeDialogOpen}
 				{selectedRecipeTrigger}
+				previewMode={isTrial}
 				ontoggleRecipeBook={handleToggleRecipeBook}
+				onrecyclePreview={openRecycleTrialPrompt}
 				onhover={handleHover}
 			/>
 		{/if}
@@ -651,6 +836,128 @@
 	.tablet-recipe-wrap {
 		display: flex;
 		justify-content: center;
+	}
+
+	.trial-prompt-header {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-bottom: 1rem;
+	}
+
+	.trial-prompt-header.segment-header {
+		justify-content: space-between;
+	}
+
+	.trial-prompt-header h4 {
+		margin: 0;
+	}
+
+	.trial-prompt-icon {
+		width: 2.75rem;
+		height: 2.75rem;
+		object-fit: contain;
+		image-rendering: pixelated;
+		flex-shrink: 0;
+	}
+
+	.trial-prompt-muted {
+		margin: 0.15rem 0 0;
+		color: var(--color-muted);
+		font-size: 0.88rem;
+	}
+
+	.trial-prompt-copy {
+		margin: 1rem 0 0;
+		color: var(--color-muted);
+		font-size: 0.9rem;
+		line-height: 1.45;
+	}
+
+	.trial-hours {
+		white-space: nowrap;
+	}
+
+	.trial-recipe-preview {
+		display: flex;
+		justify-content: center;
+		padding: 0.25rem 0;
+	}
+
+	.trial-segment-cost {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		font-family: 'Mojangles', sans-serif;
+		white-space: nowrap;
+	}
+
+	.trial-reward-list {
+		list-style: none;
+		padding: 0;
+		margin: 0.25rem 0 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+	}
+
+	.trial-reward-main {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.trial-reward-group {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	.trial-group-items {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.45rem 0.9rem;
+	}
+
+	.trial-group-chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		font-size: 0.88rem;
+	}
+
+	.trial-inline-icon {
+		width: 1.75rem;
+		height: 1.75rem;
+		object-fit: contain;
+		image-rendering: pixelated;
+		flex-shrink: 0;
+	}
+
+	.trial-chip-icon {
+		width: 1.15rem;
+		height: 1.15rem;
+		object-fit: contain;
+		image-rendering: pixelated;
+		flex-shrink: 0;
+	}
+
+	.trial-prompt-actions {
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		margin-top: 1.1rem;
+		padding-top: 0.85rem;
+		border-top: 1px solid var(--surface-border);
+	}
+
+	.trial-switch-link {
+		font-size: 0.85rem;
+		color: var(--color-muted);
+	}
+
+	.trial-switch-link:hover {
+		color: #fff;
 	}
 
 	@media (max-width: 767px) {

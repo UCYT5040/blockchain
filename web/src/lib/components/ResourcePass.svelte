@@ -17,8 +17,10 @@
 		passError = null,
 		forceScrollStart = false,
 		theme = 'dark',
+		previewMode = false,
 		onunlock,
 		onclaim,
+		onpreview,
 		onhover
 	}: {
 		pass: ShopPassState;
@@ -26,11 +28,13 @@
 		passError?: string | null;
 		forceScrollStart?: boolean;
 		theme?: 'dark' | 'mc';
+		previewMode?: boolean;
 		onunlock?: (segment: PublicPassSegmentWithOptions) => void;
 		onclaim?: (info: {
 			segment: PublicPassSegmentWithOptions;
 			option: PublicPassSegmentWithOptions['options'][number] | null;
 		}) => void;
+		onpreview?: (segment: PublicPassSegmentWithOptions, index: number) => void;
 		onhover?: (tooltip: McTooltipData | null, e?: PointerEvent) => void;
 	} = $props();
 
@@ -291,15 +295,31 @@
 					class:locked={!claim && !isNext}
 					data-segment-id={segment.id}
 				>
-					<div class="segment-top">
-						<div class="segment-title">
-							<span>{index + 1}.{segment.label ? ` ${segment.label}` : ''}</span>
+					{#if previewMode}
+						<button
+							type="button"
+							class="segment-top segment-top-btn"
+							onclick={() => onpreview?.(segment, index)}
+						>
+							<div class="segment-title">
+								<span>{index + 1}.{segment.label ? ` ${segment.label}` : ''}</span>
+							</div>
+							<span class="segment-cost">
+								<TokenIcon />
+								{segment.tokenCost}
+							</span>
+						</button>
+					{:else}
+						<div class="segment-top">
+							<div class="segment-title">
+								<span>{index + 1}.{segment.label ? ` ${segment.label}` : ''}</span>
+							</div>
+							<span class="segment-cost">
+								<TokenIcon />
+								{segment.tokenCost}
+							</span>
 						</div>
-						<span class="segment-cost">
-							<TokenIcon />
-							{segment.tokenCost}
-						</span>
-					</div>
+					{/if}
 
 					<div class="segment-options">
 						{#if segment.options.length > 1}
@@ -319,8 +339,12 @@
 									<MinecraftSlot
 										size="md"
 										state={slotState}
-										interactive={isUnclaimed}
-										onclick={isUnclaimed ? () => openClaimModal(segment, opt.id) : undefined}
+										interactive={isUnclaimed || previewMode}
+										onclick={previewMode
+											? () => onpreview?.(segment, index)
+											: isUnclaimed
+												? () => openClaimModal(segment, opt.id)
+												: undefined}
 										image={opt.resource?.image}
 										alt={opt.resource?.name ?? 'Resource'}
 										fallback={opt.resource?.name?.slice(0, 3) ?? 'Item'}
@@ -346,8 +370,12 @@
 									<MinecraftSlot
 										size="md"
 										state={slotState}
-										interactive={isUnclaimed}
-										onclick={isUnclaimed ? () => openClaimModal(segment, opt.id) : undefined}
+										interactive={isUnclaimed || previewMode}
+										onclick={previewMode
+											? () => onpreview?.(segment, index)
+											: isUnclaimed
+												? () => openClaimModal(segment, opt.id)
+												: undefined}
 										image={displayResource?.image ?? currentChild?.image ?? null}
 										alt={displayResource?.name ?? opt.resourceGroup?.name ?? 'Group'}
 										fallback={displayResource?.name?.slice(0, 3) ??
@@ -371,8 +399,12 @@
 										size="md"
 										class="token-reward-slot"
 										state={slotState}
-										interactive={isUnclaimed}
-										onclick={isUnclaimed ? () => openClaimModal(segment, opt.id) : undefined}
+										interactive={isUnclaimed || previewMode}
+										onclick={previewMode
+											? () => onpreview?.(segment, index)
+											: isUnclaimed
+												? () => openClaimModal(segment, opt.id)
+												: undefined}
 										image="/icons/token.webp"
 										alt="Tokens"
 										count={opt.quantity}
@@ -389,7 +421,37 @@
 					</div>
 
 					<div class="segment-footer">
-						{#if isClaimed && claim}
+						{#if previewMode}
+							{#if isNext}
+								<Button
+									type="button"
+									variant={theme === 'mc' ? 'mc' : 'default'}
+									size="sm"
+									fullWidth
+									onclick={() => onpreview?.(segment, index)}
+								>
+									Unlock
+								</Button>
+							{:else if isClaimed && claim}
+								<div class="claimed-footer">
+									<span>Claimed</span>
+									<img
+										src="/icons/mc_gui/checkmark.png"
+										alt=""
+										aria-hidden="true"
+										class="claimed-check"
+									/>
+								</div>
+							{:else}
+								<button
+									type="button"
+									class="locked-note locked-note-btn"
+									onclick={() => onpreview?.(segment, index)}
+								>
+									Locked
+								</button>
+							{/if}
+						{:else if isClaimed && claim}
 							<div class="claimed-footer">
 								<span>Claimed</span>
 								<img
@@ -618,6 +680,28 @@
 		padding-bottom: 0.4rem;
 	}
 
+	.segment-top-btn {
+		width: 100%;
+		padding: 0 0 0.4rem;
+		margin: 0;
+		background: none;
+		border: none;
+		border-bottom: 1px solid #262626;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.segment-top-btn:hover {
+		opacity: 0.85;
+	}
+
+	.segment-top-btn:focus-visible {
+		outline: 2px solid #ffff55;
+		outline-offset: 2px;
+	}
+
 	.segment-title {
 		display: flex;
 		flex-direction: column;
@@ -687,6 +771,25 @@
 	.claim-note,
 	.locked-note {
 		font-family: 'Mojangles', sans-serif;
+	}
+
+	.locked-note-btn {
+		background: none;
+		border: none;
+		padding: 0;
+		margin: 0;
+		font-size: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.locked-note-btn:hover {
+		text-decoration: underline;
+	}
+
+	.locked-note-btn:focus-visible {
+		outline: 2px solid #ffff55;
+		outline-offset: 2px;
 	}
 
 	.claimed-footer {

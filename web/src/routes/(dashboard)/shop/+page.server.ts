@@ -2,6 +2,7 @@ import { getRecipesWithInputs } from '$lib/server/db/recipes';
 import { getPublicResourceGroups, getPublicResources } from '$lib/server/db/resources';
 import { getUserInventoryWithTokenWorth, getUserRecipeCrafts } from '$lib/server/db/shop';
 import { completeUserShopTutorial, getUserBySlackID } from '$lib/server/db/users';
+import { computeTrialProgressForUser } from '$lib/server/projects';
 import {
 	claimPassSegment,
 	craftRecipe,
@@ -24,15 +25,23 @@ export const load: PageServerLoad = async (event) => {
 		return error(401, 'Unauthorized');
 	}
 
-	const [allRecipes, pass, inventory, publicResources, publicResourceGroups, userCrafts] =
-		await Promise.all([
-			getRecipesWithInputs(),
-			getShopPassStateForUser(user.id),
-			getUserInventoryWithTokenWorth(user.id),
-			getPublicResources(),
-			getPublicResourceGroups(),
-			getUserRecipeCrafts(user.id)
-		]);
+	const [
+		allRecipes,
+		pass,
+		inventory,
+		publicResources,
+		publicResourceGroups,
+		userCrafts,
+		trialProgress
+	] = await Promise.all([
+		getRecipesWithInputs(),
+		getShopPassStateForUser(user.id),
+		getUserInventoryWithTokenWorth(user.id),
+		getPublicResources(),
+		getPublicResourceGroups(),
+		getUserRecipeCrafts(user.id),
+		user.isTrial ? computeTrialProgressForUser(user.id) : Promise.resolve(null)
+	]);
 
 	const unlockedRecipes = allRecipes.filter((recipe) => recipe.unlocked);
 	const lockedRecipes = allRecipes.filter((recipe) => !recipe.unlocked);
@@ -59,6 +68,15 @@ export const load: PageServerLoad = async (event) => {
 	});
 
 	return {
+		isTrial: user.isTrial,
+		trialProgress: trialProgress
+			? {
+					totalHours: trialProgress.totalHours,
+					submittedHours: trialProgress.submittedHours,
+					approvedHours: trialProgress.approvedHours,
+					targetHours: trialProgress.targetHours
+				}
+			: null,
 		tokens: user.tokens,
 		completedShopTutorial: user.completedShopTutorial,
 		inventory,
@@ -86,6 +104,9 @@ export const actions = {
 		}
 		if (user.banned) {
 			return fail(403, { passError: 'Banned accounts cannot unlock pass segments' });
+		}
+		if (user.isTrial) {
+			return fail(403, { passError: 'Finish your trial to unlock pass segments' });
 		}
 
 		const formData = await request.formData();
@@ -115,6 +136,9 @@ export const actions = {
 		}
 		if (user.banned) {
 			return fail(403, { passError: 'Banned accounts cannot claim pass segments' });
+		}
+		if (user.isTrial) {
+			return fail(403, { passError: 'Finish your trial to claim pass segments' });
 		}
 
 		const formData = await request.formData();
@@ -164,6 +188,9 @@ export const actions = {
 		}
 		if (user.banned) {
 			return fail(403, { craftError: 'Banned accounts cannot craft recipes' });
+		}
+		if (user.isTrial) {
+			return fail(403, { craftError: 'Finish your trial to craft recipes' });
 		}
 
 		const formData = await request.formData();
@@ -231,6 +258,9 @@ export const actions = {
 		if (user.banned) {
 			return fail(403, { recycleError: 'Banned accounts cannot recycle resources' });
 		}
+		if (user.isTrial) {
+			return fail(403, { recycleError: 'Finish your trial to recycle resources' });
+		}
 
 		const formData = await request.formData();
 		if (formData.get('confirmed') === null) {
@@ -292,6 +322,9 @@ export const actions = {
 		const user = await getUserBySlackID(locals.user.slackId);
 		if (!user) {
 			return fail(401, { tutorialError: 'Unauthorized' });
+		}
+		if (user.isTrial) {
+			return fail(403, { tutorialError: 'Tutorial completion is not saved during trial mode' });
 		}
 
 		await completeUserShopTutorial(user.id);

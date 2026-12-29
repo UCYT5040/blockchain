@@ -37,7 +37,9 @@
 		recycleError?: string | null;
 		recipeBookOpen?: boolean;
 		selectedRecipeTrigger?: { recipe: RecipeWithInputs; seq: number } | null;
+		previewMode?: boolean;
 		ontoggleRecipeBook: () => void;
+		onrecyclePreview?: () => void;
 		onhover?: (tooltip: McTooltipData | null, e?: PointerEvent) => void;
 	}
 
@@ -51,7 +53,9 @@
 		recycleError = null,
 		recipeBookOpen = false,
 		selectedRecipeTrigger = null,
+		previewMode = false,
 		ontoggleRecipeBook,
+		onrecyclePreview,
 		onhover
 	}: Props = $props();
 
@@ -508,7 +512,9 @@
 					{inventory}
 					{recycleError}
 					variant="mc-icon"
+					{previewMode}
 					{onhover}
+					onpreview={onrecyclePreview}
 					onrecycle={(granted) => {
 						recycleSuccessMessage = `Recycled for +${granted} token${granted === 1 ? '' : 's'}!`;
 					}}
