@@ -43,7 +43,7 @@
 		background-color: #1a1a1a;
 	}
 
-	:global(h1, h2, h3) {
+	:global(h1, h2, h3, h4) {
 		color: #fff;
 	}
 
@@ -51,15 +51,28 @@
 		margin: 0.45rem 0;
 	}
 
+	:global(h1) {
+		font-size: 2rem;
+		margin: 0.5rem 0 1.25rem;
+	}
+
 	:global(h2) {
-		margin: 2.5rem 0 0.75rem;
+		font-size: 1.5rem;
+		margin: 2.5rem 0 0.85rem;
 		padding-bottom: 0.35rem;
 		border-bottom: 1px solid var(--surface-border);
 	}
 
 	:global(h3) {
-		margin: 1.75rem 0 0.5rem;
-		color: var(--color-gold);
+		font-size: 1.2rem;
+		margin: 1.85rem 0 0.5rem;
+		color: #f0f0f0;
+	}
+
+	:global(h4) {
+		font-size: 1rem;
+		margin: 1.4rem 0 0.4rem;
+		color: #d8d8d8;
 	}
 
 	:global(blockquote) {
