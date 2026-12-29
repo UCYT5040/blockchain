@@ -24,7 +24,7 @@
 		signingOut = true;
 		try {
 			await authClient.signOut();
-			await goto(resolve('/auth'));
+			await goto(resolve('/'));
 		} finally {
 			signingOut = false;
 		}

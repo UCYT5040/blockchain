@@ -64,7 +64,7 @@
 
 	<div class="cta">
 		<Button href="/docs" variant="default">Read the docs</Button>
-		<Button href="/auth" variant="gold">Get started</Button>
+		<Button href="/auth" variant="gold" data-sveltekit-reload>Get started</Button>
 	</div>
 
 	<PixelWindow advanced class="trial-callout">

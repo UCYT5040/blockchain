@@ -47,7 +47,7 @@
 				<a href={link.href} class:active={isActive(link.path)}>{link.label}</a>
 			{/each}
 			<a href={resolve('/docs')} class:active={isActive('/docs')}>Docs</a>
-			<a href={resolve('/auth')} class:active={isActive('/auth')}>Sign in</a>
+			<a href={resolve('/auth')} data-sveltekit-reload>Sign in</a>
 		{:else if user.banned}
 			<a href={resolve('/account')} class:active={isActive('/account')}>Account</a>
 		{:else}
