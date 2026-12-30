@@ -19,8 +19,6 @@
 		'Helvetica Neue',
 		sans-serif;
 	font-size: 1.2em;
-	--background-color: #111111;
-	--border-color: #232323;
 	--basic-border-inner-top-left-color: #595959;
 	--basic-border-inner-bottom-right-color: #fbfbfb;
 	--basic-border-main-color: #c3c3c3;
@@ -36,18 +34,40 @@
 	/* Surface & border tokens */
 	--surface-bg: #111111;
 	--surface-bg-deep: #0d0d0d;
+	--surface-bg-even: #121212;
 	--surface-bg-raised: #1a1a1a;
 	--surface-border: #333333;
 	--surface-border-subtle: #2b2b2b;
+	--surface-border-mid: #444444;
 	--surface-border-strong: #555555;
+	--background-color: var(--surface-bg);
+	--border-color: var(--surface-border-subtle);
 
 	/* Semantic status & text tokens */
+	--color-text: #ffffff;
+	--color-text-soft: #d8d8d8;
 	--color-muted: #aaaaaa;
+	--color-link: #6ec4df;
+	--color-link-summary: #3366cc;
 	--color-success: #7fcc19;
 	--color-warning: #ffcc66;
 	--color-error: #ff6b6b;
 	--color-accent: #4c99b2;
 	--color-gold: #c5c66d;
+	--color-gold-bright: #eeea83;
+
+	/* Classic Minecraft GUI tokens */
+	--mc-panel-bg: #c6c6c6;
+	--mc-panel-text: #222222;
+	--mc-heading-color: #404040;
+	--mc-well-bg: #8b8b8b;
+	--mc-border: #373737;
+	--mc-bevel-light: #ffffff;
+	--mc-bevel-mid: #d4d4d4;
+	--mc-bevel-dark: #555555;
+	--mc-focus: #ffff55;
+	--mc-error: #8f1d1d;
+	--mc-success: #14532d;
 }
 
 h1,
@@ -74,7 +94,7 @@ html {
 }
 
 a {
-	color: #6ec4df;
+	color: var(--color-link);
 	cursor: pointer;
 	text-underline-offset: 3px;
 	text-decoration-thickness: 1px;
@@ -88,13 +108,13 @@ code {
 	color: var(--color-success);
 	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	font-size: 0.9em;
-	background-color: var(--background-color);
+	background-color: var(--surface-bg);
 	padding: 0.2em 0.4em;
 	text-decoration-color: var(--color-success);
 }
 
 summary {
-	color: #3366cc;
+	color: var(--color-link-summary);
 	cursor: pointer;
 	margin-left: -1.5em;
 }
@@ -122,8 +142,8 @@ details {
 	textarea
 ) {
 	background: var(--surface-bg-raised);
-	color: #fff;
-	border: 1px solid #444;
+	color: var(--color-text);
+	border: 1px solid var(--surface-border-mid);
 	padding: 0.4rem 0.6rem;
 	font-size: 0.95rem;
 	font-family: inherit;
@@ -177,7 +197,7 @@ details {
 }
 
 :where(tbody tr:nth-child(even)) {
-	background: #121212;
+	background: var(--surface-bg-even);
 }
 
 .surface {
@@ -188,4 +208,104 @@ details {
 .surface-deep {
 	background: var(--surface-bg-deep);
 	border: 1px solid var(--surface-border-subtle);
+}
+
+/* Shared layout & semantic text utilities */
+.muted {
+	color: var(--color-muted);
+}
+
+.text-success {
+	color: var(--color-success);
+}
+
+.text-warning {
+	color: var(--color-warning);
+}
+
+.text-error {
+	color: var(--color-error);
+}
+
+.back-link {
+	margin: 0;
+}
+
+.pixelated {
+	image-rendering: pixelated;
+}
+
+.inline-icon {
+	width: 1.5rem;
+	height: 1.5rem;
+	object-fit: contain;
+	image-rendering: pixelated;
+	flex-shrink: 0;
+}
+
+.list-item-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding: 0.5rem 0.75rem;
+}
+
+/* Classic Minecraft GUI panel & well utilities */
+.mc-panel {
+	background: var(--mc-panel-bg);
+	color: var(--mc-panel-text);
+	border: 2px solid #000;
+	box-shadow:
+		inset 3px 3px 0 var(--mc-bevel-light),
+		inset -3px -3px 0 var(--mc-bevel-dark);
+	box-sizing: border-box;
+}
+
+.mc-well {
+	background: var(--mc-well-bg);
+	border: 2px solid var(--mc-border);
+	box-shadow:
+		inset 2px 2px 0 var(--mc-bevel-dark),
+		inset -2px -2px 0 var(--mc-bevel-mid);
+}
+
+.mc-slot-bevel {
+	background: var(--mc-well-bg);
+	box-shadow:
+		inset 2px 2px 0 var(--mc-border),
+		inset -2px -2px 0 var(--mc-bevel-light);
+}
+
+.mc-heading {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: normal;
+	color: var(--mc-heading-color);
+	font-family: 'Mojangles', sans-serif;
+}
+
+.mc-slot-fallback {
+	font-family: 'Mojangles', sans-serif;
+	font-size: 0.65rem;
+	line-height: 1.05;
+	color: #fff;
+	text-align: center;
+	text-shadow: 1px 1px 0 #3f3f3f;
+	word-break: break-word;
+	padding: 0 2px;
+	pointer-events: none;
+}
+
+.mc-slot-count {
+	position: absolute;
+	right: 2px;
+	bottom: 0;
+	z-index: 2;
+	font-family: 'Mojangles', sans-serif;
+	font-size: 0.95rem;
+	line-height: 1;
+	color: #fff;
+	text-shadow: 2px 2px 0 #3f3f3f;
+	pointer-events: none;
 }
