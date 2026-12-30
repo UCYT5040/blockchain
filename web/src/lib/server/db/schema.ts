@@ -68,6 +68,11 @@ export const slackRsvpOptOuts = pgTable('slack_rsvp_opt_outs', {
 	optedOutAt: timestamp('opted_out_at', { withTimezone: true }).notNull().defaultNow()
 });
 
+export const slackChannelOptOuts = pgTable('slack_channel_opt_outs', {
+	slackId: text('slack_id').primaryKey(),
+	leftAt: timestamp('left_at', { withTimezone: true }).notNull().defaultNow()
+});
+
 export const computers = pgTable(
 	'computers',
 	{

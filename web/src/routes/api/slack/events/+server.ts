@@ -4,10 +4,15 @@ import {
 	formatSlackMessageForMinecraft,
 	type SlackFileAttachment
 } from '$lib/server/chatBridge';
-import { getSlackUserDisplayName, verifySlackSignature } from '$lib/server/slack';
+import {
+	getSlackUserDisplayName,
+	handleMemberJoinedChannel,
+	handleMemberLeftChannel,
+	verifySlackSignature
+} from '$lib/server/slack';
 import { json, type RequestHandler } from '@sveltejs/kit';
 
-interface SlackMessageEvent {
+interface SlackEventPayload {
 	type?: string;
 	subtype?: string;
 	channel?: string;
@@ -22,7 +27,7 @@ interface SlackMessageEvent {
 interface SlackEventsPayload {
 	type?: string;
 	challenge?: string;
-	event?: SlackMessageEvent;
+	event?: SlackEventPayload;
 }
 
 const ALLOWED_SUBTYPES = new Set(['file_share', 'me_message']);
@@ -50,6 +55,28 @@ export const POST: RequestHandler = async ({ request }) => {
 	if (payload.type === 'event_callback' && payload.event) {
 		const event = payload.event;
 		const chatChannelId = env.SLACK_CHAT_CHANNEL_ID?.trim();
+
+		if (
+			event.type === 'member_left_channel' &&
+			typeof event.channel === 'string' &&
+			typeof event.user === 'string'
+		) {
+			await handleMemberLeftChannel(event.channel, event.user).catch((err) => {
+				console.error('Failed to handle member_left_channel:', err);
+			});
+			return new Response(null, { status: 200 });
+		}
+
+		if (
+			event.type === 'member_joined_channel' &&
+			typeof event.channel === 'string' &&
+			typeof event.user === 'string'
+		) {
+			await handleMemberJoinedChannel(event.channel, event.user).catch((err) => {
+				console.error('Failed to handle member_joined_channel:', err);
+			});
+			return new Response(null, { status: 200 });
+		}
 
 		if (
 			chatChannelId &&

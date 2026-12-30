@@ -4,7 +4,8 @@ import { betterAuth } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
 import { genericOAuth } from 'better-auth/plugins';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
-import { upsertUser } from './db/users';
+import { upsertUserWithStatus } from './db/users';
+import { inviteUserOnSignup } from './slack';
 
 export const auth = betterAuth({
 	baseURL: env.BETTER_AUTH_URL,
@@ -36,13 +37,22 @@ export const auth = betterAuth({
 					return;
 				}
 
-				await upsertUser({
+				const { user: dbUser, isNew } = await upsertUserWithStatus({
 					slackId: user.slackId as string,
 					email: user.email as string,
 					name: user.name as string,
 					verificationStatus: user.verificationStatus as string,
 					yswsEligible: user.yswsEligible as boolean
 				});
+
+				if (isNew) {
+					void inviteUserOnSignup(dbUser.slackId).catch((err) => {
+						console.error(
+							`Failed to auto-invite new user ${dbUser.slackId} to Slack channels:`,
+							err
+						);
+					});
+				}
 			}
 		})
 	},

@@ -106,6 +106,13 @@
       "when": 1798594970735,
       "tag": "0014_weekend_llama_shop",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798597280253,
+      "tag": "0015_slack_channel_opt_outs",
+      "breakpoints": true
     }
   ]
 }

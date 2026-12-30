@@ -1,6 +1,11 @@
 import { env } from '$env/dynamic/private';
 import { WebClient } from '@slack/web-api';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import {
+	clearSlackChannelOptOut,
+	getSlackChannelOptedOutSlackIDs,
+	setSlackChannelOptOut
+} from './db/slack';
 
 function getSlackClient(): WebClient {
 	return new WebClient(env.SLACK_BOT_TOKEN);
@@ -160,8 +165,11 @@ export async function getChannelMergeDryRun(): Promise<ChannelMergeDryRun> {
 		}
 	}
 
-	// One-way sync: #blockchain-chat members are added to both other channels, never the reverse.
+	// One-way sync: #blockchain-chat members are added to both other channels (never the reverse),
+	// skipping users who previously left #blockchain or #blockchain-bulletin.
+	const optedOutIds = await getSlackChannelOptedOutSlackIDs();
 	for (const id of chatSet) {
+		if (optedOutIds.has(id)) continue;
 		if (!bulletinSet.has(id)) {
 			missingFromBulletinIds.add(id);
 		}
@@ -254,18 +262,272 @@ async function inviteUsersToChannel(
 	return { invited, errors };
 }
 
+async function sendSlackDM(slackId: string, text: string): Promise<boolean> {
+	try {
+		const slack = getSlackClient();
+		const dm = await slack.conversations.open({ users: slackId });
+		if (!dm.channel?.id) return false;
+		await slack.chat.postMessage({
+			channel: dm.channel.id,
+			text,
+			unfurl_links: false,
+			unfurl_media: false
+		});
+		return true;
+	} catch (err) {
+		console.error(`Failed to send Slack DM to ${slackId}:`, err);
+		return false;
+	}
+}
+
+function formatChannelList(channelIds: string[]): string {
+	return channelIds.map((id) => `<#${id}>`).join(' and ');
+}
+
+async function sendChannelMergeDM(
+	slackId: string,
+	addedChannelIds: string[],
+	joinedChannelId: string
+): Promise<boolean> {
+	return sendSlackDM(
+		slackId,
+		`:computercraft: HI! We added you to ${formatChannelList(addedChannelIds)} since you joined <#${joinedChannelId}>. If you leave either channel, we'll remove you from the other automatically.`
+	);
+}
+
+async function sendChannelLeaveDM(
+	slackId: string,
+	leftChannelId: string,
+	removedChannelIds: string[]
+): Promise<boolean> {
+	return sendSlackDM(
+		slackId,
+		`:wavey: Bye! You left <#${leftChannelId}>, so we also removed you from ${formatChannelList(removedChannelIds)}.`
+	);
+}
+
+async function sendSignupWelcomeDM(slackId: string, invitedChannelIds: string[]): Promise<boolean> {
+	const chatChannelId = env.SLACK_CHAT_CHANNEL_ID?.trim() || null;
+	const chatNote = chatChannelId
+		? ` If you'd like, you can also join <#${chatChannelId}> to bridge in-game chat.`
+		: '';
+	return sendSlackDM(
+		slackId,
+		`:computercraft: Welcome to BlockChain! We added you to ${formatChannelList(invitedChannelIds)}.${chatNote} (Oh, and if you want to leave, feel free. I'll automatically take you out of the other channels.)`
+	);
+}
+
+async function isBotOrDeletedUser(slackId: string): Promise<boolean> {
+	if (slackId === 'USLACKBOT') return true;
+	const members = await getSlackMembersByIds([slackId]);
+	return members.length === 0;
+}
+
+async function isUserInChannel(channelId: string, userId: string): Promise<boolean> {
+	const memberIds = await getChannelMemberIds(channelId);
+	return memberIds.includes(userId);
+}
+
 export async function mergeChannelMembers(
 	toAddToBulletinIds: string[],
-	toAddToMainIds: string[]
+	toAddToMainIds: string[],
+	options: { sendDMs?: boolean; joinedChannelIdByUser?: Record<string, string> } = {}
 ): Promise<ChannelMergeResult> {
-	const { mainChannelId, bulletinChannelId } = getMergeChannelIds();
+	const { mainChannelId, bulletinChannelId, chatChannelId } = getMergeChannelIds();
+	const sendDMs = options.sendDMs ?? true;
 
 	const [addedToBulletin, addedToMain] = await Promise.all([
 		inviteUsersToChannel(bulletinChannelId, toAddToBulletinIds),
 		inviteUsersToChannel(mainChannelId, toAddToMainIds)
 	]);
 
+	if (sendDMs) {
+		const addedByUser = new Map<string, string[]>();
+		for (const id of addedToBulletin.invited) {
+			const list = addedByUser.get(id) ?? [];
+			list.push(bulletinChannelId);
+			addedByUser.set(id, list);
+		}
+		for (const id of addedToMain.invited) {
+			const list = addedByUser.get(id) ?? [];
+			list.push(mainChannelId);
+			addedByUser.set(id, list);
+		}
+
+		await Promise.allSettled(
+			[...addedByUser.entries()].map(([slackId, channelIds]) => {
+				const explicitJoined = options.joinedChannelIdByUser?.[slackId];
+				const joinedChannelId =
+					explicitJoined ??
+					(channelIds.length === 2 && chatChannelId
+						? chatChannelId
+						: channelIds[0] === bulletinChannelId
+							? mainChannelId
+							: bulletinChannelId);
+				return sendChannelMergeDM(slackId, channelIds, joinedChannelId);
+			})
+		);
+	}
+
 	return { addedToBulletin, addedToMain };
+}
+
+export async function runAutomaticChannelMerge(): Promise<{
+	inBothCount: number;
+	addedToBulletinCount: number;
+	addedToMainCount: number;
+	addedToBulletinErrors: ChannelInviteError[];
+	addedToMainErrors: ChannelInviteError[];
+}> {
+	const dryRun = await getChannelMergeDryRun();
+	const result = await mergeChannelMembers(
+		dryRun.toAddToBulletin.map((m) => m.id),
+		dryRun.toAddToMain.map((m) => m.id),
+		{ sendDMs: true }
+	);
+
+	return {
+		inBothCount: dryRun.inBothCount,
+		addedToBulletinCount: result.addedToBulletin.invited.length,
+		addedToMainCount: result.addedToMain.invited.length,
+		addedToBulletinErrors: result.addedToBulletin.errors,
+		addedToMainErrors: result.addedToMain.errors
+	};
+}
+
+export async function inviteUserOnSignup(slackId: string): Promise<void> {
+	const mainChannelId = env.SLACK_CHANNEL_ID?.trim();
+	const bulletinChannelId = env.SLACK_BULLETIN_CHANNEL_ID?.trim();
+	if (!env.SLACK_BOT_TOKEN?.trim() || !mainChannelId || !bulletinChannelId) {
+		return;
+	}
+
+	await clearSlackChannelOptOut(slackId);
+
+	const [mainRes, bulletinRes] = await Promise.all([
+		inviteUsersToChannel(mainChannelId, [slackId]),
+		inviteUsersToChannel(bulletinChannelId, [slackId])
+	]);
+
+	const newlyInvited: string[] = [];
+	if (mainRes.invited.includes(slackId)) newlyInvited.push(mainChannelId);
+	if (bulletinRes.invited.includes(slackId)) newlyInvited.push(bulletinChannelId);
+
+	if (newlyInvited.length > 0) {
+		await sendSignupWelcomeDM(slackId, newlyInvited);
+	}
+}
+
+export async function handleMemberLeftChannel(
+	channelId: string,
+	userId: string
+): Promise<{ action: 'ignored' | 'left_only' | 'kicked_peers'; removedChannelIds?: string[] }> {
+	const chatChannelId = env.SLACK_CHAT_CHANNEL_ID?.trim() || null;
+	if (chatChannelId && channelId === chatChannelId) {
+		// #blockchain-chat is optional — leaving it does nothing.
+		return { action: 'ignored' };
+	}
+
+	const { mainChannelId, bulletinChannelId } = getMergeChannelIds();
+	let peerChannelId: string;
+	if (channelId === mainChannelId) {
+		peerChannelId = bulletinChannelId;
+	} else if (channelId === bulletinChannelId) {
+		peerChannelId = mainChannelId;
+	} else {
+		return { action: 'ignored' };
+	}
+
+	if (await isBotOrDeletedUser(userId)) {
+		return { action: 'ignored' };
+	}
+
+	await setSlackChannelOptOut(userId);
+
+	// Leaving main or bulletin removes the user from the other main channel AND #blockchain-chat.
+	const candidatePeers = chatChannelId ? [peerChannelId, chatChannelId] : [peerChannelId];
+	const peerChecks = await Promise.all(
+		candidatePeers.map(async (peerId) => ({
+			peerId,
+			present: await isUserInChannel(peerId, userId)
+		}))
+	);
+	const channelsToKick = peerChecks.filter((entry) => entry.present).map((entry) => entry.peerId);
+
+	// Prevents duplicate DMs when Slack echoes our own kick back as a second member_left_channel event.
+	if (channelsToKick.length === 0) {
+		return { action: 'left_only' };
+	}
+
+	const slack = getSlackClient();
+	const removedChannelIds: string[] = [];
+	for (const targetChannelId of channelsToKick) {
+		try {
+			await slack.conversations.kick({ channel: targetChannelId, user: userId });
+			removedChannelIds.push(targetChannelId);
+		} catch (err) {
+			const code = (err as { data?: { error?: string } })?.data?.error;
+			if (code === 'not_in_channel') {
+				continue;
+			}
+			throw err;
+		}
+	}
+
+	if (removedChannelIds.length === 0) {
+		return { action: 'left_only' };
+	}
+
+	await sendChannelLeaveDM(userId, channelId, removedChannelIds);
+	return { action: 'kicked_peers', removedChannelIds };
+}
+
+export async function handleMemberJoinedChannel(
+	channelId: string,
+	userId: string
+): Promise<{ action: 'ignored' | 'synced' }> {
+	if (await isBotOrDeletedUser(userId)) {
+		return { action: 'ignored' };
+	}
+
+	const { mainChannelId, bulletinChannelId, chatChannelId } = getMergeChannelIds();
+
+	if (channelId === mainChannelId || channelId === bulletinChannelId) {
+		await clearSlackChannelOptOut(userId);
+		const peerChannelId = channelId === mainChannelId ? bulletinChannelId : mainChannelId;
+		if (await isUserInChannel(peerChannelId, userId)) {
+			return { action: 'ignored' };
+		}
+		const res = await inviteUsersToChannel(peerChannelId, [userId]);
+		if (res.invited.includes(userId)) {
+			await sendChannelMergeDM(userId, [peerChannelId], channelId);
+			return { action: 'synced' };
+		}
+		return { action: 'ignored' };
+	}
+
+	if (chatChannelId && channelId === chatChannelId) {
+		const optedOutIds = await getSlackChannelOptedOutSlackIDs();
+		if (optedOutIds.has(userId)) {
+			return { action: 'ignored' };
+		}
+		const [inMain, inBulletin] = await Promise.all([
+			isUserInChannel(mainChannelId, userId),
+			isUserInChannel(bulletinChannelId, userId)
+		]);
+		const toMain = inMain ? [] : [userId];
+		const toBulletin = inBulletin ? [] : [userId];
+		if (toMain.length === 0 && toBulletin.length === 0) {
+			return { action: 'ignored' };
+		}
+		await mergeChannelMembers(toBulletin, toMain, {
+			sendDMs: true,
+			joinedChannelIdByUser: { [userId]: channelId }
+		});
+		return { action: 'synced' };
+	}
+
+	return { action: 'ignored' };
 }
 
 export async function sendRSVPReminderDM(slackId: string) {

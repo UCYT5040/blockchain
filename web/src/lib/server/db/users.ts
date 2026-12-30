@@ -23,28 +23,43 @@ export async function getUserById(id: number): Promise<UserData | null> {
 	return user ?? null;
 }
 
-export async function upsertUser(data: UserProfileSync): Promise<UserData> {
-	const [user] = await db
-		.insert(users)
-		.values({
-			slackId: data.slackId,
-			email: data.email,
-			name: data.name,
-			verificationStatus: data.verificationStatus,
-			yswsEligible: data.yswsEligible
-		})
-		.onConflictDoUpdate({
-			target: users.slackId,
-			set: {
+export async function upsertUserWithStatus(
+	data: UserProfileSync
+): Promise<{ user: UserData; isNew: boolean }> {
+	return db.transaction(async (tx) => {
+		const [existing] = await tx
+			.select({ id: users.id })
+			.from(users)
+			.where(eq(users.slackId, data.slackId))
+			.limit(1);
+
+		const [user] = await tx
+			.insert(users)
+			.values({
+				slackId: data.slackId,
 				email: data.email,
 				name: data.name,
 				verificationStatus: data.verificationStatus,
-				yswsEligible: data.yswsEligible,
-				updatedAt: new Date()
-			}
-		})
-		.returning();
+				yswsEligible: data.yswsEligible
+			})
+			.onConflictDoUpdate({
+				target: users.slackId,
+				set: {
+					email: data.email,
+					name: data.name,
+					verificationStatus: data.verificationStatus,
+					yswsEligible: data.yswsEligible,
+					updatedAt: new Date()
+				}
+			})
+			.returning();
 
+		return { user, isNew: !existing };
+	});
+}
+
+export async function upsertUser(data: UserProfileSync): Promise<UserData> {
+	const { user } = await upsertUserWithStatus(data);
 	return user;
 }
 
