@@ -14,7 +14,7 @@
 </script>
 
 <main>
-	<h2>Trial Mode</h2>
+	<h1>Trial Mode</h1>
 
 	{#if data.oauthConnected}
 		<p class="success">Hackatime connected!</p>
@@ -30,7 +30,7 @@
 		</PixelWindow>
 	{/if}
 
-	<PixelWindow class="trial-section">
+	<PixelWindow>
 		<div class="progress-header">
 			<h3>Unlock Minecraft</h3>
 			<span class="progress-summary">
@@ -78,7 +78,7 @@
 		{/if}
 	</PixelWindow>
 
-	<PixelWindow class="trial-section shop-preview-callout">
+	<PixelWindow>
 		<div class="shop-preview-row">
 			<div>
 				<h3>See what you're working toward</h3>
@@ -90,7 +90,7 @@
 		</div>
 	</PixelWindow>
 
-	<PixelWindow class="trial-section" id="already-have-minecraft">
+	<PixelWindow id="already-have-minecraft">
 		<h3>Already have Minecraft?</h3>
 		<p class="note">
 			Switch to a full Minecraft player account right away so you can link your Minecraft username
@@ -105,7 +105,7 @@
 		{/if}
 	</PixelWindow>
 
-	<PixelWindow class="trial-section">
+	<PixelWindow>
 		<ProjectList
 			projects={data.trialProjects}
 			userIsTrial={data.userIsTrial}
@@ -115,7 +115,11 @@
 </main>
 
 <style>
-	h2,
+	h1 {
+		margin: 0;
+		font-size: 1.5rem;
+	}
+
 	h3 {
 		margin-top: 0;
 	}

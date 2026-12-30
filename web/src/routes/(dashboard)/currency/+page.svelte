@@ -5,7 +5,7 @@
 </script>
 
 <main>
-	<h2>Currency</h2>
+	<h1>Currency</h1>
 
 	<PixelWindow>
 		<p>Your balance: <strong>{data.balance}</strong></p>
@@ -68,8 +68,9 @@
 </main>
 
 <style>
-	h2 {
+	h1 {
 		margin: 0;
+		font-size: 1.5rem;
 	}
 
 	table {

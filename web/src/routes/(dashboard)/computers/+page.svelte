@@ -10,9 +10,9 @@
 </script>
 
 <main>
-	<h2>Computers</h2>
+	<h1>Computers</h1>
 
-	<PixelWindow class="computers-section">
+	<PixelWindow>
 		<h3>Pair with 4-digit code</h3>
 		<p class="note">
 			Run <code>blockchain</code> on your in-game computer, choose
@@ -71,7 +71,7 @@
 		{/if}
 	</PixelWindow>
 
-	<PixelWindow class="computers-section">
+	<PixelWindow>
 		<h3>Registered computers</h3>
 		{#if data.computers && data.computers.length > 0}
 			<table>
@@ -130,7 +130,11 @@
 </main>
 
 <style>
-	h2,
+	h1 {
+		margin: 0;
+		font-size: 1.5rem;
+	}
+
 	h3,
 	h4 {
 		margin-top: 0;

@@ -1,20 +1,17 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Button from '$lib/components/Button.svelte';
-	import TokenIcon from '$lib/components/icons/TokenIcon.svelte';
 	import PixelWindow from '$lib/components/PixelWindow.svelte';
 	import ProjectList from '$lib/components/ProjectList.svelte';
+	import TokenBalance from '$lib/components/TokenBalance.svelte';
 
 	let { data } = $props();
 </script>
 
 <main>
 	<div class="header-row">
-		<h2>Home</h2>
-		<span class="token-balance" aria-label="Token balance">
-			<TokenIcon />
-			<span>{data.tokens}</span>
-		</span>
+		<h1>Home</h1>
+		<TokenBalance amount={data.tokens} />
 	</div>
 
 	{#if data.oauthConnected}
@@ -25,7 +22,7 @@
 	{/if}
 
 	{#if !data.userIsTrial && !data.hasMinecraftAccount}
-		<PixelWindow advanced class="mc-warning-banner" role="alert">
+		<PixelWindow advanced role="alert">
 			<div class="banner-row">
 				<div class="warning-copy">
 					<h3 class="warn-title">No Minecraft Account Connected</h3>
@@ -40,7 +37,7 @@
 	{/if}
 
 	{#if data.hackatimeConfigured && !data.hackatimeConnected}
-		<PixelWindow class="hackatime-banner">
+		<PixelWindow>
 			<div class="banner-row">
 				<p class="note">
 					Connect your Hackatime account to link coding hours to your BlockChain projects.
@@ -54,7 +51,7 @@
 			</div>
 		</PixelWindow>
 	{:else if data.hackatimeError}
-		<PixelWindow class="hackatime-banner">
+		<PixelWindow>
 			<div class="banner-row">
 				<p class="warn">{data.hackatimeError}</p>
 				<Button
@@ -81,18 +78,9 @@
 		gap: 0.75rem;
 	}
 
-	h2 {
+	h1 {
 		margin: 0;
-	}
-
-	.token-balance {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-		padding: 0.25rem 0.6rem;
-		border: 1px solid var(--surface-border);
-		background: #141414;
-		font-family: 'Mojangles', sans-serif;
+		font-size: 1.5rem;
 	}
 
 	.banner-row {

@@ -32,19 +32,21 @@
 </script>
 
 <main>
-	<h2>Account</h2>
+	<h1>Account</h1>
 
 	{#if data.account.banned}
-		<PixelWindow class="account-section ban-notice">
-			<h3>Account Banned</h3>
-			<p>Your account is currently banned from BlockChain.</p>
-			{#if data.account.banReason}
-				<p class="ban-reason">Reason: {data.account.banReason}</p>
-			{/if}
+		<PixelWindow>
+			<div class="ban-notice-inner">
+				<h3>Account Banned</h3>
+				<p>Your account is currently banned from BlockChain.</p>
+				{#if data.account.banReason}
+					<p class="ban-reason">Reason: {data.account.banReason}</p>
+				{/if}
+			</div>
 		</PixelWindow>
 	{/if}
 
-	<PixelWindow class="account-section">
+	<PixelWindow>
 		<h3>Profile &amp; Session</h3>
 		<dl class="profile-details">
 			<div class="detail-row">
@@ -90,7 +92,7 @@
 		</div>
 	</PixelWindow>
 
-	<PixelWindow class="account-section">
+	<PixelWindow>
 		<h3>Play Mode</h3>
 		<p>
 			Current mode:
@@ -133,7 +135,7 @@
 		{/if}
 	</PixelWindow>
 
-	<PixelWindow class="account-section">
+	<PixelWindow>
 		<div class="mc-header">
 			<h3>Linked Minecraft Accounts</h3>
 			<span class="mc-count">{data.minecraftAccounts.length} / {data.maxMinecraftAccounts}</span>
@@ -154,7 +156,7 @@
 		{:else}
 			<ul class="mc-list">
 				{#each data.minecraftAccounts as mc (mc.id)}
-					<li class="mc-item surface">
+					<li class="list-item-row surface">
 						<code>{mc.username}</code>
 						{#if !data.account.banned}
 							<form method="POST" action="?/removeMinecraftAccount" use:enhance>
@@ -215,7 +217,7 @@
 		{/if}
 	</PixelWindow>
 
-	<PixelWindow class="account-section">
+	<PixelWindow>
 		<h3>Hackatime</h3>
 		{#if data.hackatimeOAuthConnected}
 			<p class="success">Hackatime account connected!</p>
@@ -270,17 +272,26 @@
 </main>
 
 <style>
-	h2,
+	h1 {
+		margin: 0;
+		font-size: 1.5rem;
+	}
+
 	h3 {
 		margin-top: 0;
 	}
 
-	:global(.ban-notice) {
-		border: 1px solid var(--color-error);
+	.ban-notice-inner {
+		border-left: 3px solid var(--color-error);
+		padding-left: 0.85rem;
+	}
+
+	.ban-notice-inner h3 {
+		color: var(--color-error);
 	}
 
 	.ban-reason {
-		color: #ffb3b3;
+		color: var(--color-error);
 	}
 
 	.profile-details {
@@ -319,7 +330,7 @@
 	}
 
 	.status-note.warning {
-		color: var(--color-error);
+		color: var(--color-warning);
 	}
 
 	.session-actions,
@@ -353,14 +364,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;
-	}
-
-	.mc-item {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		padding: 0.5rem 0.75rem;
 	}
 
 	.mc-add-form {

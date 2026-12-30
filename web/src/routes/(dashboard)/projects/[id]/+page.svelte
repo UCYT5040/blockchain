@@ -18,7 +18,7 @@
 	<p class="back-link"><a href={backHref}>&larr; Back to projects</a></p>
 
 	<div class="title-row">
-		<h2>{data.project.name}</h2>
+		<h1>{data.project.name}</h1>
 		<div class="badges">
 			<Badge variant={getProjectStatusBadgeVariant(data.project.status)} size="md">
 				{data.project.status}
@@ -49,7 +49,7 @@
 	{/if}
 
 	{#if hasModeMismatch}
-		<PixelWindow class="mismatch-window">
+		<PixelWindow>
 			<h3>Project Mode Mismatch</h3>
 			<p class="warn">
 				{#if data.project.isTrial}
@@ -177,7 +177,11 @@
 </main>
 
 <style>
-	h2,
+	h1 {
+		margin: 0;
+		font-size: 1.5rem;
+	}
+
 	h3 {
 		margin-top: 0;
 	}
@@ -192,10 +196,6 @@
 		justify-content: space-between;
 		align-items: center;
 		gap: 0.75rem;
-	}
-
-	.title-row h2 {
-		margin: 0;
 	}
 
 	.badges {

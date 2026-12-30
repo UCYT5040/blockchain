@@ -9,12 +9,12 @@
 </script>
 
 <main>
-	<PixelWindow class="autostart-window">
-		<div class="header">
-			<h2>Autostart Computers</h2>
-			<span class="count">{data.computerIds.length} / {data.maxComputers}</span>
-		</div>
+	<div class="header">
+		<h1>Autostart Computers</h1>
+		<span class="count">{data.computerIds.length} / {data.maxComputers}</span>
+	</div>
 
+	<PixelWindow>
 		<p class="note">
 			Registered computers are turned back on automatically when the server starts. Run
 			<code>id</code> in a computer&rsquo;s terminal to find its Computer ID, or register it
@@ -30,7 +30,7 @@
 		{:else}
 			<ul class="computer-list">
 				{#each data.computerIds as computerId (computerId)}
-					<li class="computer-item surface">
+					<li class="list-item-row surface">
 						<code>#{computerId}</code>
 						<form method="POST" action="?/removeComputer" use:enhance>
 							<input type="hidden" name="computerId" value={computerId} />
@@ -93,8 +93,9 @@
 		gap: 0.75rem;
 	}
 
-	.header h2 {
+	.header h1 {
 		margin: 0;
+		font-size: 1.5rem;
 	}
 
 	.count,
@@ -103,7 +104,10 @@
 		color: var(--color-muted);
 	}
 
-	.warning,
+	.warning {
+		color: var(--color-warning);
+	}
+
 	.error {
 		color: var(--color-error);
 	}
@@ -115,14 +119,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;
-	}
-
-	.computer-item {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		padding: 0.5rem 0.75rem;
 	}
 
 	.add-form {

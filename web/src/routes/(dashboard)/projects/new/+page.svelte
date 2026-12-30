@@ -12,7 +12,7 @@
 
 <main>
 	<p class="back-link"><a href={backHref}>&larr; Back to projects</a></p>
-	<h2>New {data.projectIsTrial ? 'Trial' : 'Minecraft'} Project</h2>
+	<h1>New {data.projectIsTrial ? 'Trial' : 'Minecraft'} Project</h1>
 
 	{#if data.oauthConnected}
 		<p class="success">Hackatime connected! You can now link Hackatime projects below.</p>
@@ -65,8 +65,9 @@
 </main>
 
 <style>
-	h2 {
+	h1 {
 		margin: 0;
+		font-size: 1.5rem;
 	}
 
 	.back-link {
