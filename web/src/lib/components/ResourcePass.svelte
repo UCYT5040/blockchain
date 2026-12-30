@@ -676,7 +676,7 @@
 		justify-content: space-between;
 		align-items: flex-start;
 		gap: 0.5rem;
-		border-bottom: 1px solid #262626;
+		border-bottom: 1px solid var(--surface-border-subtle);
 		padding-bottom: 0.4rem;
 	}
 
@@ -686,7 +686,7 @@
 		margin: 0;
 		background: none;
 		border: none;
-		border-bottom: 1px solid #262626;
+		border-bottom: 1px solid var(--surface-border-subtle);
 		color: inherit;
 		font: inherit;
 		text-align: left;
@@ -698,7 +698,7 @@
 	}
 
 	.segment-top-btn:focus-visible {
-		outline: 2px solid #ffff55;
+		outline: 2px solid var(--mc-focus);
 		outline-offset: 2px;
 	}
 
@@ -761,7 +761,7 @@
 
 	.segment-footer {
 		padding-top: 0.4rem;
-		border-top: 1px solid #262626;
+		border-top: 1px solid var(--surface-border-subtle);
 	}
 
 	.unlock-form {
@@ -788,7 +788,7 @@
 	}
 
 	.locked-note-btn:focus-visible {
-		outline: 2px solid #ffff55;
+		outline: 2px solid var(--mc-focus);
 		outline-offset: 2px;
 	}
 
@@ -806,10 +806,6 @@
 		display: block;
 		flex-shrink: 0;
 		filter: brightness(1.2);
-	}
-
-	.claimed-note {
-		color: var(--color-success);
 	}
 
 	.choice-group {
@@ -830,28 +826,28 @@
 
 	/* Classic Minecraft gray GUI theme */
 	.mc-theme .empty-pass {
-		color: #404040;
+		color: var(--mc-heading-color);
 		margin: 0.5rem 0;
 	}
 
 	.mc-theme .pass-error {
-		color: #8f1d1d;
+		color: var(--mc-error);
 		font-weight: 600;
 	}
 
 	.mc-theme .track {
-		background: #8b8b8b;
-		border: 2px solid #373737;
+		background: var(--mc-well-bg);
+		border: 2px solid var(--mc-border);
 		box-shadow:
-			inset 2px 2px 0 #555555,
-			inset -2px -2px 0 #d4d4d4;
+			inset 2px 2px 0 var(--mc-bevel-dark),
+			inset -2px -2px 0 var(--mc-bevel-mid);
 		padding: 0.5rem;
 	}
 
 	.mc-theme .segment {
 		background: #b8b8b8;
 		color: #1e1e1e;
-		border: 2px solid #373737;
+		border: 2px solid var(--mc-border);
 		box-shadow:
 			inset 2px 2px 0 #e6e6e6,
 			inset -2px -2px 0 #707070;
@@ -859,7 +855,7 @@
 
 	.mc-theme .segment.claimed {
 		background: #a0a0a0;
-		border-color: #373737;
+		border-color: var(--mc-border);
 		box-shadow:
 			inset 2px 2px 0 #c8c8c8,
 			inset -2px -2px 0 #5c5c5c;
@@ -887,10 +883,5 @@
 	.mc-theme .choose-label,
 	.mc-theme .locked-note {
 		color: #3a3a3a;
-	}
-
-	.mc-theme .claimed-note {
-		color: #14532d;
-		font-weight: 600;
 	}
 </style>

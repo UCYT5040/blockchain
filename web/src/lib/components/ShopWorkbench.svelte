@@ -724,9 +724,9 @@
 		{#if heldResource.resource.image}
 			<img src={heldResource.resource.image} alt="" class="cursor-icon" />
 		{:else}
-			<span class="slot-fallback">{heldResource.resource.name.slice(0, 3)}</span>
+			<span class="mc-slot-fallback">{heldResource.resource.name.slice(0, 3)}</span>
 		{/if}
-		<span class="slot-count">{heldRemaining}</span>
+		<span class="mc-slot-count">{heldRemaining}</span>
 	</div>
 {/if}
 
@@ -838,13 +838,6 @@
 		gap: 0.9rem;
 		padding: 0.9rem;
 		width: min(31rem, 100%);
-		box-sizing: border-box;
-		background: #c6c6c6;
-		color: #222;
-		border: 2px solid #000;
-		box-shadow:
-			inset 3px 3px 0 #ffffff,
-			inset -3px -3px 0 #555555;
 	}
 
 	.section-header {
@@ -853,14 +846,6 @@
 		justify-content: space-between;
 		gap: 0.5rem;
 		margin-bottom: 0.4rem;
-	}
-
-	.mc-heading {
-		margin: 0;
-		font-size: 1rem;
-		font-weight: normal;
-		color: #404040;
-		font-family: 'Mojangles', sans-serif;
 	}
 
 	.mc-inventory-section .mc-heading {
@@ -907,7 +892,7 @@
 	}
 
 	.recipe-book-toggle:focus-visible {
-		outline: 2px solid #ffffff;
+		outline: 2px solid var(--mc-focus);
 		outline-offset: 2px;
 	}
 
@@ -940,30 +925,6 @@
 		min-width: 64px;
 	}
 
-	.slot-fallback {
-		font-family: 'Mojangles', sans-serif;
-		font-size: 0.65rem;
-		line-height: 1.05;
-		color: #fff;
-		text-align: center;
-		text-shadow: 1px 1px 0 #3f3f3f;
-		word-break: break-word;
-		padding: 0 2px;
-		pointer-events: none;
-	}
-
-	.slot-count {
-		position: absolute;
-		right: 2px;
-		bottom: 0;
-		font-family: 'Mojangles', sans-serif;
-		font-size: 0.95rem;
-		line-height: 1;
-		color: #ffffff;
-		text-shadow: 2px 2px 0 #3f3f3f;
-		pointer-events: none;
-	}
-
 	.mc-inventory-grid {
 		display: grid;
 		grid-template-columns: repeat(9, 1fr);
@@ -988,12 +949,12 @@
 		width: 7px;
 		height: 7px;
 		border: 1px solid #1e1e1e;
-		background: #ffcc66;
+		background: var(--color-warning);
 		pointer-events: none;
 	}
 
 	.status-pip.fulfilled {
-		background: #7fcc19;
+		background: var(--color-success);
 	}
 
 	.overflow-label {
@@ -1010,11 +971,11 @@
 	}
 
 	.status-msg.error {
-		color: #8f1d1d;
+		color: var(--mc-error);
 	}
 
 	.status-msg.success {
-		color: #14532d;
+		color: var(--mc-success);
 	}
 
 	.cursor-held-item {

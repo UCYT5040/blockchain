@@ -150,7 +150,7 @@
 		bind:value={searchQuery}
 	/>
 
-	<div class="book-grid-well">
+	<div class="book-grid-well mc-well">
 		{#if visibleEntries.length === 0}
 			<p class="book-empty">
 				{#if unlockedRecipes.length === 0}
@@ -212,13 +212,6 @@
 		padding: 0.75rem;
 		width: 17.5rem;
 		max-width: 100%;
-		box-sizing: border-box;
-		background: #c6c6c6;
-		color: #222;
-		border: 2px solid #000;
-		box-shadow:
-			inset 3px 3px 0 #ffffff,
-			inset -3px -3px 0 #555555;
 	}
 
 	.book-header {
@@ -226,14 +219,6 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.5rem;
-	}
-
-	.mc-heading {
-		margin: 0;
-		font-size: 1rem;
-		color: #404040;
-		font-family: 'Mojangles', sans-serif;
-		font-weight: normal;
 	}
 
 	.filter-toggle {
@@ -249,7 +234,7 @@
 	}
 
 	.filter-toggle:focus-visible {
-		outline: 2px solid #ffff55;
+		outline: 2px solid var(--mc-focus);
 		outline-offset: 2px;
 	}
 
@@ -283,11 +268,6 @@
 	}
 
 	.book-grid-well {
-		background: #8b8b8b;
-		border: 2px solid #373737;
-		box-shadow:
-			inset 2px 2px 0 #555555,
-			inset -2px -2px 0 #d4d4d4;
 		padding: 0.45rem;
 		min-height: 11rem;
 		max-height: 22rem;
@@ -314,12 +294,12 @@
 	}
 
 	.recipe-tile.craftable {
-		background: #8b8b8b;
+		background: var(--mc-well-bg);
 		border: 2px solid #cccccc;
 		box-shadow:
-			inset 2px 2px 0 #373737,
-			inset -2px -2px 0 #ffffff,
-			1px 1px 0 #373737;
+			inset 2px 2px 0 var(--mc-border),
+			inset -2px -2px 0 var(--mc-bevel-light),
+			1px 1px 0 var(--mc-border);
 	}
 
 	.recipe-tile.uncraftable {
@@ -328,7 +308,7 @@
 		box-shadow:
 			inset 2px 2px 0 #501b1b,
 			inset -2px -2px 0 #c24f4f,
-			1px 1px 0 #373737;
+			1px 1px 0 var(--mc-border);
 	}
 
 	.recipe-tile:hover {
@@ -336,7 +316,7 @@
 	}
 
 	.recipe-tile.active {
-		outline: 2px solid #ffff55;
+		outline: 2px solid var(--mc-focus);
 		outline-offset: -2px;
 	}
 

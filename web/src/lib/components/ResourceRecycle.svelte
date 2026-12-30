@@ -369,7 +369,7 @@
 	}
 
 	.mc-recycle-btn:focus-visible {
-		outline: 2px solid #ffff55;
+		outline: 2px solid var(--mc-focus);
 		outline-offset: 2px;
 	}
 

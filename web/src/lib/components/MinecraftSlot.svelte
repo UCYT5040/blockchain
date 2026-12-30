@@ -77,10 +77,10 @@
 	{#if image}
 		<img src={image} {alt} class="slot-icon" class:ghost />
 	{:else if fallback}
-		<span class="slot-fallback" class:ghost>{fallback}</span>
+		<span class="mc-slot-fallback" class:ghost>{fallback}</span>
 	{/if}
 	{#if count !== null && count !== undefined}
-		<span class="slot-count" aria-hidden="true">{count}</span>
+		<span class="mc-slot-count" aria-hidden="true">{count}</span>
 	{/if}
 	{@render overlay?.()}
 {/snippet}
@@ -123,11 +123,11 @@
 		justify-content: center;
 		padding: 0;
 		margin: 0;
-		background: #8b8b8b;
+		background: var(--mc-well-bg);
 		border: 0;
 		box-shadow:
-			inset 2px 2px 0 #373737,
-			inset -2px -2px 0 #ffffff;
+			inset 2px 2px 0 var(--mc-border),
+			inset -2px -2px 0 var(--mc-bevel-light);
 		box-sizing: border-box;
 		overflow: hidden;
 		flex-shrink: 0;
@@ -147,7 +147,7 @@
 	}
 
 	.mc-slot:focus-visible {
-		outline: 2px solid #ffff55;
+		outline: 2px solid var(--mc-focus);
 		outline-offset: -2px;
 		z-index: 2;
 	}
@@ -217,32 +217,7 @@
 	}
 
 	.slot-icon.ghost,
-	.slot-fallback.ghost {
+	.mc-slot-fallback.ghost {
 		opacity: 0.58;
-	}
-
-	.slot-fallback {
-		font-family: 'Mojangles', sans-serif;
-		font-size: 0.65rem;
-		line-height: 1.05;
-		color: #fff;
-		text-align: center;
-		text-shadow: 1px 1px 0 #3f3f3f;
-		word-break: break-word;
-		padding: 0 2px;
-		pointer-events: none;
-	}
-
-	.slot-count {
-		position: absolute;
-		right: 2px;
-		bottom: 0;
-		z-index: 2;
-		font-family: 'Mojangles', sans-serif;
-		font-size: 0.95rem;
-		line-height: 1;
-		color: #ffffff;
-		text-shadow: 2px 2px 0 #3f3f3f;
-		pointer-events: none;
 	}
 </style>

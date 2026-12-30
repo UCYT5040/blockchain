@@ -10,6 +10,7 @@
 	import ResourcePass from '$lib/components/ResourcePass.svelte';
 	import ShopWorkbench from '$lib/components/ShopWorkbench.svelte';
 	import SpeechBubble from '$lib/components/SpeechBubble.svelte';
+	import TokenBalance from '$lib/components/TokenBalance.svelte';
 	import TourSpotlight from '$lib/components/TourSpotlight.svelte';
 	import WanderingTrader from '$lib/components/WanderingTrader.svelte';
 	import type { RecipeWithInputs } from '$lib/server/db/recipes';
@@ -481,7 +482,7 @@
 	{/if}
 </Dialog>
 
-<Dialog bind:open={tabletRecipeDialogOpen} size="md" scrollable class="tablet-recipe-dialog">
+<Dialog bind:open={tabletRecipeDialogOpen} size="md" scrollable>
 	<div class="tablet-recipe-wrap">
 		<RecipeBook
 			unlockedRecipes={data.recipes.unlocked}
@@ -498,7 +499,7 @@
 <main class="shop-main">
 	<div class="shop-topbar">
 		<div class="shop-title-group">
-			<h2>Shop</h2>
+			<h1>Shop</h1>
 			<button
 				type="button"
 				class="tour-help-btn"
@@ -510,10 +511,7 @@
 			</button>
 		</div>
 
-		<span class="token-balance" class:angry={traderAngry} aria-label="Token balance">
-			<TokenIcon />
-			<span>{displayedTokens}</span>
-		</span>
+		<TokenBalance amount={displayedTokens} angry={traderAngry} />
 	</div>
 
 	{#if isMobile}
@@ -654,8 +652,9 @@
 		gap: 0.5rem;
 	}
 
-	h2 {
+	h1 {
 		margin: 0;
+		font-size: 1.5rem;
 	}
 
 	.tour-help-btn {
@@ -678,18 +677,6 @@
 		color: #fff;
 		border-color: var(--color-accent);
 		outline: none;
-	}
-
-	.token-balance {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-		font-family: 'Mojangles', sans-serif;
-		font-size: 1.1rem;
-	}
-
-	.token-balance.angry {
-		color: var(--color-error);
 	}
 
 	.mobile-tabs {
@@ -727,7 +714,7 @@
 		width: 8px;
 		height: 8px;
 		border-radius: 50%;
-		background: #ffcc00;
+		background: var(--color-warning);
 		border: 1px solid #000;
 	}
 
@@ -736,14 +723,7 @@
 		align-items: center;
 		gap: 1rem;
 		padding: 0.85rem;
-		background: #c6c6c6;
-		color: #222;
-		border: 2px solid #000;
-		box-shadow:
-			inset 3px 3px 0 #ffffff,
-			inset -3px -3px 0 #555555;
-		box-sizing: border-box;
-		font-size: 0.8em;
+		font-size: 0.85rem;
 	}
 
 	.trader-column {
@@ -762,10 +742,10 @@
 		padding: 2px;
 		box-sizing: border-box;
 		border: none;
-		background: #8b8b8b;
+		background: var(--mc-well-bg);
 		box-shadow:
-			inset 2px 2px 0 #373737,
-			inset -2px -2px 0 #ffffff;
+			inset 2px 2px 0 var(--mc-border),
+			inset -2px -2px 0 var(--mc-bevel-light);
 		cursor: pointer;
 		display: flex;
 		align-items: center;
@@ -790,7 +770,7 @@
 	}
 
 	.trader-portrait-btn:focus-visible {
-		outline: 2px solid #ffff55;
+		outline: 2px solid var(--mc-focus);
 		outline-offset: 2px;
 	}
 
@@ -811,7 +791,7 @@
 	.trader-caption {
 		font-family: 'Mojangles', sans-serif;
 		font-size: 0.72rem;
-		color: #404040;
+		color: var(--mc-heading-color);
 		text-align: center;
 		line-height: 1.15;
 	}
