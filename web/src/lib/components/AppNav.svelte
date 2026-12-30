@@ -14,7 +14,11 @@
 		if (path === '/') {
 			return page.url.pathname === '/';
 		}
-		return page.url.pathname === path || page.url.pathname === `${path}/`;
+		return (
+			page.url.pathname === path ||
+			page.url.pathname === `${path}/` ||
+			page.url.pathname.startsWith(`${path}/`)
+		);
 	}
 
 	const fullNavLinks = [
@@ -73,13 +77,13 @@
 		justify-content: space-between;
 		gap: 1rem;
 		padding: 0.75rem 1.25rem;
-		background-color: var(--background-color);
-		border-bottom: 1px solid var(--border-color);
+		background-color: var(--surface-bg);
+		border-bottom: 1px solid var(--surface-border-subtle);
 	}
 
 	.brand {
 		font-family: 'Mojangles', sans-serif;
-		color: #fff;
+		color: var(--color-text);
 		text-decoration: none;
 	}
 
@@ -94,7 +98,7 @@
 	}
 
 	.nav-links a.active {
-		color: #fff;
+		color: var(--color-text);
 		text-decoration: underline;
 	}
 </style>
