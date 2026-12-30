@@ -1,7 +1,14 @@
+import { getFlagsMap } from '$lib/server/db/flags';
 import { getRecipesWithInputs } from '$lib/server/db/recipes';
 import { getPublicResourceGroups, getPublicResources } from '$lib/server/db/resources';
 import { getUserInventoryWithTokenWorth, getUserRecipeCrafts } from '$lib/server/db/shop';
 import { completeUserShopTutorial, getUserBySlackID } from '$lib/server/db/users';
+import {
+	executeLlamaTrade,
+	getOrGenerateWeeklyDeals,
+	getUserLlamaBalance,
+	type LlamaWeekBundle
+} from '$lib/server/llamaDeals';
 import { computeTrialProgressForUser } from '$lib/server/projects';
 import {
 	claimPassSegment,
@@ -10,6 +17,11 @@ import {
 	recycleResources,
 	unlockPassSegment
 } from '$lib/server/shop';
+import {
+	WEEKEND_SHOP_ENABLED_FLAG,
+	WEEKEND_SHOP_FORCE_OPEN_FLAG,
+	getWeekendShopWindow
+} from '$lib/weekendShop';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -32,7 +44,8 @@ export const load: PageServerLoad = async (event) => {
 		publicResources,
 		publicResourceGroups,
 		userCrafts,
-		trialProgress
+		trialProgress,
+		flagMap
 	] = await Promise.all([
 		getRecipesWithInputs(),
 		getShopPassStateForUser(user.id),
@@ -40,8 +53,23 @@ export const load: PageServerLoad = async (event) => {
 		getPublicResources(),
 		getPublicResourceGroups(),
 		getUserRecipeCrafts(user.id),
-		user.isTrial ? computeTrialProgressForUser(user.id) : Promise.resolve(null)
+		user.isTrial ? computeTrialProgressForUser(user.id) : Promise.resolve(null),
+		getFlagsMap([WEEKEND_SHOP_ENABLED_FLAG, WEEKEND_SHOP_FORCE_OPEN_FLAG])
 	]);
+
+	const weekendWindow = getWeekendShopWindow();
+	const weekendEnabled = flagMap[WEEKEND_SHOP_ENABLED_FLAG] ?? false;
+	const weekendForceOpen = flagMap[WEEKEND_SHOP_FORCE_OPEN_FLAG] ?? false;
+	const weekendOpen = weekendEnabled && (weekendWindow.isOpen || weekendForceOpen);
+
+	let llamaDeals: LlamaWeekBundle | null = null;
+	let llamaCurrency = 0;
+	if (weekendOpen) {
+		[llamaDeals, llamaCurrency] = await Promise.all([
+			getOrGenerateWeeklyDeals(weekendWindow.weekKey, { includeAdminEconomics: false }),
+			getUserLlamaBalance(user.id, weekendWindow.weekKey)
+		]);
+	}
 
 	const unlockedRecipes = allRecipes.filter((recipe) => recipe.unlocked);
 	const lockedRecipes = allRecipes.filter((recipe) => !recipe.unlocked);
@@ -88,6 +116,18 @@ export const load: PageServerLoad = async (event) => {
 			unlocked: unlockedRecipes,
 			next: nextRecipes,
 			remainingLockedCount: remainingLockedRecipesCount
+		},
+		weekendShop: {
+			enabled: weekendEnabled,
+			forceOpen: weekendForceOpen,
+			isOpen: weekendOpen,
+			timeOpen: weekendWindow.isOpen,
+			weekKey: weekendWindow.weekKey,
+			nextOpenAt: weekendWindow.nextOpenAt,
+			closesAt: weekendWindow.closesAt,
+			llamaCurrency,
+			inDeals: llamaDeals?.inDeals ?? [],
+			outDeals: llamaDeals?.outDeals ?? []
 		}
 	};
 };
@@ -312,6 +352,41 @@ export const actions = {
 				id: result.recycle.id,
 				grantedTokens: result.recycle.grantedTokens
 			}
+		};
+	},
+	llamaTrade: async ({ locals, request }) => {
+		if (!locals.user?.slackId) {
+			return fail(401, { llamaError: 'Unauthorized' });
+		}
+
+		const user = await getUserBySlackID(locals.user.slackId);
+		if (!user) {
+			return fail(401, { llamaError: 'Unauthorized' });
+		}
+		if (user.banned) {
+			return fail(403, { llamaError: 'Banned accounts cannot trade with the llamas' });
+		}
+		if (user.isTrial) {
+			return fail(403, { llamaError: 'Finish your trial to trade with the llamas' });
+		}
+
+		const formData = await request.formData();
+		const dealId = Number((formData.get('dealId') as string | null)?.trim());
+		if (!Number.isInteger(dealId) || dealId <= 0) {
+			return fail(400, { llamaError: 'Invalid deal ID' });
+		}
+
+		const result = await executeLlamaTrade({ userId: user.id, dealId });
+		if (!result.success) {
+			return fail(400, { llamaError: result.error });
+		}
+
+		return {
+			llamaSuccess:
+				result.direction === 'in'
+					? `Earned +${result.llamaDelta} llama currency!`
+					: `Trade complete!`,
+			llamaBalance: result.balance
 		};
 	},
 	completeShopTutorial: async ({ locals }) => {

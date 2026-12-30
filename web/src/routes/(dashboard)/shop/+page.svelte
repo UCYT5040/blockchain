@@ -4,7 +4,9 @@
 	import Button from '$lib/components/Button.svelte';
 	import CraftingGrid from '$lib/components/CraftingGrid.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
+	import LlamaCurrencyIcon from '$lib/components/icons/LlamaCurrencyIcon.svelte';
 	import TokenIcon from '$lib/components/icons/TokenIcon.svelte';
+	import LlamaShopDialog from '$lib/components/LlamaShopDialog.svelte';
 	import MinecraftTooltip, { type McTooltipData } from '$lib/components/MinecraftTooltip.svelte';
 	import RecipeBook from '$lib/components/RecipeBook.svelte';
 	import ResourcePass from '$lib/components/ResourcePass.svelte';
@@ -13,6 +15,8 @@
 	import TokenBalance from '$lib/components/TokenBalance.svelte';
 	import TourSpotlight from '$lib/components/TourSpotlight.svelte';
 	import WanderingTrader from '$lib/components/WanderingTrader.svelte';
+	import { playSound } from '$lib/sound';
+	import { formatCountdown } from '$lib/weekendShop';
 	import type { RecipeWithInputs } from '$lib/server/db/recipes';
 	import type { PublicPassSegmentWithOptions } from '$lib/server/db/shop';
 
@@ -20,6 +24,21 @@
 
 	let isTrial = $derived(Boolean(data.isTrial));
 	let trialProgress = $derived(data.trialProgress ?? null);
+	let weekendShop = $derived(data.weekendShop);
+	let llamaDialogOpen = $state(false);
+	let countdownNowMs = $state(Date.now());
+	let countdownMs = $derived(
+		Math.max(0, new Date(weekendShop.nextOpenAt).getTime() - countdownNowMs)
+	);
+
+	$effect(() => {
+		if (!weekendShop.enabled || weekendShop.isOpen) return;
+		countdownNowMs = Date.now();
+		const id = window.setInterval(() => {
+			countdownNowMs = Date.now();
+		}, 1000);
+		return () => window.clearInterval(id);
+	});
 
 	type TrialPrompt =
 		| { kind: 'recipe'; recipe: RecipeWithInputs }
@@ -227,7 +246,12 @@
 		const lineIndex = Math.min(traderClickCount - 1, TRADER_CLICK_LINES.length - 1);
 		if (traderClickCount === 6 && !traderAngry) {
 			traderAngry = true;
+			playSound('trader_angry', { pitchJitter: 0.06 });
 			startTokenDrain();
+		} else if (traderAngry) {
+			playSound('trader_angry', { pitchJitter: 0.1 });
+		} else {
+			playSound('trader_poke', { pitchJitter: 0.12 });
 		}
 		showTraderMessage(TRADER_CLICK_LINES[lineIndex]);
 	}
@@ -340,6 +364,21 @@
 />
 
 <MinecraftTooltip tooltip={hoverTooltip} x={tooltipPos.x} y={tooltipPos.y} />
+
+{#if weekendShop.isOpen}
+	<LlamaShopDialog
+		bind:open={llamaDialogOpen}
+		llamaCurrency={weekendShop.llamaCurrency}
+		inDeals={weekendShop.inDeals}
+		outDeals={weekendShop.outDeals}
+		{inventory}
+		weekKey={weekendShop.weekKey}
+		closesAt={weekendShop.closesAt}
+		{isTrial}
+		tradeError={form?.llamaError}
+		tradeSuccess={form?.llamaSuccess}
+	/>
+{/if}
 
 <Dialog
 	bind:open={trialPromptOpen}
@@ -511,7 +550,16 @@
 			</button>
 		</div>
 
-		<TokenBalance amount={displayedTokens} angry={traderAngry} />
+		<div class="topbar-right">
+			{#if weekendShop.isOpen}
+				<span class="llama-topbar-pill" aria-label="Purple llama currency balance">
+					<LlamaCurrencyIcon size={18} />
+					<span>{weekendShop.llamaCurrency}</span>
+				</span>
+			{/if}
+
+			<TokenBalance amount={displayedTokens} angry={traderAngry} />
+		</div>
 	</div>
 
 	{#if isMobile}
@@ -570,6 +618,43 @@
 					<SpeechBubble text={traderMessage} visible={bubbleVisible} triggerKey={bubbleKey} />
 				</div>
 				<span class="trader-caption">Wandering Trader</span>
+				{#if weekendShop.enabled}
+					<div class="trader-weekend-slot">
+						{#if weekendShop.isOpen}
+							<Button
+								type="button"
+								variant="mc-purple"
+								size="xs"
+								fullWidth
+								onclick={() => (llamaDialogOpen = true)}
+							>
+								<img
+									src="/icons/weekend_chest_white.png"
+									alt=""
+									aria-hidden="true"
+									class="weekend-btn-icon pixelated"
+								/>
+								<span>Weekend Shop</span>
+							</Button>
+						{:else}
+							<Button
+								type="button"
+								variant="mc"
+								size="xs"
+								fullWidth
+								disabled
+								title="Opens Sat 00:00 UTC+14 (Fri 10:00 UTC)"
+							>
+								<span class="question-trio" aria-hidden="true">
+									<img src="/icons/weekend_question.svg" alt="" class="question-icon pixelated" />
+									<img src="/icons/weekend_question.svg" alt="" class="question-icon pixelated" />
+									<img src="/icons/weekend_question.svg" alt="" class="question-icon pixelated" />
+								</span>
+								<span class="weekend-countdown">{formatCountdown(countdownMs)}</span>
+							</Button>
+						{/if}
+					</div>
+				{/if}
 			</div>
 
 			<div class="pass-column">
@@ -650,6 +735,63 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
+	}
+
+	.topbar-right {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.6rem;
+	}
+
+	.weekend-btn-icon {
+		width: 22px;
+		height: 22px;
+		display: block;
+		flex-shrink: 0;
+	}
+
+	.llama-topbar-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.25rem 0.6rem;
+		border: 1px solid #9333ea;
+		background: #1a0f28;
+		color: #f3e8ff;
+		font-family: 'Mojangles', sans-serif;
+		font-size: 1rem;
+		line-height: 1.2;
+		white-space: nowrap;
+	}
+
+	.trader-weekend-slot {
+		width: 100%;
+		margin-top: 0.3rem;
+	}
+
+	.trader-weekend-slot :global(.btn) {
+		flex-direction: column;
+		gap: 0.15rem;
+		padding: 0.3rem 0.35rem;
+	}
+
+	.question-trio {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.05rem;
+	}
+
+	.question-icon {
+		width: 13px;
+		height: 13px;
+		display: block;
+	}
+
+	.weekend-countdown {
+		font-size: 0.68rem;
+		line-height: 1.1;
+		white-space: nowrap;
 	}
 
 	h1 {
@@ -963,6 +1105,12 @@
 
 		.trader-caption {
 			display: none;
+		}
+
+		.trader-weekend-slot {
+			width: auto;
+			margin-top: 0;
+			flex-shrink: 0;
 		}
 
 		.trader-speech-anchor {

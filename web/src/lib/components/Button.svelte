@@ -3,7 +3,15 @@
 	import type { SvelteHTMLElements } from 'svelte/elements';
 
 	type Variant =
-		'default' | 'primary' | 'accent' | 'gold' | 'danger' | 'mc' | 'mc-primary' | 'mc-danger';
+		| 'default'
+		| 'primary'
+		| 'accent'
+		| 'gold'
+		| 'danger'
+		| 'mc'
+		| 'mc-primary'
+		| 'mc-danger'
+		| 'mc-purple';
 	type Size = 'xs' | 'sm' | 'md';
 
 	interface BaseProps {
@@ -197,6 +205,22 @@
 
 	.btn-mc-danger:hover:not(:disabled) {
 		background: #d96868;
+		border-color: #000;
+		color: #fff;
+	}
+
+	.btn-mc-purple {
+		background: #7c3aed;
+		color: #fff;
+		border: 2px solid #000;
+		text-shadow: 1px 1px 0 #3b0764;
+		box-shadow:
+			inset 2px 2px 0 #c084fc,
+			inset -2px -2px 0 #4c1d95;
+	}
+
+	.btn-mc-purple:hover:not(:disabled) {
+		background: #8b5cf6;
 		border-color: #000;
 		color: #fff;
 	}
