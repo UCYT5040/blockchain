@@ -13,3 +13,4 @@ export * from './shop';
 export * from './minecraft';
 export * from './chat';
 export * from './projects';
+export * from './flags';

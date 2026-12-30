@@ -41,6 +41,8 @@ export const projectStatusEnum = pgEnum('project_status', [
 	'rejected'
 ]);
 
+export const llamaDealDirectionEnum = pgEnum('llama_deal_direction', ['in', 'out']);
+
 export const users = pgTable('users', {
 	id: serial('id').primaryKey(),
 	slackId: text('slack_id').notNull().unique(),
@@ -464,5 +466,102 @@ export const adminAuditLogs = pgTable(
 		index('admin_audit_logs_target_user_id_idx').on(table.targetUserId),
 		index('admin_audit_logs_actor_user_id_idx').on(table.actorUserId),
 		index('admin_audit_logs_action_idx').on(table.action)
+	]
+);
+
+export const flags = pgTable('flags', {
+	key: text('key').primaryKey(),
+	enabled: boolean('enabled').notNull().default(false),
+	description: text('description').notNull().default(''),
+	updatedByUserId: integer('updated_by_user_id').references(() => users.id, {
+		onDelete: 'set null'
+	}),
+	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+});
+
+export interface LlamaWeekStats {
+	activeUsersCount: number;
+	candidateResourceCount: number;
+	unlockedRecipeResourceCount: number;
+	regenerationNonce?: number;
+}
+
+export const llamaDealsWeeks = pgTable('llama_deals_weeks', {
+	weekKey: text('week_key').primaryKey(),
+	seed: text('seed').notNull(),
+	stats: jsonb('stats').$type<LlamaWeekStats>().notNull().default({
+		activeUsersCount: 0,
+		candidateResourceCount: 0,
+		unlockedRecipeResourceCount: 0
+	}),
+	generatedAt: timestamp('generated_at', { withTimezone: true }).notNull().defaultNow()
+});
+
+export const llamaWeeklyDeals = pgTable(
+	'llama_weekly_deals',
+	{
+		id: serial('id').primaryKey(),
+		weekKey: text('week_key')
+			.notNull()
+			.references(() => llamaDealsWeeks.weekKey, { onDelete: 'cascade' }),
+		direction: llamaDealDirectionEnum('direction').notNull(),
+		sortOrder: integer('sort_order').notNull(),
+		resourceId: integer('resource_id')
+			.notNull()
+			.references(() => resources.id, { onDelete: 'restrict' }),
+		quantity: integer('quantity').notNull(),
+		llamaPrice: integer('llama_price').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [
+		uniqueIndex('llama_weekly_deals_week_dir_order_uidx').on(
+			table.weekKey,
+			table.direction,
+			table.sortOrder
+		),
+		index('llama_weekly_deals_week_key_idx').on(table.weekKey),
+		check('llama_weekly_deals_quantity_pos', sql`${table.quantity} > 0`),
+		check('llama_weekly_deals_price_pos', sql`${table.llamaPrice} > 0`)
+	]
+);
+
+export const userLlamaBalances = pgTable(
+	'user_llama_balances',
+	{
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		weekKey: text('week_key').notNull(),
+		balance: integer('balance').notNull().default(0),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [
+		primaryKey({ columns: [table.userId, table.weekKey] }),
+		check('user_llama_balances_non_negative', sql`${table.balance} >= 0`)
+	]
+);
+
+export const llamaDealTrades = pgTable(
+	'llama_deal_trades',
+	{
+		id: serial('id').primaryKey(),
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		dealId: integer('deal_id')
+			.notNull()
+			.references(() => llamaWeeklyDeals.id, { onDelete: 'cascade' }),
+		weekKey: text('week_key').notNull(),
+		direction: llamaDealDirectionEnum('direction').notNull(),
+		resourceId: integer('resource_id')
+			.notNull()
+			.references(() => resources.id, { onDelete: 'restrict' }),
+		quantity: integer('quantity').notNull(),
+		llamaDelta: integer('llama_delta').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [
+		index('llama_deal_trades_user_week_idx').on(table.userId, table.weekKey),
+		index('llama_deal_trades_deal_id_idx').on(table.dealId)
 	]
 );

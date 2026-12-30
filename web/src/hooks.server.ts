@@ -3,6 +3,7 @@ import { auth } from '$lib/server/auth';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { building } from '$app/environment';
 import { runMigrations } from '$lib/server/db/client';
+import { ensureDefaultFlags } from '$lib/server/db/flags';
 import { getUserBySlackID } from '$lib/server/db/users';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -22,6 +23,7 @@ function isForbiddenCrossOriginRequest(request: Request, url: URL): boolean {
 export const init: ServerInit = async () => {
 	if (!building) {
 		await runMigrations();
+		await ensureDefaultFlags();
 	}
 };
 

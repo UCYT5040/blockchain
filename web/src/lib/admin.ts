@@ -10,6 +10,13 @@ export function getAuditBadgeVariant(action: string): BadgeVariant {
 	) {
 		return 'warning';
 	}
-	if (action.startsWith('shop.') || action.startsWith('bounty.')) return 'accent';
+	if (
+		action.startsWith('shop.') ||
+		action.startsWith('bounty.') ||
+		action.startsWith('flag.') ||
+		action.startsWith('llama.')
+	) {
+		return 'accent';
+	}
 	return 'default';
 }
