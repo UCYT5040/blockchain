@@ -1,4 +1,5 @@
 import { asc, eq, inArray } from 'drizzle-orm';
+import { REFERRALS_ENABLED_FLAG } from '$lib/referrals';
 import { WEEKEND_SHOP_ENABLED_FLAG, WEEKEND_SHOP_FORCE_OPEN_FLAG } from '$lib/weekendShop';
 import { db } from './client';
 import { flags, users } from './schema';
@@ -29,6 +30,12 @@ export const DEFAULT_FLAGS: ReadonlyArray<{
 		enabled: false,
 		description:
 			'Overrides the weekend time check so the Weekend Llama Shop stays open right now (requires weekend_shop_enabled to also be on).'
+	},
+	{
+		key: REFERRALS_ENABLED_FLAG,
+		enabled: false,
+		description:
+			'Enables user referral codes, /r/[code] signup links, manual code entry within 12 hours of registration, and the /referrals page.'
 	}
 ];
 

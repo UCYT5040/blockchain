@@ -1,4 +1,10 @@
+import {
+	isWithinReferralWindow,
+	REFERRAL_CODE_WINDOW_MS,
+	REFERRALS_ENABLED_FLAG
+} from '$lib/referrals';
 import { isUniqueViolation } from '$lib/server/db/errors';
+import { getFlag } from '$lib/server/db/flags';
 import {
 	addMinecraftAccount,
 	getMinecraftAccountByUsername,
@@ -8,6 +14,7 @@ import {
 	removeMinecraftAccountForUser
 } from '$lib/server/db/minecraft';
 import { getHackatimeConnection } from '$lib/server/db/projects';
+import { createReferralIfEligible, getReferralForReferredUser } from '$lib/server/db/referrals';
 import { getUserBySlackID, setUserTrialStatus, type UserData } from '$lib/server/db/users';
 import { isHackatimeConfigured } from '$lib/server/hackatime';
 import { error, fail, redirect } from '@sveltejs/kit';
@@ -27,10 +34,22 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		return error(401, 'Unauthorized');
 	}
 
-	const [minecraftAccounts, hackatimeConnection] = await Promise.all([
-		getMinecraftAccountsByUserId(user.id),
-		getHackatimeConnection(user.id)
-	]);
+	const [minecraftAccounts, hackatimeConnection, referralsEnabled, existingReferral] =
+		await Promise.all([
+			getMinecraftAccountsByUserId(user.id),
+			getHackatimeConnection(user.id),
+			getFlag(REFERRALS_ENABLED_FLAG),
+			getReferralForReferredUser(user.id)
+		]);
+
+	const nowMs = Date.now();
+	const referralWindowEndsAtMs = user.createdAt.getTime() + REFERRAL_CODE_WINDOW_MS;
+	const referralWindowRemainingMs = Math.max(0, referralWindowEndsAtMs - nowMs);
+	const canEnterReferralCode =
+		referralsEnabled &&
+		!existingReferral &&
+		!user.banned &&
+		isWithinReferralWindow(user.createdAt, nowMs);
 
 	return {
 		account: {
@@ -53,7 +72,16 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		hackatimeConnected: Boolean(hackatimeConnection),
 		hackatimeUserId: hackatimeConnection?.hackatimeUserId ?? null,
 		hackatimeOAuthConnected: url.searchParams.get('hackatime') === 'connected',
-		hackatimeOAuthError: url.searchParams.get('hackatimeError')
+		hackatimeOAuthError: url.searchParams.get('hackatimeError'),
+		referralsEnabled,
+		existingReferral: existingReferral
+			? {
+					referrerName: existingReferral.referrerName ?? existingReferral.referrerSlackId,
+					status: existingReferral.status
+				}
+			: null,
+		canEnterReferralCode,
+		referralWindowRemainingMs
 	};
 };
 
@@ -158,5 +186,27 @@ export const actions = {
 		await setUserTrialStatus(user.id, mode === 'trial');
 
 		throw redirect(303, '/home');
+	},
+	applyReferralCode: async ({ locals, request }) => {
+		const user = await getAuthenticatedUser(locals);
+		if (!user) {
+			return fail(401, { referralError: 'Unauthorized' });
+		}
+
+		const formData = await request.formData();
+		const code = (formData.get('code') as string | null) ?? '';
+
+		const result = await createReferralIfEligible({
+			referredUserId: user.id,
+			code,
+			source: 'code',
+			enforceTimeWindow: true
+		});
+
+		if (!result.ok) {
+			return fail(400, { referralError: result.error });
+		}
+
+		return { referralApplied: true };
 	}
 } satisfies Actions;

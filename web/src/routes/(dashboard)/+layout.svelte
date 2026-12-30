@@ -4,6 +4,6 @@
 	let { data, children } = $props();
 </script>
 
-<AppShell user={data.user}>
+<AppShell user={data.user} referralsEnabled={data.referralsEnabled}>
 	{@render children()}
 </AppShell>

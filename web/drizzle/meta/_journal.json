@@ -113,6 +113,13 @@
       "when": 1798597280253,
       "tag": "0015_slack_channel_opt_outs",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798600538199,
+      "tag": "0016_referrals",
+      "breakpoints": true
     }
   ]
 }

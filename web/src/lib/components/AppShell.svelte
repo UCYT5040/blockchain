@@ -2,11 +2,15 @@
 	import type { Snippet } from 'svelte';
 	import AppNav, { type NavUser } from './AppNav.svelte';
 
-	let { user, children }: { user: NavUser | null; children: Snippet } = $props();
+	let {
+		user,
+		referralsEnabled = false,
+		children
+	}: { user: NavUser | null; referralsEnabled?: boolean; children: Snippet } = $props();
 </script>
 
 <div class="app-shell">
-	<AppNav {user} />
+	<AppNav {user} {referralsEnabled} />
 	<div class="app-content">
 		{@render children()}
 	</div>

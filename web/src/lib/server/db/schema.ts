@@ -43,6 +43,8 @@ export const projectStatusEnum = pgEnum('project_status', [
 
 export const llamaDealDirectionEnum = pgEnum('llama_deal_direction', ['in', 'out']);
 
+export const referralStatusEnum = pgEnum('referral_status', ['pending', 'granted', 'fraud']);
+
 export const users = pgTable('users', {
 	id: serial('id').primaryKey(),
 	slackId: text('slack_id').notNull().unique(),
@@ -568,5 +570,55 @@ export const llamaDealTrades = pgTable(
 	(table) => [
 		index('llama_deal_trades_user_week_idx').on(table.userId, table.weekKey),
 		index('llama_deal_trades_deal_id_idx').on(table.dealId)
+	]
+);
+
+export const referralCodes = pgTable(
+	'referral_codes',
+	{
+		id: serial('id').primaryKey(),
+		userId: integer('user_id')
+			.notNull()
+			.unique()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		code: text('code').notNull().unique(),
+		active: boolean('active').notNull().default(true),
+		deactivatedReason: text('deactivated_reason'),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [index('referral_codes_code_idx').on(table.code)]
+);
+
+export const referrals = pgTable(
+	'referrals',
+	{
+		id: serial('id').primaryKey(),
+		referrerUserId: integer('referrer_user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		referredUserId: integer('referred_user_id')
+			.notNull()
+			.unique()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		referralCodeId: integer('referral_code_id')
+			.notNull()
+			.references(() => referralCodes.id, { onDelete: 'restrict' }),
+		source: text('source').notNull().default('link'),
+		status: referralStatusEnum('status').notNull().default('pending'),
+		fraudReason: text('fraud_reason'),
+		reviewedByUserId: integer('reviewed_by_user_id').references(() => users.id, {
+			onDelete: 'set null'
+		}),
+		reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+		grantedAt: timestamp('granted_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [
+		index('referrals_referrer_user_id_idx').on(table.referrerUserId),
+		index('referrals_status_idx').on(table.status),
+		index('referrals_code_id_idx').on(table.referralCodeId),
+		check('referrals_no_self_referral', sql`${table.referrerUserId} <> ${table.referredUserId}`)
 	]
 );

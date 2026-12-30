@@ -4,6 +4,8 @@ import { betterAuth } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
 import { genericOAuth } from 'better-auth/plugins';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
+import { REFERRAL_COOKIE_NAME } from '$lib/referrals';
+import { createReferralIfEligible } from './db/referrals';
 import { upsertUserWithStatus } from './db/users';
 import { inviteUserOnSignup } from './slack';
 
@@ -52,6 +54,27 @@ export const auth = betterAuth({
 							err
 						);
 					});
+				}
+
+				const event = getRequestEvent();
+				const referralCode = event?.cookies.get(REFERRAL_COOKIE_NAME);
+				if (referralCode) {
+					if (isNew) {
+						try {
+							await createReferralIfEligible({
+								referredUserId: dbUser.id,
+								code: referralCode,
+								source: 'link',
+								enforceTimeWindow: false
+							});
+						} catch (err) {
+							console.error(
+								`Failed to record referral for new user ${dbUser.id} with code ${referralCode}:`,
+								err
+							);
+						}
+					}
+					event?.cookies.delete(REFERRAL_COOKIE_NAME, { path: '/' });
 				}
 			}
 		})

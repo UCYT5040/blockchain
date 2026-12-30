@@ -8,7 +8,8 @@
 		banned: boolean;
 	}
 
-	let { user }: { user: NavUser | null } = $props();
+	let { user, referralsEnabled = false }: { user: NavUser | null; referralsEnabled?: boolean } =
+		$props();
 
 	function isActive(path: string): boolean {
 		if (path === '/') {
@@ -21,21 +22,27 @@
 		);
 	}
 
-	const fullNavLinks = [
+	const fullNavLinks = $derived([
 		{ path: '/home', href: resolve('/home'), label: 'Home' },
 		{ path: '/shop', href: resolve('/shop'), label: 'Shop' },
 		{ path: '/bounties', href: resolve('/bounties'), label: 'Bounties' },
 		{ path: '/currency', href: resolve('/currency'), label: 'Currency' },
 		{ path: '/computers', href: resolve('/computers'), label: 'Computers' },
 		{ path: '/autostart', href: resolve('/autostart'), label: 'Autostart' },
+		...(referralsEnabled
+			? [{ path: '/referrals', href: resolve('/referrals'), label: 'Referrals' }]
+			: []),
 		{ path: '/account', href: resolve('/account'), label: 'Account' }
-	];
+	]);
 
-	const trialNavLinks = [
+	const trialNavLinks = $derived([
 		{ path: '/trial', href: resolve('/trial'), label: 'Trial' },
 		{ path: '/shop', href: resolve('/shop'), label: 'Shop' },
-		{ path: '/bounties', href: resolve('/bounties'), label: 'Bounties' }
-	];
+		{ path: '/bounties', href: resolve('/bounties'), label: 'Bounties' },
+		...(referralsEnabled
+			? [{ path: '/referrals', href: resolve('/referrals'), label: 'Referrals' }]
+			: [])
+	]);
 
 	const publicNavLinks = [
 		{ path: '/', href: resolve('/'), label: 'Home' },

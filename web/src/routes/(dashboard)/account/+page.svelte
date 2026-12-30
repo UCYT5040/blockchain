@@ -5,10 +5,12 @@
 	import { authClient } from '$lib/auth-client';
 	import Button from '$lib/components/Button.svelte';
 	import PixelWindow from '$lib/components/PixelWindow.svelte';
+	import { formatRemainingTime } from '$lib/referrals';
 
 	let { data, form } = $props();
 
 	let newUsername = $state('');
+	let referralCodeInput = $state('');
 	let signingOut = $state(false);
 	let refreshing = $state(false);
 
@@ -217,6 +219,67 @@
 		{/if}
 	</PixelWindow>
 
+	{#if data.referralsEnabled || data.existingReferral}
+		<PixelWindow>
+			<h3>Referrals</h3>
+			{#if data.existingReferral}
+				<p class="status-note">
+					Referred by {data.existingReferral.referrerName} ({data.existingReferral.status})
+				</p>
+			{:else if data.canEnterReferralCode}
+				<form
+					method="POST"
+					action="?/applyReferralCode"
+					use:enhance={() => {
+						return async ({ result, update }) => {
+							if (result.type === 'success') {
+								referralCodeInput = '';
+							}
+							await update();
+						};
+					}}
+					class="mc-add-form"
+				>
+					<label class="mc-input-label">
+						<span>Enter referral code</span>
+						<div class="mc-input-row">
+							<input
+								type="text"
+								name="code"
+								bind:value={referralCodeInput}
+								placeholder="ABCD2345"
+								maxlength="16"
+								required
+							/>
+							<Button type="submit" variant="accent">Apply</Button>
+						</div>
+					</label>
+					<small class="trial-hint">
+						You have {formatRemainingTime(data.referralWindowRemainingMs)} left to enter a referral code
+						(within 12 hours of registration).
+					</small>
+				</form>
+			{:else if data.referralsEnabled && !data.account.banned}
+				<p class="status-note">
+					The 12-hour window to enter a referral code after registration has closed.
+				</p>
+			{/if}
+
+			{#if form?.referralApplied}
+				<p class="success">Referral code applied!</p>
+			{/if}
+			{#if form?.referralError}
+				<p class="error">{form.referralError}</p>
+			{/if}
+
+			{#if data.referralsEnabled}
+				<p class="referral-page-link">
+					<a href={resolve('/referrals')}>Manage your referral code &amp; rewards &rarr;</a>
+				</p>
+			{/if}
+		</PixelWindow>
+	{/if}
+
 	<PixelWindow>
 		<h3>Hackatime</h3>
 		{#if data.hackatimeOAuthConnected}
@@ -398,5 +461,10 @@
 	.error {
 		color: var(--color-error);
 		margin-top: 0.75rem;
+	}
+
+	.referral-page-link {
+		margin: 0.75rem 0 0;
+		font-size: 0.9rem;
 	}
 </style>

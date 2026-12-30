@@ -1,3 +1,5 @@
+import { REFERRALS_ENABLED_FLAG } from '$lib/referrals';
+import { getFlag } from '$lib/server/db/flags';
 import { getUserBySlackID } from '$lib/server/db/users';
 import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
@@ -7,7 +9,10 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 		throw redirect(302, '/auth');
 	}
 
-	const user = await getUserBySlackID(locals.user.slackId);
+	const [user, referralsEnabled] = await Promise.all([
+		getUserBySlackID(locals.user.slackId),
+		getFlag(REFERRALS_ENABLED_FLAG)
+	]);
 	if (!user) {
 		throw redirect(302, '/auth');
 	}
@@ -22,6 +27,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 		const isTrialPage = url.pathname === '/trial' || url.pathname === '/trial/';
 		const isProjectsRoute = url.pathname === '/projects' || url.pathname.startsWith('/projects/');
 		const isShopRoute = url.pathname === '/shop' || url.pathname === '/shop/';
+		const isReferralsRoute = url.pathname === '/referrals' || url.pathname === '/referrals/';
 
 		if (!user.completedIntro && !isWelcomePage) {
 			throw redirect(302, '/welcome');
@@ -31,7 +37,14 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 			throw redirect(302, user.isTrial ? '/trial' : '/home');
 		}
 
-		if (user.completedIntro && user.isTrial && !isTrialPage && !isProjectsRoute && !isShopRoute) {
+		if (
+			user.completedIntro &&
+			user.isTrial &&
+			!isTrialPage &&
+			!isProjectsRoute &&
+			!isShopRoute &&
+			!isReferralsRoute
+		) {
 			throw redirect(302, '/trial');
 		}
 
@@ -47,6 +60,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 			completedIntro: user.completedIntro,
 			isTrial: user.isTrial,
 			banned: user.banned
-		}
+		},
+		referralsEnabled
 	};
 };

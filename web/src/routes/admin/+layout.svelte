@@ -10,6 +10,7 @@
 		<a href={resolve('/admin/shop')}>Shop</a>
 		<a href={resolve('/admin/fulfillment')}>Fulfillment</a>
 		<a href={resolve('/admin/bounties')}>Bounties</a>
+		<a href={resolve('/admin/referrals')}>Referrals</a>
 		<a href={resolve('/admin/slack')}>Slack</a>
 		<a href={resolve('/admin/flags')}>Flags</a>
 		<a href={resolve('/admin/audit')}>Audit Log</a>

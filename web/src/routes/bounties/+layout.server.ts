@@ -1,14 +1,16 @@
+import { REFERRALS_ENABLED_FLAG } from '$lib/referrals';
+import { getFlag } from '$lib/server/db/flags';
 import { getUserBySlackID } from '$lib/server/db/users';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals }) => {
-	if (!locals.user?.slackId) {
-		return { user: null };
-	}
+	const [referralsEnabled, user] = await Promise.all([
+		getFlag(REFERRALS_ENABLED_FLAG),
+		locals.user?.slackId ? getUserBySlackID(locals.user.slackId) : Promise.resolve(null)
+	]);
 
-	const user = await getUserBySlackID(locals.user.slackId);
 	if (!user) {
-		return { user: null };
+		return { user: null, referralsEnabled };
 	}
 
 	return {
@@ -18,6 +20,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 			completedIntro: user.completedIntro,
 			isTrial: user.isTrial,
 			banned: user.banned
-		}
+		},
+		referralsEnabled
 	};
 };
