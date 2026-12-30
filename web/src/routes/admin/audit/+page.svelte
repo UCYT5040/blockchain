@@ -1,24 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
-	import Badge, { type BadgeVariant } from '$lib/components/Badge.svelte';
+	import { getAuditBadgeVariant } from '$lib/admin';
+	import Badge from '$lib/components/Badge.svelte';
 	import Button from '$lib/components/Button.svelte';
 
 	const { data } = $props();
-
-	function getAuditBadgeVariant(action: string): BadgeVariant {
-		if (action === 'user.ban') return 'danger';
-		if (action === 'user.unban') return 'success';
-		if (
-			action === 'user.tokens_adjusted' ||
-			action === 'user.currency_adjusted' ||
-			action === 'user.resource_adjusted'
-		) {
-			return 'warning';
-		}
-		if (action.startsWith('shop.') || action.startsWith('bounty.')) return 'accent';
-		return 'default';
-	}
 
 	function buildPageUrl(targetPage: number): string {
 		const params = new SvelteURLSearchParams();

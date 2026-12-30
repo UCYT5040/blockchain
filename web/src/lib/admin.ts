@@ -1,0 +1,15 @@
+import type { BadgeVariant } from '$lib/components/Badge.svelte';
+
+export function getAuditBadgeVariant(action: string): BadgeVariant {
+	if (action === 'user.ban') return 'danger';
+	if (action === 'user.unban') return 'success';
+	if (
+		action === 'user.tokens_adjusted' ||
+		action === 'user.currency_adjusted' ||
+		action === 'user.resource_adjusted'
+	) {
+		return 'warning';
+	}
+	if (action.startsWith('shop.') || action.startsWith('bounty.')) return 'accent';
+	return 'default';
+}

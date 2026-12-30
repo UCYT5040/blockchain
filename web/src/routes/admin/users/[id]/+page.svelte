@@ -1,29 +1,15 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import Badge, { type BadgeVariant } from '$lib/components/Badge.svelte';
+	import { getAuditBadgeVariant } from '$lib/admin';
+	import Badge from '$lib/components/Badge.svelte';
 	import Button from '$lib/components/Button.svelte';
-	import CurrencyIcon from '$lib/components/icons/CurrencyIcon.svelte';
-	import TokenIcon from '$lib/components/icons/TokenIcon.svelte';
+	import TokenBalance from '$lib/components/TokenBalance.svelte';
 
 	const { data, form } = $props();
 
 	let isViewingSelf = $derived(data.targetUser.id === data.adminUser.id);
 	let newMinecraftUsername = $state('');
-
-	function getAuditBadgeVariant(action: string): BadgeVariant {
-		if (action === 'user.ban') return 'danger';
-		if (action === 'user.unban') return 'success';
-		if (
-			action === 'user.tokens_adjusted' ||
-			action === 'user.currency_adjusted' ||
-			action === 'user.resource_adjusted'
-		) {
-			return 'warning';
-		}
-		if (action.startsWith('shop.') || action.startsWith('bounty.')) return 'accent';
-		return 'default';
-	}
 </script>
 
 <p class="back-link"><a href={resolve('/admin/users')}>&larr; All Users</a></p>
@@ -102,7 +88,7 @@
 	<form method="POST" action="?/adjustTokens" use:enhance class="panel-form">
 		<div class="balance-heading">
 			<h3>Tokens</h3>
-			<span class="balance-pill"><TokenIcon /> <strong>{data.targetUser.tokens}</strong></span>
+			<TokenBalance amount={data.targetUser.tokens} />
 		</div>
 		<label>
 			Delta (+/- integer)
@@ -124,7 +110,7 @@
 	<form method="POST" action="?/adjustCurrency" use:enhance class="panel-form">
 		<div class="balance-heading">
 			<h3>Currency</h3>
-			<span class="balance-pill"><CurrencyIcon /> <strong>{data.targetUser.currency}</strong></span>
+			<TokenBalance amount={data.targetUser.currency} icon="currency" />
 		</div>
 		<label>
 			Delta (+/- integer)
@@ -482,14 +468,6 @@
 
 	.balance-heading h3 {
 		margin: 0;
-	}
-
-	.balance-pill {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3rem;
-		font-family: 'Mojangles', sans-serif;
-		font-size: 1.1rem;
 	}
 
 	.ban-panel {
