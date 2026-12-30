@@ -196,7 +196,6 @@
 		bind:open={pickerOpen}
 		size="md"
 		scrollable
-		class="slot-picker"
 		onclose={() => {
 			activeSlotIndex = null;
 			searchQuery = '';

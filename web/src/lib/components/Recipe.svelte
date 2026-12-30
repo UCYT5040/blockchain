@@ -40,7 +40,7 @@
 	}
 
 	.recipe {
-		background-color: #eeea83;
+		background-color: var(--color-gold-bright);
 		padding: 0.5rem;
 
 		display: flex;

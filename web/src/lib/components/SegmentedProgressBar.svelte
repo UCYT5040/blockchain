@@ -13,7 +13,7 @@
 		max = 100,
 		segments = 1,
 		label = 'Progress',
-		fillColor = '#7fcc19',
+		fillColor = 'var(--color-success)',
 		class: className = ''
 	}: Props = $props();
 
@@ -54,8 +54,8 @@
 	.segment {
 		flex: 1;
 		height: 1.25rem;
-		background: #1a1a1a;
-		border: 1px solid #444;
+		background: var(--surface-bg-raised);
+		border: 1px solid var(--surface-border-mid);
 		overflow: hidden;
 	}
 

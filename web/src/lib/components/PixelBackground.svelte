@@ -673,6 +673,6 @@
 		bottom: 24px;
 		left: 24px;
 		right: 24px;
-		background-color: var(--background-color);
+		background-color: var(--surface-bg);
 	}
 </style>

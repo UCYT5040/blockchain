@@ -123,15 +123,8 @@
 		text-shadow: 1px 1px 0 #3f3f3f;
 	}
 
-	.mc-tooltip-rarity {
-		font-size: 0.72rem;
-		line-height: 1.2;
-		text-transform: capitalize;
-		text-shadow: 1px 1px 0 #262626;
-	}
-
 	.mc-tooltip-subtitle {
-		color: #d4d4d4;
+		color: var(--color-text-soft);
 		font-size: 0.75rem;
 		line-height: 1.3;
 		font-family:
@@ -157,19 +150,19 @@
 	}
 
 	.tone-muted {
-		color: #aaaaaa;
+		color: var(--color-muted);
 	}
 
 	.tone-warn {
-		color: #ffcc66;
+		color: var(--color-warning);
 	}
 
 	.tone-error {
-		color: #ff6b6b;
+		color: var(--color-error);
 	}
 
 	.tone-success {
-		color: #7fcc19;
+		color: var(--color-success);
 	}
 
 	.tone-gold {

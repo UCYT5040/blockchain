@@ -114,7 +114,7 @@
 
 	.btn-primary:hover:not(:disabled) {
 		background: #223840;
-		border-color: #6bc2de;
+		border-color: var(--color-link);
 		color: #fff;
 	}
 
@@ -155,12 +155,12 @@
 	}
 
 	.btn-mc {
-		background: #c6c6c6;
+		background: var(--mc-panel-bg);
 		color: #1e1e1e;
 		border: 2px solid #000;
 		box-shadow:
-			inset 2px 2px 0 #ffffff,
-			inset -2px -2px 0 #555555;
+			inset 2px 2px 0 var(--mc-bevel-light),
+			inset -2px -2px 0 var(--mc-bevel-dark);
 	}
 
 	.btn-mc:hover:not(:disabled) {

@@ -30,7 +30,7 @@
 	.badge {
 		display: inline-flex;
 		align-items: center;
-		border: 1px solid #444;
+		border: 1px solid var(--surface-border-mid);
 		line-height: 1.2;
 		white-space: nowrap;
 	}
@@ -51,12 +51,12 @@
 
 	.badge-default {
 		color: #ddd;
-		border-color: #444;
+		border-color: var(--surface-border-mid);
 	}
 
 	.badge-muted {
 		color: var(--color-muted);
-		border-color: #444;
+		border-color: var(--surface-border-mid);
 	}
 
 	.badge-success {
