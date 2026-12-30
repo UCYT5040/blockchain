@@ -8,7 +8,7 @@
 </script>
 
 <main>
-	<BountyBoard bounties={data.bounties} />
+	<BountyBoard bounties={data.bounties} headingLevel="h1" />
 
 	<PixelWindow>
 		<h3>Recipe Pass</h3>

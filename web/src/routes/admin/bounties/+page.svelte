@@ -8,8 +8,6 @@
 
 <h1>Bounty Management</h1>
 
-<h2>List</h2>
-
 <BountyBoard bounties={data.bounties} />
 
 <h2>Mark Completed</h2>

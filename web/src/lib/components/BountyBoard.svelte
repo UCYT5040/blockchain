@@ -3,13 +3,18 @@
 	import CurrencyIcon from './icons/CurrencyIcon.svelte';
 	import PixelWindow from './PixelWindow.svelte';
 
-	let { bounties }: { bounties: BountyBoardData } = $props();
+	let { bounties, headingLevel = 'h2' }: { bounties: BountyBoardData; headingLevel?: 'h1' | 'h2' } =
+		$props();
 
 	let showHidden: boolean = $state(false);
 </script>
 
 <PixelWindow>
-	<h2>Bounties</h2>
+	{#if headingLevel === 'h1'}
+		<h1 class="board-title">Bounties</h1>
+	{:else}
+		<h2>Bounties</h2>
+	{/if}
 	<p>Complete bounties, and earn extra currency!</p>
 	{#each bounties.availableBounties as bounty, i (bounty.id)}
 		<div class="bounty">
@@ -58,9 +63,14 @@
 </PixelWindow>
 
 <style>
+	.board-title {
+		font-size: 1.5rem;
+		margin: 0 0 0.75rem;
+	}
+
 	.number {
-		font-size: 2em;
-		min-width: 1em;
+		font-size: 2rem;
+		min-width: 1rem;
 	}
 
 	.name-status {
@@ -70,7 +80,7 @@
 	}
 
 	.name {
-		font-size: 1.5em;
+		font-size: 1.5rem;
 		font-weight: bold;
 		letter-spacing: -0.02em;
 	}
@@ -95,12 +105,12 @@
 	}
 
 	.status {
-		font-size: 0.6em;
+		font-size: 0.65rem;
 		font-style: italic;
 	}
 
 	.requirements {
-		font-size: 0.8em;
+		font-size: 0.85rem;
 		font-style: italic;
 		max-width: 40%;
 	}
@@ -114,7 +124,7 @@
 	}
 
 	.claimed-by {
-		font-size: 0.8em;
+		font-size: 0.8rem;
 		margin-left: 0.5rem;
 	}
 
@@ -125,7 +135,7 @@
 		border: none;
 		background: none;
 		color: var(--color-text);
-		font-size: 0.8em;
+		font-size: 0.8rem;
 		cursor: pointer;
 	}
 

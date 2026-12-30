@@ -32,7 +32,7 @@
 		gap: 1.25rem;
 		margin-bottom: 1.5rem;
 		padding-bottom: 0.75rem;
-		border-bottom: 1px solid #2f2f2f;
+		border-bottom: 1px solid var(--surface-border-subtle);
 	}
 
 	.admin-nav .home-link {
@@ -42,13 +42,13 @@
 	.admin-layout :global(:where(h1)) {
 		margin: 0 0 1.25rem;
 		padding-bottom: 0.5rem;
-		border-bottom: 1px solid #333;
+		border-bottom: 1px solid var(--surface-border);
 	}
 
 	.admin-layout :global(:where(h2)) {
 		margin: 2rem 0 0.75rem;
 		padding-bottom: 0.35rem;
-		border-bottom: 1px solid #262626;
+		border-bottom: 1px solid var(--surface-border-subtle);
 	}
 
 	.admin-layout :global(:where(h3, h4)) {
@@ -90,7 +90,7 @@
 		margin: 0.75rem 0 2rem;
 		padding: 1rem 1.25rem;
 		background: var(--surface-bg);
-		border: 1px solid #2f2f2f;
+		border: 1px solid var(--surface-border-subtle);
 	}
 
 	.admin-layout :global(:where(form table)) {
