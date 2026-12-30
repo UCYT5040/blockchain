@@ -4,7 +4,7 @@ import zipfile
 from PIL import Image
 
 JAR_PATH = Path(
-    "/home/jsaunders/.local/share/PrismLauncher/libraries/com/mojang/minecraft/1.20.1/minecraft-1.20.1-client.jar"
+    "/home/jsaunders/.var/app/org.prismlauncher.PrismLauncher/data/PrismLauncher/libraries/com/mojang/minecraft/1.20.1/minecraft-1.20.1-client.jar"
 )
 OUT_DIR = Path("/home/jsaunders/Projects/blockchain/web/static/icons/mc_gui")
 
