@@ -1,5 +1,6 @@
 import { requireAdminActor } from '$lib/server/admin';
 import { logAdminAction } from '$lib/server/db/audit';
+import { getFlagsMap } from '$lib/server/db/flags';
 import {
 	createRecipe,
 	getRecipesWithInputs,
@@ -20,23 +21,42 @@ import {
 	type PassSegmentOptionInput
 } from '$lib/server/db/shop';
 import { resourceGroups } from '$lib/server/db/schema';
+import { getOrGenerateWeeklyDeals, type AdminLlamaWeekBundle } from '$lib/server/llamaDeals';
+import {
+	WEEKEND_SHOP_ENABLED_FLAG,
+	WEEKEND_SHOP_FORCE_OPEN_FLAG,
+	getWeekendShopWindow
+} from '$lib/weekendShop';
 import { fail } from '@sveltejs/kit';
 import { resourceImages } from '$lib/resources';
 
 export const load: PageServerLoad = async () => {
-	const [resourceGroupsList, resources, recipes, pass] = await Promise.all([
+	const window = getWeekendShopWindow();
+	const [resourceGroupsList, resources, recipes, pass, flagMap, llamaDeals] = await Promise.all([
 		getResourceGroups(),
 		getResources(),
 		getRecipesWithInputs(),
-		getAdminPassSegments()
+		getAdminPassSegments(),
+		getFlagsMap([WEEKEND_SHOP_ENABLED_FLAG, WEEKEND_SHOP_FORCE_OPEN_FLAG]),
+		getOrGenerateWeeklyDeals(window.weekKey, { includeAdminEconomics: true })
 	]);
+
+	const enabled = flagMap[WEEKEND_SHOP_ENABLED_FLAG] ?? false;
+	const forceOpen = flagMap[WEEKEND_SHOP_FORCE_OPEN_FLAG] ?? false;
 
 	return {
 		resourceGroupsList,
 		resources,
 		recipes,
 		pass,
-		rarityEnumValues: resourceGroups.rarity.enumValues
+		rarityEnumValues: resourceGroups.rarity.enumValues,
+		weekendState: {
+			...window,
+			flagEnabled: enabled,
+			forceOpen,
+			effectiveStatus: !enabled ? 'hidden' : window.isOpen || forceOpen ? 'open' : 'countdown'
+		},
+		llamaDeals: llamaDeals as AdminLlamaWeekBundle
 	};
 };
 
@@ -336,5 +356,29 @@ export const actions = {
 			const message = error instanceof Error ? error.message : 'Failed to create recipe';
 			return fail(400, { recipeError: message });
 		}
+	},
+	regenerateLlamaDeals: async ({ locals }) => {
+		const actor = await requireAdminActor(locals);
+		const window = getWeekendShopWindow();
+		const regenerated = (await getOrGenerateWeeklyDeals(window.weekKey, {
+			regenerate: true,
+			includeAdminEconomics: true
+		})) as AdminLlamaWeekBundle;
+
+		await logAdminAction({
+			actorUserId: actor.id,
+			action: 'llama.deals_regenerated',
+			summary: `Regenerated weekly llama deals for ${window.weekKey}`,
+			metadata: {
+				weekKey: regenerated.weekKey,
+				seed: regenerated.seed,
+				inCount: regenerated.inDeals.length,
+				outCount: regenerated.outDeals.length
+			}
+		});
+
+		return {
+			llamaMessage: `Regenerated llama deals for week ${window.weekKey}.`
+		};
 	}
 } satisfies Actions;

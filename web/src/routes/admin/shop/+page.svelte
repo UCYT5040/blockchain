@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
+	import Badge, { type BadgeVariant } from '$lib/components/Badge.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import CraftingGrid from '$lib/components/CraftingGrid.svelte';
+	import LlamaCurrencyIcon from '$lib/components/icons/LlamaCurrencyIcon.svelte';
 	import { computePassEconomics } from '$lib/passEconomics';
 	import { resourceImages } from '$lib/resources.js';
 	import type { RecipeGrid } from '$lib/server/db/recipes';
@@ -9,8 +12,17 @@
 		AdminPassOptionWithDetails,
 		AdminPassSegmentWithOptions
 	} from '$lib/server/db/shop';
+	import { formatCentsUsd, formatCountdown } from '$lib/weekendShop';
 
 	const { data, form } = $props();
+
+	let weekendStatusVariant: BadgeVariant = $derived(
+		data.weekendState.effectiveStatus === 'open'
+			? 'success'
+			: data.weekendState.effectiveStatus === 'countdown'
+				? 'warning'
+				: 'muted'
+	);
 
 	$effect(() => {
 		if (
@@ -664,6 +676,141 @@
 	<Button type="submit">Create Recipe</Button>
 </form>
 
+<div class="llama-section-header">
+	<div>
+		<h2>Weekend Llama Shop ({data.llamaDeals.weekKey})</h2>
+		<p class="muted">
+			Flag control: <a href={resolve('/admin/flags')}>Manage flags &rarr;</a>
+		</p>
+	</div>
+	<div class="llama-header-actions">
+		<Badge variant={weekendStatusVariant} size="md">{data.weekendState.effectiveStatus}</Badge>
+		<form method="POST" action="?/regenerateLlamaDeals" use:enhance class="inline-action-form">
+			<Button type="submit" size="sm" variant="gold">Regenerate Deals</Button>
+		</form>
+	</div>
+</div>
+
+{#if form?.llamaMessage}
+	<p class="text-success">{form.llamaMessage}</p>
+{/if}
+
+<section class="surface llama-status-card">
+	<p class="muted">
+		Time window: <strong>{data.weekendState.isOpen ? 'OPEN' : 'CLOSED'}</strong>
+		&middot; Flag enabled: <strong>{data.weekendState.flagEnabled ? 'ON' : 'OFF'}</strong>
+		&middot; Force open: <strong>{data.weekendState.forceOpen ? 'ON' : 'OFF'}</strong>
+	</p>
+	<p class="muted">
+		{#if data.weekendState.isOpen}
+			Closes in {formatCountdown(data.weekendState.msUntilClose)} ({new Date(
+				data.weekendState.closesAt
+			).toUTCString()})
+		{:else}
+			Next open in {formatCountdown(data.weekendState.msUntilOpen)} ({new Date(
+				data.weekendState.nextOpenAt
+			).toUTCString()})
+		{/if}
+		&middot; Window: Sat 00:00 UTC+14 (Fri 10:00 UTC) &ndash; Sun 24:00 UTC-12 (Mon 12:00 UTC)
+	</p>
+	<p class="muted">
+		Seed: <code>{data.llamaDeals.seed}</code> &middot; Active players:
+		{data.llamaDeals.stats.activeUsersCount} &middot; Eligible resources:
+		{data.llamaDeals.stats.candidateResourceCount} &middot; In unlocked recipes:
+		{data.llamaDeals.stats.unlockedRecipeResourceCount}
+	</p>
+</section>
+
+<h3>Give Us (Players Sell Items)</h3>
+{#if data.llamaDeals.inDeals.length === 0}
+	<p class="muted">No deals generated (add resources with positive dollar values first).</p>
+{:else}
+	<table>
+		<thead>
+			<tr>
+				<th>Resource</th>
+				<th>Qty</th>
+				<th>Item Value</th>
+				<th>Payout</th>
+				<th>Net Diff (Player)</th>
+			</tr>
+		</thead>
+		<tbody>
+			{#each data.llamaDeals.inDeals as deal (deal.id)}
+				<tr>
+					<td class="llama-cell">
+						{#if deal.resource.image}
+							<img src={deal.resource.image} alt={deal.resource.name} class="inline-icon" />
+						{/if}
+						<span>{deal.resource.name} <small>({deal.resource.rarity})</small></span>
+					</td>
+					<td>{deal.quantity}x</td>
+					<td>{formatCentsUsd(deal.itemTotalCents)}</td>
+					<td class="llama-cell">
+						<LlamaCurrencyIcon size={16} />
+						<span>{deal.llamaPrice}</span>
+						<small>({formatCentsUsd(deal.llamaTotalCents)})</small>
+					</td>
+					<td>
+						<Badge
+							variant={deal.playerDiffCents >= -50 && deal.playerDiffCents <= 25
+								? 'success'
+								: 'danger'}
+						>
+							{deal.playerDiffCents >= 0 ? '+' : ''}{formatCentsUsd(deal.playerDiffCents)}
+						</Badge>
+					</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+{/if}
+
+<h3>You Get (Players Buy Items)</h3>
+{#if data.llamaDeals.outDeals.length === 0}
+	<p class="muted">No deals generated.</p>
+{:else}
+	<table>
+		<thead>
+			<tr>
+				<th>Resource</th>
+				<th>Qty</th>
+				<th>Cost</th>
+				<th>Item Value</th>
+				<th>Net Diff (Player)</th>
+			</tr>
+		</thead>
+		<tbody>
+			{#each data.llamaDeals.outDeals as deal (deal.id)}
+				<tr>
+					<td class="llama-cell">
+						{#if deal.resource.image}
+							<img src={deal.resource.image} alt={deal.resource.name} class="inline-icon" />
+						{/if}
+						<span>{deal.resource.name} <small>({deal.resource.rarity})</small></span>
+					</td>
+					<td>{deal.quantity}x</td>
+					<td class="llama-cell">
+						<LlamaCurrencyIcon size={16} />
+						<span>{deal.llamaPrice}</span>
+						<small>({formatCentsUsd(deal.llamaTotalCents)})</small>
+					</td>
+					<td>{formatCentsUsd(deal.itemTotalCents)}</td>
+					<td>
+						<Badge
+							variant={deal.playerDiffCents >= -50 && deal.playerDiffCents <= 25
+								? 'success'
+								: 'danger'}
+						>
+							{deal.playerDiffCents >= 0 ? '+' : ''}{formatCentsUsd(deal.playerDiffCents)}
+						</Badge>
+					</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+{/if}
+
 <style>
 	.segment-header {
 		display: flex;
@@ -742,5 +889,46 @@
 
 	.error {
 		color: var(--color-error);
+	}
+
+	.llama-section-header {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: center;
+		gap: 0.75rem;
+		margin-top: 2rem;
+	}
+
+	.llama-section-header h2 {
+		margin: 0;
+		border-bottom: none;
+		padding-bottom: 0;
+	}
+
+	.llama-header-actions {
+		display: flex;
+		align-items: center;
+		gap: 0.65rem;
+	}
+
+	form.inline-action-form {
+		display: inline-flex;
+		flex-direction: row;
+		margin: 0;
+		padding: 0;
+		background: transparent;
+		border: none;
+	}
+
+	.llama-status-card {
+		padding: 0.9rem 1.1rem;
+		margin-bottom: 1rem;
+	}
+
+	.llama-cell {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
 	}
 </style>
